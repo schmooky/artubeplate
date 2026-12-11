@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buyCardsFor } from '../src/game/spec';
+import { buildSpec, buyCardsFor } from '../src/game/spec';
 import { resolveGameConfig, type GameConfig } from '../src/game/config';
 import type { GameModeInfo, SessionResponse } from '../src/rgs/protocol';
 
@@ -68,5 +68,26 @@ describe('the buy sheet order', () => {
     const session = sessionWith(modes());
     const resolved = resolveGameConfig({ ...config, fromSession: () => ({ buyOrder: 'price' }) }, session);
     expect(ids(session, resolved)).toEqual(['boost', 'spin', 'ante', 'bonus', 'respin', 'super']);
+  });
+});
+
+// A game with nothing to buy and nothing to switch on has no coin at all: the button is not
+// greyed out, it is not there (and the Silk HUD, which paints what the bar lays out, draws none).
+describe('the buy button', () => {
+  const config = { title: 'T' } as GameConfig;
+  const featuresOf = (session: SessionResponse): { buyFeature?: boolean } => {
+    const spec = buildSpec({ session, config, language: 'en', lobbyUrl: undefined, cards: buyCardsFor(session, config) } as Parameters<typeof buildSpec>[0]);
+    return (spec.hud as { features?: { buyFeature?: boolean } }).features ?? {};
+  };
+
+  it('is absent when the session has only the base game', () => {
+    const session = sessionWith([mode('base', 'None', 1)]);
+    expect(buyCardsFor(session, config)).toEqual([]);
+    expect(featuresOf(session).buyFeature).toBe(false);
+  });
+
+  it('is there for a buy, and for an activation alone', () => {
+    expect(featuresOf(sessionWith([mode('base', 'None', 1), mode('bonus', 'BuyFeature', 100)])).buyFeature).toBe(true);
+    expect(featuresOf(sessionWith([mode('base', 'None', 1), mode('ante', 'LuckyBet', 1.25)])).buyFeature).toBe(true);
   });
 });

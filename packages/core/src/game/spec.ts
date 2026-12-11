@@ -9,7 +9,7 @@ import { rulesKit, type GameConfig } from './config';
 import { currencyFor } from '../currency';
 
 /**
- * The bar's own English copy — BONUS BUY, BUY BONUS, PRESS PLAY TO SPIN!, BALANCE… — from
+ * The bar's own English copy (BONUS BUY, BUY BONUS, PRESS PLAY TO SPIN!, BALANCE…) from
  * open-slot-ui's label table. Seeded under the game's messages so a host dictionary (which the
  * core always passes) still reads like the classic bar instead of falling to sentence case.
  */
@@ -66,7 +66,7 @@ export function buyCardsFor(session: SessionResponse, config: GameConfig): BuyFe
   return out;
 }
 
-/** Declared facts for the rules audit + the auto RTP/max-win grid — one row per mode. */
+/** Declared facts for the rules audit + the auto RTP/max-win grid, one row per mode. */
 export function factsFor(session: SessionResponse, config: GameConfig): GameFacts {
   const modes: GameModeFact[] = session.gameSettings.gameModes.map((m) => ({
     id: m.id,
@@ -156,7 +156,7 @@ export function buildSpec({ session, config, language, lobbyUrl, cards }: SpecIn
     spin: { press: 'hold-to-spin' },
     game: { name: config.title, version: config.version ?? '1.0.0' },
     // The HUD's own defaults (the reference layout): the ☰ menu (sound, music, turbo, super turbo,
-    // info, and HOME when the operator gave a lobby — the core navigates the TOP window on its
+    // info, and HOME when the operator gave a lobby: the core navigates the TOP window on its
     // press) and the readouts (free rounds, balance, bet, total win, win).
     hud: withSpacebarRow(
       {

@@ -1,4 +1,4 @@
-// `settings.config` for the showcase — the part of the manifest the platform never reads and
+// `settings.config` for the showcase: the part of the manifest the platform never reads and
 // hands to the client verbatim as `gameSettings.config`. It follows the artubeplate slot schema
 // (`artubeplate/slot@1`, see docs/MATH_CONTRACT.md): the template builds its board, symbol tiles,
 // paytable, paylines and rules FROM this, so a new math drop reconfigures the client with no code

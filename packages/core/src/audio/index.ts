@@ -1,13 +1,13 @@
-// @artubeplate/core/audio — a PRE-WIRING over @schmooky/zvuk. The core stands up the standard
+// @artubeplate/core/audio: a PRE-WIRING over @schmooky/zvuk. The core stands up the standard
 // slot bus graph (nine buses in TWO groups) behind a master limiter, puts a compressor tuned per
 // bus on every bus, ducks music while chosen sfx play, binds the two groups to the HUD's SOUND /
 // MUSIC rows (and the mute), and pauses everything while the tab is hidden. The game declares
 // its sounds and calls `audio.play('big-win')`.
 //
 //   master (headroom −3 dB → limiter at −1 dBFS)
-//   ├── MUSIC group  (MUSIC row) → music · ambience            each: compressor → ducker
-//   └── EFFECTS group (SOUND row) → reels · symbols · anticipation · wins ·
-//                                   voiceover · ui · reverb     each: compressor, 8-voice cap
+//   ├── MUSIC group  (MUSIC row) → music, ambience             each: compressor → ducker
+//   └── EFFECTS group (SOUND row) → reels, symbols, anticipation, wins,
+//                                   voiceover, ui, reverb       each: compressor, 8-voice cap
 //
 // Groups are zvuk BusGroups (one level sets every member). Keep the per-sound mix in the sound
 // volumes; the HUD's rows scale whole groups. Sounds can be one file, a set of VARIANTS (a
@@ -137,18 +137,11 @@ export class GameAudio implements MixerLike {
   private readonly duckAmount: number;
   private readonly normalizeDefault: boolean | LoudnessOptions;
   private readonly compression: GameAudioOptions['compression'];
-  private readonly pauseWhenHidden: boolean;
   private unlocked = false;
   private currentMusic: { name: string; voice: MusicVoice } | null = null;
   /** The beds playing under the music (see `ambience`), by name. */
   private readonly beds = new Map<string, MusicVoice>();
   private readonly warned = new Set<string>();
-  private readonly onVisibility = (): void => {
-    if (!this.unlocked) return;
-    const ctx = this.engine.context;
-    if (document.hidden) void ctx.suspend().catch(() => {});
-    else void ctx.resume().catch(() => {});
-  };
 
   constructor(opts: GameAudioOptions = {}) {
     const musicLevel = opts.music ?? 0.8;
@@ -156,7 +149,6 @@ export class GameAudio implements MixerLike {
     const conc = opts.sfxConcurrency === undefined ? ({ max: 8, steal: 'oldest' } as ConcurrencyConfig) : opts.sfxConcurrency;
     this.normalizeDefault = opts.normalize ?? true;
     this.compression = opts.compression ?? true;
-    this.pauseWhenHidden = opts.pauseWhenHidden ?? true;
     const buses = {} as Record<BusName, BusConfig>;
     for (const b of MUSIC_BUSES) buses[b] = { level: musicLevel };
     for (const b of SFX_BUSES) buses[b] = { level: fxLevel, ...(conc ? { concurrency: conc } : {}) };
@@ -164,6 +156,9 @@ export class GameAudio implements MixerLike {
     this.engine = createEngine<BusName>({
       buses,
       master: { headroom: opts.masterHeadroom ?? -3, ...(limiter ? { limiter } : {}) },
+      // zvuk suspends the context while the tab is hidden and resumes it on return (also its
+      // iOS Safari workaround). The core used to do this itself, around the engine's back.
+      autoPauseOnHidden: opts.pauseWhenHidden ?? true,
     });
     this.musicGroup = this.engine.busGroup('music', MUSIC_BUSES.map((b) => this.engine.bus(b)));
     this.effectsGroup = this.engine.busGroup('effects', SFX_BUSES.map((b) => this.engine.bus(b)));
@@ -192,10 +187,6 @@ export class GameAudio implements MixerLike {
       for (const target of MUSIC_BUSES) {
         this.engine.bus(target).addFx(new Ducker(ctx, this.engine.bus(src), { amount: this.duckAmount, attack: 0.05, release: 0.3 }));
       }
-    }
-    if (this.pauseWhenHidden && typeof document !== 'undefined') {
-      document.addEventListener('visibilitychange', this.onVisibility);
-      this.onVisibility();
     }
   }
 
@@ -349,7 +340,6 @@ export class GameAudio implements MixerLike {
 
   /** Detach the page listeners and close the AudioContext. */
   async dispose(): Promise<void> {
-    if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', this.onVisibility);
     await this.engine.close();
   }
 

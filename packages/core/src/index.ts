@@ -1,4 +1,4 @@
-// @artubeplate/core — the batteries-included Artube RGS game core.
+// @artubeplate/core: the batteries-included Artube RGS game core.
 //
 //   createArtubeGame({ config, interpretBook, mountView, phases })  → a whole compliant game
 //

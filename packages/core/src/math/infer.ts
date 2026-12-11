@@ -1,8 +1,8 @@
-// Infer a starter client config (`settings.config`, schema artubeplate/slot@1) from the BOOKS —
+// Infer a starter client config (`settings.config`, schema artubeplate/slot@1) from the BOOKS,
 // for math that arrives without one (a Stake math-sdk export, a hand-made set). The books'
 // `reveal` events say how big the board is and which symbol ids exist; naming conventions
 // (H*/M*/L*, W, S, card ranks) give each a kind and a placeholder look. The paytable cannot be
-// read from outcomes, so it is left out — the game plays, the rules just have no pay table
+// read from outcomes, so it is left out: the game plays, the rules have no pay table
 // until someone adds it.
 
 import type { SlotConfig, SlotSymbol, SymbolKind } from '../rules/index';
@@ -68,10 +68,10 @@ export async function inferSlotConfig(lines: Iterable<string> | AsyncIterable<st
   // math-sdk boards carry one padding row above and below the visible window.
   if (padded > 0) {
     rows -= 2;
-    notes.push('boards carry padding rows (math-sdk) — the visible window is 2 rows shorter');
+    notes.push('boards carry padding rows (math-sdk): the visible window is 2 rows shorter');
   }
-  if (!shape) notes.push('no reveal events found — defaulted to a 5×3 board');
-  if (shapes.size > 1) notes.push(`several board shapes seen (${[...shapes.keys()].join(', ')}) — used the most common`);
+  if (!shape) notes.push('no reveal events found, defaulted to a 5×3 board');
+  if (shapes.size > 1) notes.push(`several board shapes seen (${[...shapes.keys()].join(', ')}); used the most common`);
 
   const used: Record<SymbolKind, number> = { wild: 0, scatter: 0, high: 0, mid: 0, low: 0, special: 0 };
   const symbols: SlotSymbol[] = [...ids.keys()]

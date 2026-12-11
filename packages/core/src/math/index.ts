@@ -1,4 +1,4 @@
-// @artubeplate/core/math — the Artube maths artifact: types, limits, the Hub's validation rules
+// @artubeplate/core/math, the Artube maths artifact: types, limits, the Hub's validation rules
 // (isomorphic, streaming), exact RTP, the zstd one-stream check, and an in-memory loader + draw
 // for the local mock RGS.
 export * from './types';

@@ -5,8 +5,8 @@ import { RGS_ERRORS, type RgsError } from '../rgs/errors';
 import type { HudPort } from './hud-port';
 
 export interface ErrorPolicy {
-  /** `fatal` — the session is over (blocking, no way on); `notice` — dismissible;
-   *  `funds` — the HUD's insufficient-funds message; `silent` — nothing to show. */
+  /** `fatal`: the session is over (blocking, no way on); `notice`: dismissible;
+   *  `funds`: the HUD's insufficient-funds message; `silent`: nothing to show. */
   kind: 'fatal' | 'notice' | 'funds' | 'silent';
   title: string;
   message: string;

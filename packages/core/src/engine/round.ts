@@ -1,6 +1,6 @@
 // The round model the engine drives. MONEY comes from the RGS (`RoundResponse`) and nothing
 // else; the game's `interpretBook` only turns the opaque book payload into its own model
-// (`data`) — the one place a game touches a round.
+// (`data`), the one place a game touches a round.
 
 import type { RoundResponse } from '../rgs/protocol';
 
@@ -16,7 +16,7 @@ export interface RoundInfo {
   priceMultiplier: number;
   /** What the player paid: `bet × priceMultiplier`, or 0 in a free round. */
   stake: number;
-  /** `spinResult.winMultiplier` — the win as × base bet (before any platform cap). */
+  /** `spinResult.winMultiplier`: the win as × base bet (before any platform cap). */
   multiplier: number;
   /** The win the platform CREDITED (after the max-win cap). Show this, never your own maths. */
   totalWin: number;
@@ -28,13 +28,13 @@ export interface RoundInfo {
 
 /** A resolved round: money facts + the game's parsed model + the raw response. */
 export interface GameRound<T = unknown, P = unknown> extends RoundInfo {
-  /** The game's model, from `interpretBook` — what the Present phase animates. */
+  /** The game's model, from `interpretBook`: what the Present phase animates. */
   data: T;
   /** Authoritative balance after the round (the win is already in it). */
   balance: number;
   raw: RoundResponse<P>;
   /** A REPLAY of an already-settled round (restored after a reload/reconnect): Present plays it,
-   *  Settle shows it — but it is never reported to net position, history or autoplay again. */
+   *  Settle shows it, but it is never reported to net position, history or autoplay again. */
   replay?: boolean;
 }
 

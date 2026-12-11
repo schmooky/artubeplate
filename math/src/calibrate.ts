@@ -1,5 +1,5 @@
-// Sweep the free-spins RTP knobs (fsWild × stickyCap) for the BOUGHT feature (buyfs, cost 100×)
-// — a buy always triggers, so it can't be diluted by the pin; the feature itself must land near
+// Sweep the free-spins RTP knobs (fsWild × stickyCap) for the BOUGHT feature (buyfs, cost 100×).
+// A buy always triggers, so it can't be diluted by the pin; the feature itself must land near
 // 96.2%. Pick the (fsWild, stickyCap) whose natural buyfs RTP is just ABOVE ~96% (the generator
 // then trims the small remainder). Run: pnpm --filter slot-math calibrate
 import { mulberry32 } from './game';

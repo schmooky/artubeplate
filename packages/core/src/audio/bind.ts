@@ -1,10 +1,10 @@
-// The mixer ↔ HUD binding, with NO @schmooky/zvuk dependency — so `createArtubeGame` can
+// The mixer ↔ HUD binding, with NO @schmooky/zvuk dependency, so `createArtubeGame` can
 // auto-wire audio without pulling zvuk into every bundle. It talks to the mixer through a
 // minimal structural port (`MixerLike`), which @artubeplate/core/audio's `GameAudio` satisfies.
 //
 // The DOM HUD's ☰ menu has two rows, SOUND and MUSIC. Each drives a 0..1 slider signal in the
 // core (`ui.sfxSlider`, `ui.musicSlider`): pressing SOUND takes effects to 0 and back, MUSIC does
-// the same for music — and SOUND is the master (with it off, music is silent and its row dims).
+// the same for music, and SOUND is the master (with it off, music is silent and its row dims).
 
 import type { DomHud } from '@open-slot-ui/dom';
 import type { AudioPort } from '../engine/fsm';
@@ -54,7 +54,7 @@ export function startMusicOnFirstGesture(
   const start = (): void => {
     if (started) return;
     started = true;
-    // Unlock inside the gesture (browsers require it); the music itself may still be loading —
+    // Unlock inside the gesture (browsers require it); the music itself may still be loading:
     // the first gesture can be a tap on an intro screen a moment after boot.
     void mixer.unlock?.();
     void Promise.resolve(opts.loaded)

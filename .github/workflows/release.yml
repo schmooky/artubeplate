@@ -24,7 +24,7 @@ on:
 
 jobs:
   publish:
-    name: build · test · publish to npm
+    name: build, test, publish to npm
     runs-on: ubuntu-latest
     environment: npm-publish
     permissions:

@@ -240,7 +240,16 @@ export class CartoonFx {
     const presets = { ...BURST_PRESETS } as Record<BurstKind, BurstPreset>;
     for (const [k, p] of Object.entries(opts.presets ?? {}) as Array<[BurstKind, Partial<BurstPreset>]>) presets[k] = { ...presets[k], ...p };
     try {
-      const { createPylinka, registerPylinka, PylinkaRenderPipe } = await import('@pylinka/core/pixi');
+      const { createPylinka, registerPylinka, resolveBackend, PylinkaRenderPipe } = await import('@pylinka/core/pixi');
+      // Since pylinka 2.2 a WebGL1 or Canvas renderer gets a CPU simulation instead of a refusal,
+      // but that backend interprets a fixed set of nodes and the burst graph uses others
+      // (makeVec2, rotate2d): there the bursts would draw wrong. They stay off, as they were
+      // when pylinka could not start on those devices at all.
+      const backend = resolveBackend(app.renderer).kind;
+      if (backend !== 'webgpu' && backend !== 'webgl2') {
+        console.info(`[fx] bursts are off on the ${backend} renderer (they need WebGL2 or WebGPU)`);
+        return new CartoonFx(app, opts.layer, null, presets);
+      }
       registerPylinka();
       // The game's renderer was built before pylinka loaded, so it lacks pylinka's render pipe:
       // without it the particles never draw, and moving their layer throws inside pixi.
@@ -259,7 +268,9 @@ export class CartoonFx {
       }
       const now = new Date().toISOString();
       const project: PylinkaProject = { format: 'pylinka/v1', version: 1, catalogVersion: 1, id: 'cartoon-fx', name: 'cartoon-fx', createdAt: now, updatedAt: now, params: [], assets: [], systems };
-      const runtime = await createPylinka(project, { renderer: app.renderer, textures });
+      // `stats: false`: nothing reads the particle counts, and on WebGL2 reading them back is a
+      // synchronous GPU stall every 30 frames.
+      const runtime = await createPylinka(project, { renderer: app.renderer, textures, stats: false });
       // pylinka uploads its sprites outside pixi's render pass and leaves the GL premultiply
       // flag off while pixi's texture system still believes it is on: re-sync it, or the next
       // canvas texture pixi uploads (a gradient, a text) comes out un-premultiplied (white bands).

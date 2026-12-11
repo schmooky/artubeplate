@@ -30,7 +30,15 @@ export interface AutoplayLoopOptions {
   noFunds: () => void;
   /** The gap between two rounds, ms (turbo-scaled). Default 250. */
   gapMs?: number;
+  /**
+   * A full-screen panel is up (the canvas menu) or about to be: the run waits for it to close
+   * instead of playing rounds the player cannot see. The run itself stays on.
+   */
+  paused?: () => boolean;
 }
+
+/** How often a paused run looks whether it may go on, ms. */
+const PAUSE_POLL_MS = 100;
 
 /** Play the player's autoplay runs. Returns the disposer. */
 export function autoplayLoop(o: AutoplayLoopOptions): () => void {
@@ -51,7 +59,8 @@ export function autoplayLoop(o: AutoplayLoopOptions): () => void {
       const settled = wasSpinning && !spinning;
       wasSpinning = spinning;
       if (!settled) return;
-      void turbo.delay(gapMs).then(() => {
+      void turbo.delay(gapMs).then(async () => {
+        while (o.paused?.() && !o.terminal() && (ui.autoplay.isActive || o.holding())) await new Promise((r) => setTimeout(r, PAUSE_POLL_MS));
         if (!o.idle() || !(ui.autoplay.isActive || o.holding())) return;
         if (ui.noticePanel.isOpen || o.terminal()) return ui.autoplay.stop();
         // "Stop on any win": a paying round ends the run here, before the next round.

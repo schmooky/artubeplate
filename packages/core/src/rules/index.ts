@@ -1,9 +1,9 @@
-// @artubeplate/core/rules — the slot CLIENT CONTRACT (`settings.config` in the manifest, schema
+// @artubeplate/core/rules: the slot CLIENT CONTRACT (`settings.config` in the manifest, schema
 // `artubeplate/slot@1`) and a rules builder that turns it into the INFO window, in the order a
 // player (and a TRC reviewer) reads for: the game at a glance (RTP, max win, lines or ways), how to play,
 // the paytable with a worked example in money, the specials, the paylines with a winning example,
 // the game's features, one section per mode (with its price), the RTP/max-win grid per mode, the
-// controls and the legal text — the same data the math pays with, so the rules cannot drift from
+// controls and the legal text. It is the same data the math pays with, so the rules cannot drift from
 // the math, and the open-slot-ui rules audit passes out of the box.
 
 import type { BlockSpec, MenuSpec } from '@open-slot-ui/core';
@@ -19,7 +19,7 @@ export interface SlotSymbol {
   label?: string;
   /** Tile colour (`#rrggbb`). */
   color?: string;
-  /** Real art (URL) — used by the paytable and, in the template, by the reels. */
+  /** Real art (URL), used by the paytable and, in the template, by the reels. */
   image?: string;
 }
 
@@ -230,7 +230,7 @@ export function bonusRules(slot: SlotConfig | null, title = ''): string[] {
 
 export interface BuildRulesInput {
   slot: SlotConfig | null;
-  /** The session's modes (RTP, price, type) — the platform's truth. */
+  /** The session's modes (RTP, price, type): the platform's truth. */
   modes: GameModeInfo[];
   /** Display names per mode id (default: slot.modes[id].name, then the capitalized id). */
   names?: Record<string, string>;
@@ -331,7 +331,7 @@ export function buildSlotRules({ slot, modes, names, title, featureRules, extraR
           name: s.name ?? s.id,
           pays: counts.map((c) => {
             const p = table[s.id]?.[c];
-            return p === undefined ? '—' : times(perTotal(p));
+            return p === undefined ? '-' : times(perTotal(p));
           }),
         })),
       });
@@ -405,7 +405,7 @@ export function buildSlotRules({ slot, modes, names, title, featureRules, extraR
           // The symbol's art in every lit cell (the paytable's icon); the short name is its alt text.
           icon: symbolTile(best.s),
           symbol: short,
-          label: `Example: ${best.c} × ${best.s.name ?? best.s.id} on line 1 pays ${times(best.x)} the bet${money ? ` — ${money(best.x)} at a bet of ${money(1)}` : ''}.`,
+          label: `Example: ${best.c} × ${best.s.name ?? best.s.id} on line 1 pays ${times(best.x)} the bet${money ? `: ${money(best.x)} at a bet of ${money(1)}` : ''}.`,
         });
       }
     }
@@ -488,7 +488,7 @@ export function buildSlotRules({ slot, modes, names, title, featureRules, extraR
       { term: 'BET', text: 'Raise or lower the bet with the arrows beside the bet on a computer, or with the minus and plus beside the round button on a phone. The bet is locked while a round plays.' },
       {
         term: 'AUTOPLAY',
-        text: 'The autoplay button opens the autoplay panel: choose the number of rounds and start. ADVANCED adds the stops: when the balance falls by a chosen amount, when a single win passes a chosen amount, when any win lands, or when a feature is won. The rounds left show on the round button, and pressing it ends autoplay.',
+        text: 'The autoplay button opens the autoplay panel: choose the number of rounds and start. ADVANCED adds the stops: when the balance falls by a chosen amount, when a single win passes a chosen amount, when any win lands, or when a feature is won. The rounds left show on the autoplay button, and pressing it ends autoplay. The round button only hurries the round in play.',
       },
       ...(buyMenu.length ? [{ term: 'BUY BONUS', text: `The coin opens the buy menu: ${buyMenu.join('; ')}. A confirmation is asked before a purchase.` }] : []),
       { term: 'MENU', text: 'SOUND and MUSIC switches; TURBO and SUPER TURBO, each with its own switch for the base game and for the bonus; SPACEBAR TO SPIN on a computer; INFO, these rules.' },

@@ -1,4 +1,4 @@
-// A folder on disk as an ArtifactSource — streaming, so a production-size set validates in
+// A folder on disk as an ArtifactSource. Streaming, so a production-size set validates in
 // constant memory: zstd is decompressed as a stream (node:zlib), lines are split by hand (NOT
 // readline, which would silently swallow the `\r` of Windows line endings the Hub rejects).
 
@@ -30,7 +30,7 @@ export function openDecoded(path: string): AsyncIterable<Buffer> {
 export function dirSource(dir: string): ArtifactSource {
   return {
     async list() {
-      // Everything counts — a stray `.DS_Store` or a subfolder is an extra file to the Hub too.
+      // Everything counts: a stray `.DS_Store` or a subfolder is an extra file to the Hub too.
       const entries = await readdir(dir, { withFileTypes: true });
       return entries.map((e) => (e.isDirectory() ? `${e.name}/` : e.name));
     },

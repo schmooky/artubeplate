@@ -21,7 +21,7 @@ const FALLBACK: SlotConfig = {
 export function slotFromSession(gameConfig: unknown): SlotConfig {
   const { config, issues } = parseSlotConfig(gameConfig);
   if (config) return config;
-  console.warn(`[{{name}}] settings.config is not an artubeplate slot config — using placeholders.\n  ${issues.join('\n  ')}`);
+  console.warn(`[{{name}}] settings.config is not an artubeplate slot config. Using placeholders.\n  ${issues.join('\n  ')}`);
   return FALLBACK;
 }
 

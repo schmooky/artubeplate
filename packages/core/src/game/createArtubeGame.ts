@@ -1,4 +1,4 @@
-// createArtubeGame — the one-call façade. `start()` runs the whole Artube boot with zero game
+// createArtubeGame: the one-call façade. `start()` runs the whole Artube boot with zero game
 // involvement:
 //
 //   Artube loader → connect (real SignalR hub, or the mock playing the game's own math) →
@@ -15,13 +15,14 @@
 // The game supplies config + a pure `interpretBook` + `mountView` (+ its Present phase, audio).
 
 import { mountDomHud, type DomHud, type DomHudOptions } from '@open-slot-ui/dom';
+import { configureTypography } from '../ui/typography';
 import type { CurrencySpec } from '@open-slot-ui/core';
-import { readRuntime, isArtubeLaunch, type RuntimeConfig } from '../rgs/runtime';
+import { readRuntime, isArtubeLaunch, urlParam, type RuntimeConfig } from '../rgs/runtime';
 import { loadNetwork, type CreateNetworkOptions } from '../rgs/index';
-import type { MockRgsOptions } from '../rgs/MockRgs';
+import type { MockRgs, MockRgsOptions } from '../rgs/MockRgs';
 import type { RgsTransport } from '../rgs/network';
 import { RgsError, RGS_ERRORS, rgsErrorFrom } from '../rgs/errors';
-import type { FreeRoundCampaign, SessionResponse } from '../rgs/protocol';
+import type { FreeRoundCampaign, GameModeInfo, SessionResponse } from '../rgs/protocol';
 import { RootStore } from '../stores/index';
 import { RealTicker, type Ticker } from '../engine/ticker';
 import { TurboClock, type TurboState } from '../engine/turbo';
@@ -40,11 +41,19 @@ import type { GameAudioOptions, SoundEntry } from '../audio';
 import { resolveGameConfig, type GameConfig } from './config';
 import { buildSpec, buyCardsFor, baseModeOf } from './spec';
 import { frcChoice, frcNotice, rememberFrcChoice } from './frc';
-import { domHudPort, livesPips } from './hudAdapter';
-import { createArtubeLoader, type GameLoader } from './loader';
+import { domHudPort, hudDirection, livesPips } from './hudAdapter';
+import { createGameLoader, type GameLoader, type LoaderOptions } from './loader';
 import { bootScreen } from './bootError';
 import { gamificationView, startGamification, type GamificationOptions, type GamificationView } from './gamification';
 import { autoplayLoop } from './autoplay';
+import type { GameOrientation, PortraitFrame, PortraitOptions } from './portrait';
+import type { DevTools, DevToolsOptions } from '../dev/tools';
+import type { DevIsles, DevIslesOptions } from '../dev/isles';
+import type { GameStage, PixiOptions } from '../pixi/stage';
+import type { SilkHud, SilkHudOptions } from '../hud/silk-hud';
+import type { MountSilkMenuOptions, MountedSilkMenu } from '../menu';
+
+declare const __ARTUBEPLATE_MOCK__: boolean | undefined;
 
 /** Declarative audio: the core builds the zvuk mixer (in its own lazy chunk) and wires it. */
 export interface AudioSpec extends GameAudioOptions {
@@ -62,7 +71,7 @@ export interface AudioSpec extends GameAudioOptions {
   ambienceFadeIn?: number;
 }
 
-/** Handed to `mountView` — everything the scene needs, after the session is known. */
+/** Handed to `mountView`: everything the scene needs, after the session is known. */
 export interface ViewContext {
   config: GameConfig;
   stores: RootStore;
@@ -73,14 +82,38 @@ export interface ViewContext {
   loader: GameLoader;
   /** The session as the RGS sent it. */
   session: SessionResponse;
-  /** `gameSettings.config` — the manifest's `settings.config`, verbatim. */
+  /** `gameSettings.config`: the manifest's `settings.config`, verbatim. */
   gameConfig: unknown;
   /** `mock` when running on the local mock RGS. */
   transport: 'artube' | 'mock';
+  /**
+   * The game's Pixi application, made by the core (`pixi` option): draw the scene on it. The HUD
+   * and the dev isles have their own layers above whatever the game adds to `app.stage`. Null
+   * with `pixi: false`, or where no renderer could start.
+   */
+  app: GameStage['app'] | null;
+  /** The application with its HUD and overlay layers and its frame gate (`stage.hold()`). */
+  stage: GameStage | null;
+  /** The portrait column, with `orientation: 'portrait'` (its backdrop, its turn prompt). Else null. */
+  portrait: PortraitFrame | null;
+}
+
+/** Dev tools on the mock RGS, and how they show on screen. */
+export interface DevOptions extends DevToolsOptions {
+  /** The pixi-silk isles (stats, cheats) on the core's stage. `false`: the headless tools only. */
+  isles?: DevIslesOptions | false;
 }
 
 export interface CreateArtubeGameOptions<T = unknown, V = unknown, P = unknown> {
   config: GameConfig;
+  /**
+   * One font family for every text: the bar, its menus and dialogs, the canvas menu, and the
+   * canvas text roles (`label`, `WinBox`, the intro, announcers). The same as setting
+   * `config.spec.theme.type.family` and calling `configureTypography({ fontFamily })`. A family
+   * named in the config's theme wins for the bar. The font files are yours to ship and load
+   * (`ensureFonts`, docs/FONTS.md).
+   */
+  font?: string;
   /** The book payload (`spinResult.payload`, typed `P`) → your model. Pure. */
   interpretBook: InterpretBook<T, P>;
   /** Mount your scene; the returned object is `ctx.view` in the phases (may implement ViewHooks). */
@@ -100,12 +133,68 @@ export interface CreateArtubeGameOptions<T = unknown, V = unknown, P = unknown> 
   hudHost?: HTMLElement;
   /** Where the scene mounts (default `hudHost`). */
   sceneHost?: HTMLElement;
+  /**
+   * `portrait`: an upright game only. It lives in a column of the portrait aspect; a wider screen
+   * shows the game's picture, blurred, at the sides, and a phone held sideways is asked to turn
+   * upright while the game waits. The HUD is the upright phone bar. `hudHost` and `sceneHost`
+   * move into the column. `any` (the default): the game lays out for any screen. docs/PORTRAIT.md
+   */
+  orientation?: GameOrientation;
+  /** The column's shape, the side backdrop and the turn prompt, with `orientation: 'portrait'`. */
+  portrait?: PortraitOptions;
   /** Passthrough to `mountDomHud` (icons, keyboard, motion, channel…). */
   hudOptions?: Omit<DomHudOptions, 'container' | 'skin' | 'features' | 'onBuy'>;
-  /** `manual: true` → the game calls `ctx.loader.done()` when its art is in. */
-  loader?: { manual?: boolean };
-  /** The platform's gamification widget — started only when the session carries a token. */
+  /**
+   * The bar's direction. `auto` (the default) follows the HUD language: Arabic, Hebrew, Persian,
+   * Urdu and their kin mirror the bar, in HTML and in the Silk paint. `ltr` keeps it as it is in
+   * every language; `rtl` mirrors it in every language.
+   */
+  dir?: 'ltr' | 'rtl' | 'auto';
+  /**
+   * The loading screens. `manual: true`: the game calls `ctx.loader.done()` when its art is in.
+   * `studio`: the studio's own screen after the Artube one (a logo over a blurred picture, a
+   * progress bar, an exit that hands over to the intro), or a screen object of your own.
+   * `artube: false`: no Artube screen (only where the platform has agreed to that).
+   */
+  loader?: LoaderOptions;
+  /** The platform's gamification widget, started only when the session carries a token. */
   gamification?: GamificationOptions | false;
+  /**
+   * Dev tools on the mock RGS (`game.dev`): cheats built from the math this game ships with (win
+   * tiers, the books' events, and the game's own `custom` ones) and the mock's scripted network
+   * trouble. Never present on a real launch, nor in a build for Artube (no mock, no math).
+   * `false` leaves them out of a mock launch too. On the core's stage they show as pixi-silk
+   * isles: frame stats on the left edge, the cheats on the right (the key under Esc opens them).
+   * `?stats=1` shows the stats isle on any launch.
+   */
+  dev?: DevOptions | false;
+  /**
+   * The Pixi application the core makes for the game, the HUD and the dev isles (`ctx.app` in
+   * `mountView`): Pixi's own options plus `maxResolution`, `renderOnDemand` and `lowEnd`.
+   * `false`: the game keeps its own renderer and the core makes none.
+   */
+  pixi?: PixiOptions | false;
+  /**
+   * How the bar is painted. `'silk'` (the default when the kit owns the Pixi stage): pixi-silk
+   * draws it on the game's canvas and the HTML bar stays as the invisible layout, input and
+   * accessibility layer. `'dom'`: the HTML bar shows as it is. `?hud=dom` in the URL forces the
+   * HTML bar for one launch. An object is `'silk'` with options (theme, painters, skins).
+   */
+  paint?: 'silk' | 'dom' | SilkHudOptions;
+  /**
+   * The menu (settings, paytable, rules). `'silk'` (the default when the kit owns the Pixi stage):
+   * a panel on the game's canvas drawn with pixi-silk, with rich text in any script, and the game
+   * frozen into one picture behind it. `'dom'`: open-slot-ui's HTML menu. `?menu=dom` in the URL
+   * forces the HTML menu for one launch. An object is `'silk'` with options (sections, theme, freeze).
+   */
+  menu?: 'silk' | 'dom' | MountSilkMenuOptions;
+  /**
+   * Whose bar the player sees. `'stock'` (the default): the kit's bar. `'own'`: the game lays out
+   * its own from the blocks in `@artubeplate/core/hud` (docs/LAYOUT.md). The stock bar is then not
+   * drawn and takes no taps, but stays for the keyboard and screen readers, and its panels
+   * (autoplay, menu, buy) still open. `?hud=dom` in the URL brings the stock bar back for one launch.
+   */
+  bar?: 'stock' | 'own';
 }
 
 export interface GameSnapshot {
@@ -124,23 +213,35 @@ export interface GameSnapshot {
 export interface ArtubeGame {
   start(): Promise<void>;
   dispose(): void;
-  /** Current phase + store values (for harnesses and tests — no screenshots needed). */
+  /** Current phase + store values (for harnesses and tests: no screenshots needed). */
   inspect(): GameSnapshot;
   /** Spin exactly as the round button does (only from idle). */
   requestSpin(): boolean;
   /** Play a mode once (a bought feature) exactly as the buy sheet does. */
   requestBuy(modeId: string): boolean;
-  /** The transport — the MockRgs instance in local dev (script it: forceRow, failNext…). */
+  /** The transport. In local dev it is the MockRgs instance (script it: forceRow, failNext…). */
   readonly network: RgsTransport;
   /** The HUD, once mounted. */
   readonly hud: DomHud | null;
+  /** The dev tools, once the game runs on the mock RGS (see `CreateArtubeGameOptions.dev`); else null. */
+  readonly dev: DevTools | null;
+  /** The core's Pixi stage, once made (see `CreateArtubeGameOptions.pixi`); else null. */
+  readonly stage: GameStage | null;
+  /** The dev isles on that stage, once mounted; else null. */
+  readonly isles: DevIsles | null;
+  /** The Silk HUD, when the bar is painted on the canvas. Null with `paint: 'dom'` or no stage. */
+  readonly silkHud: SilkHud | null;
+  /** The canvas menu, once mounted. Null with `menu: 'dom'` or no stage. */
+  readonly silkMenu: MountedSilkMenu | null;
+  /** The portrait column, once started with `orientation: 'portrait'`; else null. */
+  readonly portrait: PortraitFrame | null;
 }
 
 const LAST_SEEN_KEY = 'artubeplate.lastRound';
 
 // The last round this player saw to the end, per GAME and kept across sessions: Artube's
 // `session` hands back the player's last round even in a brand-new session, so "you missed this"
-// must mean missed on this device — not "new tab".
+// must mean missed on this device, not "new tab".
 function storageGet(key: string): string | null {
   try {
     return localStorage.getItem(key);
@@ -152,7 +253,7 @@ function storageSet(key: string, value: string): void {
   try {
     localStorage.setItem(key, value);
   } catch {
-    /* storage blocked — the unseen-round replay just won't be offered */
+    /* storage blocked: the unseen-round replay won't be offered */
   }
 }
 
@@ -168,7 +269,14 @@ function themeFont(config: GameConfig): string | undefined {
   return typeof family === 'string' && family ? family : undefined;
 }
 
-/** The bar's buttons are glyph-only — give each an accessible name. */
+/** The config with `family` as the HUD theme's font, unless the theme names one already. */
+function withFont(config: GameConfig, family: string): GameConfig {
+  if (themeFont(config)) return config;
+  const spec = (config.spec ?? {}) as Record<string, unknown> & { theme?: Record<string, unknown> & { type?: Record<string, unknown> } };
+  return { ...config, spec: { ...spec, theme: { ...spec.theme, type: { ...spec.theme?.type, family } } } } as GameConfig;
+}
+
+/** The bar's buttons are glyph-only: give each an accessible name. */
 const ARIA_LABELS: Record<string, string> = {
   PlaceBetBtn: 'Spin',
   StopBtn: 'Stop',
@@ -189,7 +297,9 @@ function labelHud(root: HTMLElement): void {
 /** How often an idle, visible game reads the wallet again (see `refreshBalance`). */
 const BALANCE_POLL_MS = 30_000;
 
-export function createArtubeGame<T = unknown, V = unknown, P = unknown>(opts: CreateArtubeGameOptions<T, V, P>): ArtubeGame {
+export function createArtubeGame<T = unknown, V = unknown, P = unknown>(options: CreateArtubeGameOptions<T, V, P>): ArtubeGame {
+  const opts = options.font ? { ...options, config: withFont(options.config, options.font) } : options;
+  if (options.font) configureTypography({ fontFamily: options.font });
   const runtime = readRuntime({ overrides: opts.runtime, ...(opts.config.gameServerId ? { gameServerId: opts.config.gameServerId } : {}) });
   const lastSeenKey = (): string => `${LAST_SEEN_KEY}.${runtime.game || opts.config.title}`;
   const stores = new RootStore();
@@ -199,7 +309,18 @@ export function createArtubeGame<T = unknown, V = unknown, P = unknown>(opts: Cr
   let config: GameConfig = opts.config;
   let audio: AudioPort | null = opts.audio && !isAudioSpec(opts.audio) ? opts.audio : null;
   const disposers: Array<() => void> = [];
+  let destroyStage: (() => void) | null = null;
+  /** A full-screen panel (the canvas menu) is up or asked for: automatic rounds wait for it. */
+  let panelHold: () => boolean = () => false;
   let hud: DomHud | null = null;
+  let dev: DevTools | null = null;
+  let stage: GameStage | null = null;
+  let isles: DevIsles | null = null;
+  let silkHud: SilkHud | null = null;
+  let silkMenu: MountedSilkMenu | null = null;
+  let portrait: PortraitFrame | null = null;
+  /** The turn prompt is up (a portrait game on a phone held sideways): automatic rounds wait. */
+  const turnHold = (): boolean => !!portrait?.turned;
   let port: HudPort | null = null;
   let fsm: FSM<T, V, P> | null = null;
   let ctx: PhaseContext<T, V, P> | null = null;
@@ -280,7 +401,7 @@ export function createArtubeGame<T = unknown, V = unknown, P = unknown>(opts: Cr
     port?.hideNotice();
   };
   /**
-   * Read the wallet's balance and show it — between rounds only (a round in flight owns the
+   * Read the wallet's balance and show it: between rounds only (a round in flight owns the
    * balance until its settle), when the transport can send, one read at a time. A failed read
    * changes nothing: the next one, or the next round's answer, brings the balance.
    */
@@ -419,7 +540,7 @@ export function createArtubeGame<T = unknown, V = unknown, P = unknown>(opts: Cr
     clearAnte();
     stores.frc.campaign.set(c);
     stores.frc.activated.set(true);
-    // Remember the player's own bet — once (a re-activation after a reconnect must not
+    // Remember the player's own bet, once (a re-activation after a reconnect must not
     // overwrite it with the campaign's).
     if (frcPrevBetIndex === null) frcPrevBetIndex = stores.balance.betIndex.get();
     const idx = stores.session.allowedBets.indexOf(c.bet);
@@ -443,8 +564,8 @@ export function createArtubeGame<T = unknown, V = unknown, P = unknown>(opts: Cr
   const activateCampaign = async (c: FreeRoundCampaign): Promise<void> => {
     if (!port) return;
     if (!stores.session.allowedBets.includes(c.bet)) {
-      // The docs: a campaign whose bet is not in allowedBets is an error — never activate it.
-      console.warn(`[artubeplate] free rounds bet ${c.bet} is not in allowedBets — the campaign is not activated`);
+      // The docs: a campaign whose bet is not in allowedBets is an error, so never activate it.
+      console.warn(`[artubeplate] free rounds bet ${c.bet} is not in allowedBets: the campaign is not activated`);
       await port.notice({ title: 'Free rounds', message: 'This free rounds offer cannot be played in this session.' });
       return;
     }
@@ -473,7 +594,7 @@ export function createArtubeGame<T = unknown, V = unknown, P = unknown>(opts: Cr
   const offerCampaign = async (reactivate: boolean): Promise<void> => {
     const c = stores.frc.campaign.get();
     if (!port || !c || c.isComplete || c.roundsLeft <= 0 || terminal) return;
-    // A reconnect: Artube's activation is per connection, so activate again — no second offer.
+    // A reconnect: Artube's activation is per connection, so activate again, with no second offer.
     if (reactivate) return activateCampaign(c);
     const before = frcChoice(runtime.sessionId, c.campaignId);
     if (before === 'declined') return;
@@ -516,7 +637,7 @@ export function createArtubeGame<T = unknown, V = unknown, P = unknown>(opts: Cr
       modeType: mode?.type ?? 'None',
       bet,
       priceMultiplier: mode?.priceMultiplier ?? 1,
-      stake: 0, // already paid and settled — the replay must not count it again
+      stake: 0, // already paid and settled: the replay must not count it again
       multiplier: rr.winMultiplier ?? (bet > 0 && rr.totalWin ? rr.totalWin / bet : 0),
       totalWin: rr.totalWin ?? 0,
       maxWinReached: false,
@@ -549,14 +670,14 @@ export function createArtubeGame<T = unknown, V = unknown, P = unknown>(opts: Cr
     if (!round) return;
     const choice = await port.notice({
       title: 'Your last round',
-      message: `Your last round finished while you were away${round.totalWin > 0 ? ` — it paid ${port.format(round.totalWin)}` : ''}. Watch it now?`,
+      message: `Your last round finished while you were away.${round.totalWin > 0 ? ` It paid ${port.format(round.totalWin)}.` : ''} Watch it now?`,
       actions: [{ label: 'Watch', primary: true }, { label: 'Skip' }],
     });
     if (choice !== 0) return;
     await replayRound(round);
   };
 
-  /** Play a settled round through Present (`replay` — no money, history or net position). */
+  /** Play a settled round through Present (`replay`: no money, history or net position). */
   const replayRound = async (round: GameRound<T, P>): Promise<void> => {
     if (!fsm || !ctx || !(await whenIdle())) return;
     hud?.ui.lock();
@@ -571,7 +692,7 @@ export function createArtubeGame<T = unknown, V = unknown, P = unknown>(opts: Cr
   };
 
   /**
-   * RECOVERY — the spin's outcome is unknown, or the connection came back. Never resend the
+   * RECOVERY: the spin's outcome is unknown, or the connection came back. Never resend the
    * spin: wait for the connection, re-read `session`, replace local state wholesale, restore
    * free rounds (activation is per connection), and show what the platform says happened.
    */
@@ -606,7 +727,7 @@ export function createArtubeGame<T = unknown, V = unknown, P = unknown>(opts: Cr
         }
       }
       if (!s) {
-        if (!terminal) fatal('Connection lost', 'The game could not reach the server. Reload to continue — your balance is safe.');
+        if (!terminal) fatal('Connection lost', 'The game could not reach the server. Reload to continue. Your balance is safe.');
         return;
       }
       hideConnectionLost();
@@ -616,7 +737,7 @@ export function createArtubeGame<T = unknown, V = unknown, P = unknown>(opts: Cr
       else if (wasFrc) exitFreeRounds();
       syncControls();
       if (opts.notice && !terminal) await port.notice({ ...opts.notice, actions: [{ label: 'OK', primary: true }] });
-      // What the platform says happened — shown once the interrupted round has wound down.
+      // What the platform says happened, shown once the interrupted round has wound down.
       const restored = s;
       void whenIdle().then((idle) => (idle ? offerUnseenRound(restored) : undefined));
     })().finally(() => {
@@ -635,7 +756,7 @@ export function createArtubeGame<T = unknown, V = unknown, P = unknown>(opts: Cr
       audioLoaded = mixer.load(opts.audio.sounds).catch((e) => console.warn('[artubeplate] some sounds failed to load', e));
       audio = mixer;
     } catch (e) {
-      console.warn('[artubeplate] audio unavailable — the game continues silently', e);
+      console.warn('[artubeplate] audio unavailable, the game continues silently', e);
     }
   };
 
@@ -652,9 +773,25 @@ export function createArtubeGame<T = unknown, V = unknown, P = unknown>(opts: Cr
         network = refusing(e, 'artube');
       }
     }
-    const hudHost = opts.hudHost ?? document.body;
-    const sceneHost = opts.sceneHost ?? hudHost;
-    loader = await createArtubeLoader();
+    // A portrait game: the column first, so the loading screens, the HUD and the scene start in it.
+    if (opts.orientation === 'portrait' && !portrait) {
+      const { mountPortrait } = await import('./portrait');
+      const studio = opts.loader?.studio;
+      const fallbackBackdrop = studio && !('show' in studio) ? studio.background : undefined;
+      const font = opts.font ?? themeFont(opts.config);
+      portrait = mountPortrait({
+        ...opts.portrait,
+        ...(opts.hudHost ? { hudHost: opts.hudHost } : {}),
+        ...(opts.sceneHost ? { sceneHost: opts.sceneHost } : {}),
+        ...(fallbackBackdrop ? { fallbackBackdrop } : {}),
+        ...(opts.config.messages ? { messages: opts.config.messages } : {}),
+        ...(font ? { font } : {}),
+        language: runtime.language,
+      });
+    }
+    const hudHost = portrait?.hudHost ?? opts.hudHost ?? document.body;
+    const sceneHost = portrait?.sceneHost ?? opts.sceneHost ?? hudHost;
+    loader = await createGameLoader(portrait ? portrait.loaderOptions(opts.loader) : opts.loader);
     loader.setProgress(0.05);
     const phases = [...defaultPhases<T, V, P>(), ...(opts.phases ?? [])];
     settle = phases.filter((p): p is SettlePhase<T, V, P> => p instanceof SettlePhase).pop() ?? null;
@@ -666,7 +803,7 @@ export function createArtubeGame<T = unknown, V = unknown, P = unknown>(opts: Cr
     // spinner over the loader); if the game cannot start, the boot's own screen says so in the
     // HUD's dialog look, with RELOAD. A session the platform refuses is not retried: it says so at once.
     const font = themeFont(opts.config);
-    const boot = bootScreen(document.body, font ? { font } : {});
+    const boot = bootScreen(portrait?.column ?? document.body, font ? { font } : {});
     let session: SessionResponse;
     try {
       await network.connect();
@@ -705,6 +842,7 @@ export function createArtubeGame<T = unknown, V = unknown, P = unknown>(opts: Cr
     applySession(session, false);
     // The effective config: the game's own, plus whatever it derives from the session's math.
     config = resolveGameConfig(opts.config, session);
+    portrait?.localize(config.messages, runtime.language);
     const cards = buyCardsFor(session, config);
     const spec = buildSpec({ session, config, language: runtime.language, ...(runtime.lobbyUrl ? { lobbyUrl: runtime.lobbyUrl } : {}), cards });
     const hudObj = (hud = mountDomHud(spec, {
@@ -716,15 +854,22 @@ export function createArtubeGame<T = unknown, V = unknown, P = unknown>(opts: Cr
       // One look, built in: the classic slot bar (see ../skin).
       skin: { css: artubeplateSkinCss },
       ...(runtime.channel ? { channel: runtime.channel } : {}),
+      // The portrait column is an upright phone on any device: the touch bar, never the desktop plate.
+      ...(portrait ? { channel: 'mobile' as const } : {}),
       features: cards,
       onBuy: (id) => onBuy(id),
     }));
     port = domHudPort(hudObj, () => currency);
+    if (portrait) disposers.push(portrait.bindHud(hudObj));
     if (config.featureCounter?.lives) disposers.push(livesPips(hudObj, config.featureCounter.lives));
     labelHud(hudObj.root);
+    disposers.push(hudDirection(hudObj, opts.dir));
     // The stake's box is narrow: its value shrinks to fit whatever the platform's font (../skin/fit).
     const betValue = hudObj.root.querySelector<HTMLElement>('#BetAmountValue');
     if (betValue) disposers.push(fitToSlot(betValue));
+    // A bar of the game's own: the stock one is unseen and click-through, kept for the keyboard (../hud/own-bar).
+    const ownBar = opts.bar === 'own' && urlParam('hud') !== 'dom';
+    if (ownBar) disposers.push((await import('../hud/own-bar')).hideStockBar(hudObj));
     hideHud();
     // A page still titled with a scaffold placeholder takes the game's name.
     if (!document.title || document.title.includes('{{')) document.title = config.title;
@@ -738,7 +883,31 @@ export function createArtubeGame<T = unknown, V = unknown, P = unknown>(opts: Cr
     syncBetFromHud();
     loader.setProgress(0.7);
 
+    // The one Pixi application: the game's scene, the HUD and the dev isles draw on it. A
+    // device with no renderer at all still gets its game's own error, not a blank page from here.
+    if (opts.pixi !== false) {
+      try {
+        const { createStage } = await import('../pixi/stage');
+        const made = (stage = await createStage(sceneHost, opts.pixi || {}));
+        // Destroyed last (see `dispose`): what draws on the stage is taken down before it.
+        destroyStage = () => made.destroy();
+        // The bar on the canvas. The HTML bar is already mounted: Silk paints what it lays out.
+        if (opts.paint !== 'dom' && urlParam('hud') !== 'dom') {
+          const { mountSilkHud } = await import('../hud/silk-hud');
+          // With a bar of the game's own, Silk paints only the strip at the top.
+          const own = ownBar ? { roots: ['#CoreOverlay'] } : {};
+          const painted = (silkHud = mountSilkHud(made, hudObj, { ...own, ...(typeof opts.paint === 'object' ? opts.paint : {}) }));
+          disposers.push(() => painted.destroy());
+        }
+      } catch (e) {
+        console.warn('[artubeplate] no Pixi stage (the game makes its own renderer, the dev isles are off)', e);
+      }
+    }
+
     const view = await opts.mountView(sceneHost, {
+      app: stage?.app ?? null,
+      stage,
+      portrait,
       config,
       stores,
       hud: hudObj,
@@ -778,6 +947,32 @@ export function createArtubeGame<T = unknown, V = unknown, P = unknown>(opts: Cr
 
     // ── spin, slam-stop, speed ────────────────────────────────────────────────────
     const view_ = (): ViewHooks | null => view as unknown as ViewHooks | null;
+    // The menu on the canvas, over a still picture of the game. Unmounted before the stage goes.
+    if (stage && opts.menu !== 'dom' && urlParam('menu') !== 'dom') {
+      try {
+        const [{ mountSilkMenu }, { guardSilkGlyphs }] = await Promise.all([import('../menu'), import('../silk/glyph-guard')]);
+        const unguard = guardSilkGlyphs(stage.app);
+        const mounted = (silkMenu = mountSilkMenu(stage, hudObj, {
+          onFreeze: (frozen) => view_()?.onFreeze?.(frozen),
+          // A tap on the menu during a round is kept and answered when the round ends. Between
+          // the rounds of an autoplay run or a free-rounds campaign it opens at once, and the
+          // run waits for it to close (`panelHold`).
+          busy: () => stores.ui.spinning.get(),
+          whenBusy: 'defer',
+          // the rules audit's warnings, on the mock only (a build for Artube has no mock)
+          audit: network.kind === 'mock',
+          ...(typeof opts.menu === 'object' ? opts.menu : {}),
+        }));
+        panelHold = () => mounted.isOpen.value || mounted.pending;
+        disposers.unshift(() => {
+          panelHold = () => false;
+          mounted.unmount();
+          unguard();
+        });
+      } catch (e) {
+        console.warn('[artubeplate] the canvas menu could not start: the HTML menu stays', e);
+      }
+    }
     // PRESS PLAY TO SPIN! stays on the bar until the first round starts (a spin, a buy, a replay).
     let greeting = true;
     disposers.push(
@@ -811,7 +1006,7 @@ export function createArtubeGame<T = unknown, V = unknown, P = unknown>(opts: Cr
       if (slamCue) audio?.play(slamCue, { bus: 'ui' });
       view_()?.slamStop?.();
     };
-    // In the STOP state the round button emits spinRequested again — mid-round that IS the slam.
+    // In the STOP state the round button emits spinRequested again: mid-round that IS the slam.
     disposers.push(hudObj.on('spinRequested', () => (machine.current === 'idle' ? void beginSpin() : slam())));
     disposers.push(hudObj.on('skipRequested', slam));
     // The bonus bar has no round button: where the game allows skipping, a tap on the game skips.
@@ -840,6 +1035,21 @@ export function createArtubeGame<T = unknown, V = unknown, P = unknown>(opts: Cr
     syncSpeed();
     // A round finishes at the speed it started with; a turbo change counts from the next round.
     disposers.push(stores.ui.spinning.subscribe((spinning) => turbo.hold(spinning)));
+
+    // With the frame gate on (`pixi.renderOnDemand`, `pixi.lowEnd`) every frame of a round is
+    // drawn: reels, wins and counters move without asking. Between rounds the gate closes again.
+    let releaseFrames: (() => void) | null = null;
+    disposers.push(
+      stores.ui.spinning.subscribe((spinning) => {
+        if (spinning && !releaseFrames) releaseFrames = stage?.hold() ?? null;
+        else if (!spinning && releaseFrames) {
+          releaseFrames();
+          releaseFrames = null;
+          stage?.invalidate();
+        }
+      }),
+      () => releaseFrames?.(),
+    );
 
     // iOS Safari ignores `user-scalable=no`: no pinch-zoom on the page either (the HUD and the
     // game canvases refuse it already). Panning stays, so the rules still scroll.
@@ -892,6 +1102,7 @@ export function createArtubeGame<T = unknown, V = unknown, P = unknown>(opts: Cr
         holding: () => holding,
         noFunds: () => port?.showRgsError('ERR_IPB'),
         gapMs,
+        paused: () => panelHold() || turnHold(),
       }),
     );
 
@@ -905,7 +1116,7 @@ export function createArtubeGame<T = unknown, V = unknown, P = unknown>(opts: Cr
       frcQueued = true;
       void (async () => {
         await turbo.delay(gapMs);
-        while (stores.frc.active && !terminal && (hudObj.ui.noticePanel.isOpen || recovering || machine.current !== 'idle'))
+        while (stores.frc.active && !terminal && (hudObj.ui.noticePanel.isOpen || recovering || machine.current !== 'idle' || panelHold() || turnHold()))
           await new Promise((r) => setTimeout(r, 200));
         frcQueued = false;
         if (!stores.frc.active || terminal || hudObj.ui.autoplay.isActive) return;
@@ -952,10 +1163,65 @@ export function createArtubeGame<T = unknown, V = unknown, P = unknown>(opts: Cr
       }),
     );
 
+    // ── dev tools (the mock only): cheats from the shipped math, scripted network trouble ──
+    // The same define that keeps the mock out of a build for Artube keeps these out too.
+    if ((typeof __ARTUBEPLATE_MOCK__ !== 'boolean' || __ARTUBEPLATE_MOCK__) && network.kind === 'mock' && opts.dev !== false && typeof (network as MockRgs).math === 'function') {
+      try {
+        const { createDevTools } = await import('../dev/tools');
+        const modes = (): GameModeInfo[] => stores.session.current.get()?.gameSettings.gameModes ?? [];
+        dev = createDevTools(
+          network as MockRgs,
+          {
+            modes,
+            activeMode: () => stores.ui.activeMode.get() ?? baseModeOf(modes())?.id ?? 'base',
+            idle: () => machine.current === 'idle' && !terminal && !recovering && !stores.frc.active,
+            spin: beginSpin,
+            buy: (id) => {
+              clearAnte(); // a buy plays at the base bet
+              stores.ui.oneShotMode.set(id);
+              return beginSpin();
+            },
+            boost: (id) => (id ? onBuy(id) : clearAnte()),
+          },
+          opts.dev || {},
+        );
+        // `?cheat=base:win:max`: the first round of that mode is that outcome, as `?force=` does by row.
+        for (const id of runtime.mockLaunch.cheats ?? []) {
+          const run = await dev.arm(id).catch(() => null);
+          if (!run) console.warn(`[artubeplate] ?cheat=${id}: no such cheat in this math (see game.dev.cheats())`);
+        }
+      } catch (e) {
+        console.warn('[artubeplate] dev tools unavailable', e);
+      }
+    }
+    // The isles: the cheats wherever the dev tools are, the frame stats there and with `?stats=1`.
+    const islesOpts = opts.dev === false ? false : (opts.dev?.isles ?? {});
+    if (stage && islesOpts !== false && (dev || urlParam('stats') === '1')) {
+      try {
+        const { mountDevIsles } = await import('../dev/isles');
+        const mounted = (isles = mountDevIsles(stage.app, stage.overlay, dev, {
+          // What a cheat did, on the HUD's message line (and in the console, for a log).
+          notify: (text) => {
+            console.info(`[artubeplate] ${text}`);
+            hudObj.showFeedback(text, { ms: 2200 });
+          },
+          ...islesOpts,
+          // The bar's repaints per second beside the frame stats: 0 while nothing on it changes.
+          stats:
+            islesOpts.stats === false || !silkHud
+              ? islesOpts.stats
+              : { ...(typeof islesOpts.stats === 'object' ? islesOpts.stats : {}), meters: [...((typeof islesOpts.stats === 'object' && islesOpts.stats.meters) || []), { title: 'HUD/S', value: silkHud.repaintRate }] },
+        }));
+        disposers.push(() => mounted.destroy());
+      } catch (e) {
+        console.warn('[artubeplate] dev isles unavailable', e);
+      }
+    }
+
     // ── the connection's life ─────────────────────────────────────────────────────
     // Lost: autoplay stops and a notice with RELOAD blocks the game (the spacebar too: the HUD
     // answers no key while a notice is up). Back: the notice goes by itself and `recover` reads
-    // `session` — the balance, the round that was in flight, free rounds — and the game goes on.
+    // `session` (the balance, the round that was in flight, free rounds) and the game goes on.
     disposers.push(
       network.on('waiting', ({ on }) => {
         if (!terminal) showWaiting(on);
@@ -975,10 +1241,10 @@ export function createArtubeGame<T = unknown, V = unknown, P = unknown>(opts: Cr
         // The reconnect's own attempts ran out, but the transport keeps trying: say so, keep
         // RELOAD in reach, and carry on by ourselves when the network is back.
         if (retrying) {
-          showConnectionLost('The game cannot reach the server. It keeps trying and carries on by itself when the connection is back — or reload now. Your balance is safe.');
+          showConnectionLost('The game cannot reach the server. It keeps trying and carries on by itself when the connection is back, or reload now. Your balance is safe.');
           return;
         }
-        fatal('Connection lost', 'The connection to the game server was lost. Reload to continue — your balance is safe.');
+        fatal('Connection lost', 'The connection to the game server was lost. Reload to continue. Your balance is safe.');
       }),
       network.on('sessionClosed', () => fatal('Session ended', SESSION_ENDED)),
       network.on('replaced', () =>
@@ -1013,6 +1279,8 @@ export function createArtubeGame<T = unknown, V = unknown, P = unknown>(opts: Cr
     const mixer = audio as unknown as MixerLike | null;
     if (mixer && typeof mixer.setGroupLevel === 'function') {
       disposers.push(bindMixerToHud(mixer, hudObj));
+      // Silent while a portrait game asks for the phone to be turned upright.
+      if (portrait) disposers.push(portrait.bindAudio(mixer, () => hudObj.ui.muted.get()));
       const spec = isAudioSpec(opts.audio) ? opts.audio : null;
       const bgm = spec?.bgm;
       const beds = spec?.ambience === undefined ? [] : [spec.ambience].flat();
@@ -1045,7 +1313,7 @@ export function createArtubeGame<T = unknown, V = unknown, P = unknown>(opts: Cr
     // The widget's position functions see the HUD's own layout (its channel, not a guess from the
     // pointer); `?gamificationEnv=` overrides the environment read from the host.
     if (session.gamificationToken && opts.gamification !== false) {
-      if (network.kind === 'mock') console.info('[artubeplate] gamification token present — the widget is skipped on the mock RGS');
+      if (network.kind === 'mock') console.info('[artubeplate] gamification token present: the widget is skipped on the mock RGS');
       else {
         const widget: GamificationOptions = { ...(opts.gamification || {}), ...(runtime.gamificationEnv ? { env: runtime.gamificationEnv } : {}) };
         const view = (): GamificationView => ({ ...gamificationView(), touch: hudObj.root.dataset.channel === 'mobile' });
@@ -1056,7 +1324,7 @@ export function createArtubeGame<T = unknown, V = unknown, P = unknown>(opts: Cr
     if (!opts.loader?.manual) await loader.done();
     // An intro (or any screen before the game) holds the first idle until the player is in.
     const playable = (view as unknown as ViewHooks | null)?.whenPlayable?.();
-    if (playable) await playable.catch((e) => console.warn('[artubeplate] whenPlayable failed — starting anyway', e));
+    if (playable) await playable.catch((e) => console.warn('[artubeplate] whenPlayable failed, starting anyway', e));
     revealHud();
     await machine.transition('idle');
     syncControls();
@@ -1075,8 +1343,22 @@ export function createArtubeGame<T = unknown, V = unknown, P = unknown>(opts: Cr
 
   function dispose(): void {
     terminal = true; // tearing down is not a lost connection
-    for (const d of disposers.splice(0)) d();
+    // One part failing to let go must not leave the rest mounted.
+    const quietly = (d: () => void): void => {
+      try {
+        d();
+      } catch (e) {
+        console.warn('[artubeplate] dispose', e);
+      }
+    };
+    for (const d of disposers.splice(0)) quietly(d);
+    // The Pixi stage after everything that draws on it (the Silk HUD, the menu, the isles).
+    if (destroyStage) quietly(destroyStage);
+    destroyStage = null;
     hud?.dispose();
+    // The portrait column last: the game's own hosts go back where they were.
+    if (portrait) quietly(() => portrait!.destroy());
+    portrait = null;
     void network.dispose();
   }
 
@@ -1120,6 +1402,24 @@ export function createArtubeGame<T = unknown, V = unknown, P = unknown>(opts: Cr
     },
     get hud() {
       return hud;
+    },
+    get dev() {
+      return dev;
+    },
+    get stage() {
+      return stage;
+    },
+    get silkHud() {
+      return silkHud;
+    },
+    get silkMenu() {
+      return silkMenu;
+    },
+    get portrait() {
+      return portrait;
+    },
+    get isles() {
+      return isles;
     },
   };
 }

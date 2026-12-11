@@ -45,7 +45,7 @@ interface Rig {
  * A game with the real HUD state and the real round loop. `present` marks a bonus the way a game
  * does: `ctx.turbo.feature(true)` when its book starts one, `feature(false)` when it is over.
  */
-async function rig(opts: { balance?: number; betIndex?: number; requireLimits?: boolean; gameStopsOnFeature?: boolean } = {}): Promise<Rig> {
+async function rig(opts: { balance?: number; betIndex?: number; requireLimits?: boolean; gameStopsOnFeature?: boolean; paused?: () => boolean } = {}): Promise<Rig> {
   const network = new MockRgs({ math: art, latency: 0, seed: 11, ...(opts.balance !== undefined ? { balance: opts.balance } : {}) });
   const session = await network.session();
   const stores = new RootStore();
@@ -124,7 +124,7 @@ async function rig(opts: { balance?: number; betIndex?: number; requireLimits?: 
     return true;
   };
   disposers.push(
-    autoplayLoop({ ui, turbo, stores, beginSpin, idle: () => fsm.current === 'idle', terminal: () => terminal, holding: () => false, noFunds: () => hud.showRgsError('ERR_IPB'), gapMs: 1 }),
+    autoplayLoop({ ui, turbo, stores, beginSpin, idle: () => fsm.current === 'idle', terminal: () => terminal, holding: () => false, noFunds: () => hud.showRgsError('ERR_IPB'), gapMs: 1, ...(opts.paused ? { paused: opts.paused } : {}) }),
   );
   const settled = async (): Promise<void> => {
     const t0 = Date.now();
@@ -158,6 +158,37 @@ function force(r: Rig, mode: string, rows: number[]): void {
 }
 const errors = (r: Rig): string[] => r.hud.calls.filter((c) => c.m === 'showRgsError').map((c) => c.args[0] as string);
 const reported = (r: Rig): number => r.hud.calls.filter((c) => c.m === 'reportRound').length;
+
+describe('autoplay: a full-screen panel over the game', () => {
+  it('the run waits while the panel is up and goes on when it closes, with nothing lost', async () => {
+    let paused = false;
+    const r = await rig({ paused: () => paused });
+    const losses = await r.rows('base', (m, b) => m === 0 && !b.includes('featureStart'));
+    force(r, 'base', Array(4).fill(losses[0]!));
+    paused = true; // the menu was asked for during the first round
+    r.ui.autoplay.begin(3);
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    expect(r.spins()).toBe(1);
+    expect(r.ui.autoplay.isActive).toBe(true);
+    expect(r.fsm.current).toBe('idle');
+    paused = false;
+    await r.settled();
+    expect(r.spins()).toBe(3);
+    expect(errors(r)).toEqual([]);
+  });
+
+  it('stopping the run under the panel ends the wait', async () => {
+    const r = await rig({ paused: () => true });
+    const losses = await r.rows('base', (m, b) => m === 0 && !b.includes('featureStart'));
+    force(r, 'base', Array(3).fill(losses[0]!));
+    r.ui.autoplay.begin(3);
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    expect(r.spins()).toBe(1);
+    r.ui.autoplay.stop();
+    await r.settled();
+    expect(r.spins()).toBe(1);
+  });
+});
 
 describe('autoplay: the settings a player chooses', () => {
   it('a number of rounds plays exactly that many rounds, then the run ends', async () => {

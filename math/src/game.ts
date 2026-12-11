@@ -1,5 +1,5 @@
-// Slot math — pure-TS model. Shared by the generator (books + weights export)
-// and, in shape, by the client's event replay. 5×4 board, 40 lines, wilds (reels 2–5, ×2/×3
+// Slot math: pure-TS model. Shared by the generator (books + weights export)
+// and, in shape, by the client's event replay. 5×4 board, 40 lines, wilds (reels 2 to 5, ×2/×3
 // summing), paw scatter (pays + free spins), reel-1 full-cat-column respin, free spins with
 // sticky wilds + retrigger, buy, lucky-bet ante. All money is in TOTAL-BET multiples; the book
 // `payoutMultiplier` is `roundMultiplier × 100`. No third-party game/studio names anywhere.
@@ -8,7 +8,7 @@ export const REELS = 5;
 export const ROWS = 4;
 export const NUM_LINES = 40;
 export const LINE_BET = 1 / NUM_LINES; // a line-bet is 1/40 of the total bet
-export const WIN_CAP = 5000; // × total bet — the round ends immediately at the cap
+export const WIN_CAP = 5000; // × total bet. The round ends immediately at the cap
 
 // ── symbols ────────────────────────────────────────────────────────────────
 export type Sym = 'H1' | 'H2' | 'H3' | 'H4' | 'M1' | 'M2' | 'A' | 'K' | 'Q' | 'J' | 'T' | 'W' | 'S';
@@ -66,7 +66,7 @@ export function mulberry32(seed: number): () => number {
   };
 }
 const pick = <X>(rng: () => number, a: readonly X[]): X => a[Math.floor(rng() * a.length)]!;
-/** Round to 6 decimals — keeps float noise (0.15000000000000002) out of the books. */
+/** Round to 6 decimals, which keeps float noise (0.15000000000000002) out of the books. */
 export const r6 = (x: number): number => Math.round(x * 1e6) / 1e6;
 
 // ── per-reel WEIGHTED distributions (NO strips) ──────────────────────────────

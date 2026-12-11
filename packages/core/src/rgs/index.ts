@@ -1,4 +1,4 @@
-// @artubeplate/core/rgs — the Artube RGS contract (types + tolerant normalizers), the error
+// @artubeplate/core/rgs: the Artube RGS contract (types + tolerant normalizers), the error
 // codes, launch-param runtime, the transport seam, and its two adapters: the real SignalR client
 // and the artifact-backed mock.
 import { ArtubeRgsClient, type ArtubeRgsOptions } from './ArtubeRgsClient';

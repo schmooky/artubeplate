@@ -128,7 +128,7 @@ describe('the spec', () => {
     const stepped = new Set(plays.map(([, name]) => name));
     for (const [name, p] of Object.entries(spec.primitives)) expect(stepped.has(name as PrimitiveName) || !!p.oscillate || !!p.each, name).toBe(true);
     expect(plays.length).toBeGreaterThanOrEqual(19); // 17 step primitives, wow in three sizes
-    // @ts-expect-error — only the spec's primitives are names
+    // @ts-expect-error only the spec's primitives are names
     const bad: PrimitiveName = 'nope';
     void bad;
   });

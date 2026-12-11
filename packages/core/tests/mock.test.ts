@@ -10,7 +10,7 @@ beforeAll(async () => {
 });
 const mock = (o: ConstructorParameters<typeof MockRgs>[0] = {}) => new MockRgs({ math: art, latency: 0, seed: 1, ...o });
 
-describe('MockRgs — the RGS rules, on the showcase math', () => {
+describe('MockRgs: the RGS rules, on the showcase math', () => {
   it('session: gameSettings come from the manifest (Purchase → BuyFeature, price = cost / betCredit)', async () => {
     const s = await mock().session();
     expect(s.gameSettings.betCredit).toBe(100);

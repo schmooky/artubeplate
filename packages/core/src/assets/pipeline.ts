@@ -2,8 +2,8 @@
 //
 //   raw-assets/                       public/assets/  (generated, git-ignored)
 //   ├── game{m}/                  →   game/…           a manifest bundle per {m} folder
-//   │   ├── symbols{tps}/*.png    →   one spritesheet, @1x and @0.5x, png + webp
-//   │   └── bg/*.jpg              →   jpg + webp, @1x and @0.5x
+//   │   ├── symbols{tps}/*.png    →   one spritesheet, @1x and @0.5x, webp + avif
+//   │   └── bg/*.jpg              →   webp + avif, @1x and @0.5x
 //   └── audio{m}/<bus>/*.wav      →   webm (Opus) + mp3, the codec ladder zvuk picks from
 //
 // Every output name carries a content hash, so the Artube CDN's year-long cache never serves a
@@ -40,7 +40,15 @@ export interface AssetsOptions {
    * download: at 64 kbps Opus two looping tracks are about 1.4 MB (96 kbps: 2.1 MB).
    */
   audio?: { effects?: { opus?: number; mp3?: number }; music?: { opus?: number; mp3?: number } };
-  /** Extra AssetPack config merged over ours (pipes, ignore, assetSettings…). */
+  /**
+   * AssetPack pipes that run after the kit's own, for a file type the kit does not handle: a
+   * bitmap-font pipe (`msdfFont()` from `@assetpack/core/webfont`), a custom packer.
+   */
+  pipes?: unknown[];
+  /**
+   * Extra AssetPack config merged over ours (ignore, assetSettings…). A `pipes` key here replaces
+   * the kit's whole list: to add a pipe, use `pipes` above.
+   */
   assetpack?: Record<string, unknown>;
 }
 
@@ -121,6 +129,7 @@ export async function assetPackConfig(r: ResolvedAssets, opts: AssetsOptions): P
         audio: { inputs: ['.wav', '.mp3', '.ogg', '.flac', '.webm', '.m4a'], outputs: audioOutputs(1, fx) },
         manifest: { output: r.manifestFile, trimExtensions: true, createShortcuts: true },
       }),
+      ...(opts.pipes ?? []),
     ],
     // Music stays stereo, at a higher bitrate.
     assetSettings: [{ files: ['**/music/**'], settings: { audio: { outputs: audioOutputs(2, music) } } }],
@@ -133,7 +142,7 @@ export function readManifest(r: ResolvedAssets): unknown {
   return JSON.parse(readFileSync(r.manifestFile, 'utf8')) as unknown;
 }
 
-/** One build of the assets (`vite build`, or the `artubeplate assets` command). */
+/** One build of the assets (`vite build`). */
 export async function buildAssets(r: ResolvedAssets, opts: AssetsOptions): Promise<unknown> {
   if (!existsSync(r.entry)) return EMPTY_MANIFEST;
   const { AssetPack } = await import('@assetpack/core');

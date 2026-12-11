@@ -1,6 +1,6 @@
 // The per-game configuration handed to `createArtubeGame`. Everything MONEY- or MODE-shaped comes
 // from the RGS session (bets, currency, modes, RTP, prices); this is only what the platform
-// cannot know — names, card copy, rules, feel.
+// cannot know: names, card copy, rules, feel.
 
 import { formatAmount, type BlockSpec, type HudChromeSpec, type JurisdictionConfig, type MenuSpec, type UISpec } from '@open-slot-ui/core';
 import type { SessionResponse } from '../rgs/protocol';
@@ -13,10 +13,10 @@ import { currencyFor } from '../currency';
 export interface RulesKit {
   /** The session's default bet (the bet the player starts on). */
   readonly bet: number;
-  /** `x` times the default bet, in the session's currency — "€16.00": worked examples. */
+  /** `x` times the default bet, in the session's currency ("€16.00"), for worked examples. */
   money(x: number): string;
   /**
-   * What ONE round of a mode costs, as a multiple of the bet — "2×". A buy's price, and for a
+   * What ONE round of a mode costs, as a multiple of the bet ("2×"). A buy's price, and for a
    * boost (lucky bet, ante) the FULL price per round, not the surcharge: the rules template's
    * `{{cost.<id>}}` is the surcharge (open-slot-ui's definition), which reads wrong as a price.
    */
@@ -71,11 +71,11 @@ export interface GameConfig {
   buyOrder?: 'session' | 'price';
   /**
    * The INFO window: an open-slot-ui MenuSpec (paytable → rules), plain blocks, or a function of
-   * the session — so the rules can be built from the modes, prices and RTPs the platform sent
+   * the session, so the rules can be built from the modes, prices and RTPs the platform sent
    * (see `buildSlotRules` in `@artubeplate/core/rules`).
    */
   rules?: MenuSpec | BlockSpec[] | ((session: SessionResponse, kit: RulesKit) => MenuSpec | BlockSpec[]);
-  /** Maximum win as × base bet — shown in the MAX WIN overlay and the rules. */
+  /** Maximum win as × base bet, shown in the MAX WIN overlay and the rules. */
   maxWinX?: number;
   /** Free-spins facts for the rules audit (`false` = the game has none). */
   freeSpins?: { count?: number; retrigger?: boolean } | false;
@@ -93,7 +93,7 @@ export interface GameConfig {
   autoplayGapMs?: number;
   /** Autoplay responsible-gambling stops offered in the panel (× bet). */
   autoplay?: { lossLimits?: number[]; winLimits?: number[]; requireLimits?: boolean; stopOnAnyWin?: boolean };
-  /** A round never settles faster than this (ms) — a compliance floor some markets set. */
+  /** A round never settles faster than this (ms): a compliance floor some markets set. */
   minRoundMs?: number;
   /**
    * Let the player skip inside a bonus (Space, the round button's STOP, a tap on the game).
@@ -107,7 +107,7 @@ export interface GameConfig {
   /** Any other open-slot-ui UISpec fields, merged last (escape hatch). */
   spec?: Partial<UISpec>;
   /**
-   * Derive config from the SESSION once it arrives — e.g. title, max win, card copy and rules
+   * Derive config from the SESSION once it arrives, e.g. title, max win, card copy and rules
    * from the math's `settings.config` (`session.gameSettings.config`). Merged over this config.
    */
   fromSession?: (session: SessionResponse, kit: RulesKit) => Partial<Omit<GameConfig, 'fromSession'>>;

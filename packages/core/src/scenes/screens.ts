@@ -4,7 +4,7 @@
 // `autoContinueMs`, for autoplay and replays). The first click while the screen is still animating
 // finishes the animation (the count of a total); the next one continues.
 //
-//   const rules = new BonusIntroScene({ director, title: 'Paw Parade', headline: 'You won 12 free spins!', body });
+//   const rules = new BonusIntroScene({ director, title: 'Free Spins', headline: 'You won 12 free spins!', body });
 //   director.add(rules);
 //   await director.go(rules.id, { transition: shader('fade', { duration: 0.6 }) });
 //   await rules.done;
@@ -227,7 +227,7 @@ export abstract class PromptScene extends SceneContainer {
 // ── the rules of a bonus ──────────────────────────────────────────────────────
 
 export interface BonusIntroOptions extends PromptSceneOptions {
-  /** The bonus's name, big: "Free spins", "Paw Parade". */
+  /** The bonus's name, big: "Free spins", "Hold and win". */
   title: string;
   /** Art for the title instead of the text (word art, a logo), centred on its origin. */
   titleArt?: Container;

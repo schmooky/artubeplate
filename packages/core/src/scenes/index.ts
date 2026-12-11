@@ -1,4 +1,4 @@
-// @artubeplate/core/scenes — screens and the moves between them, for pixi v8 + GSAP 3.
+// @artubeplate/core/scenes: screens and the moves between them, for pixi v8 + GSAP 3.
 //
 //   const director = new SceneDirector(app, { speed: () => turbo.speed });
 //   director.foreground.addChild(logo);                       // persistent, above every scene
@@ -13,14 +13,22 @@
 // choreography in `intro(tl)` / `outro(tl)` with the helpers (`popIn`, `dropIn`, `fadeIn`,
 // `fadeOut`, `scaleIn`). Objects that must read the same on every screen (announcers, the win
 // box, the logo, the board) go in a `SmartContainer`: per-orientation layout data, design units.
+// Controls keep out of a notch with `safeArea()` (./safe-area).
 export * from './types';
 export * from './smart';
+export * from './safe-area';
 export * from './SmartContainer';
 export * from './SceneContainer';
 export * from './director';
 export * from './transitions';
 export * from './shaders';
+export * from './transition-moves';
+export * from './transition-cover';
+export * from './transition-registry';
 export * from './intro';
+export * from './intro-card';
+export * from './intro-layout';
+export * from './intro-motion';
 export * from './screens';
 export * from './sticker';
 export * from './hud-area';

@@ -17,8 +17,12 @@ import { artubeplate } from '@artubeplate/core/vite';
 export default defineConfig(({ command, mode }) => ({
   base: command === 'build' ? './' : '/',
   plugins: [
-    // The Artube loading screen — mandatory for every game on the platform.
+    // The Artube loading screen, mandatory for every game on the platform.
     artubePartnerLoader(),
+    // Baked localized text is off until a silk.config.json sits next to this file (with
+    // strings.xlsx and theme.json, and `npm i -D @pixi-silk/compiler sharp`). The plugin then
+    // compiles it into public/assets/i18n/ with hashed names; `loadBakedText(assets)` loads it.
+    // Options: `silk: { strings: 'i18n/strings.xlsx', theme: 'i18n/theme.json' }`. See docs/FONTS.md.
     artubeplate({ demoBuild: mode === 'demo' }),
   ],
   server: { host: true, port: 8080 },

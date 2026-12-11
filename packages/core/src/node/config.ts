@@ -9,7 +9,7 @@ import { inferSlotConfig } from '../math/infer';
 import { parseManifest } from '../math/manifest';
 
 export interface EnsureConfigResult {
-  /** `kept` — the folder already had a config (and `force` was off). */
+  /** `kept`: the folder already had a config (and `force` was off). */
   status: 'kept' | 'written';
   notes: string[];
 }
@@ -19,7 +19,7 @@ export async function ensureConfig(dir: string, opts: { force?: boolean; title?:
   const raw = JSON.parse(await readFile(path, 'utf8')) as { settings?: Record<string, unknown>; modes?: unknown };
   if (raw.settings?.config !== undefined && !opts.force) return { status: 'kept', notes: ['index.json already has settings.config (use --force to replace it)'] };
   const { manifest } = parseManifest(JSON.stringify({ ...raw, settings: { ...raw.settings, config: {} } }));
-  if (!manifest) throw new Error('index.json is not a valid Artube manifest — fix it first (`artubeplate math validate`)');
+  if (!manifest) throw new Error('index.json is not a valid Artube manifest. Fix it first (`artubeplate math validate`)');
   const base = manifest.settings.gameModes.find((g) => (g.type ?? 'None') === 'None') ?? manifest.settings.gameModes[0]!;
   const files = manifest.modes.find((m) => m.name === base.name)!;
   const inferred = await inferSlotConfig(streamLines(openDecoded(join(dir, files.events))), opts.title ? { title: opts.title } : {});
@@ -30,7 +30,7 @@ export async function ensureConfig(dir: string, opts: { force?: boolean; title?:
     notes: [
       `inferred a ${inferred.config.board.reels}×${inferred.config.board.rows} board and ${inferred.config.symbols.length} symbols from ${inferred.scanned} "${base.name}" books`,
       ...inferred.notes,
-      'no paytable could be inferred — add settings.config.pays and paylines (or pays.ways) for the rules window',
+      'no paytable could be inferred: add settings.config.pays and paylines (or pays.ways) for the rules window',
     ],
   };
 }

@@ -1,0 +1,14 @@
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["vite/client"],
+    "paths": {
+      "@artubeplate/core": ["../packages/core/src/index.ts"],
+      "@artubeplate/core/dev/isles": ["../packages/core/src/dev/isles.ts"],
+      "@artubeplate/core/pixi": ["../packages/core/src/pixi/stage.ts"],
+      "@artubeplate/core/silk": ["../packages/core/src/silk/cards.ts"],
+      "@artubeplate/core/*": ["../packages/core/src/*/index.ts"]
+    }
+  },
+  "include": ["src", "vite.config.ts"]
+}

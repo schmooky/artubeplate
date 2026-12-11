@@ -20,6 +20,12 @@ const ROOT = '.OpenSlotUiContainer';
 /* The rules blocks: open-slot-ui scopes their stylesheet as `div[data-channel] .GameInfoWindow`, so a
    restatement here needs the window's id to win. */
 const RB = `${ROOT}[data-channel] #GameInfoWindow`;
+/* Right to left: the root carries dir="rtl" (hudDirection sets it from the language). */
+const RTL = `${ROOT}[dir="rtl"]`;
+const RTL_DESK = `${RTL}:not([data-channel="mobile"])`;
+const RTL_PHONE = `${RTL}[data-channel="mobile"]`;
+const RTL_UPRIGHT = `${RTL_PHONE}[data-orientation="portrait"]`;
+const RTL_SIDEWAYS = `${RTL_PHONE}[data-orientation="landscape"]`;
 
 export const artubeplateSkinCss = /* css */ `
 ${ROOT} {
@@ -66,7 +72,11 @@ ${ROOT} {
   color: var(--hs-text);
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
+  /* no text selection and no callout on a long press: hold to spin on a phone must not select
+     the button's label (Safari still reads only the prefixed property) */
+  -webkit-user-select: none;
   user-select: none;
+  -webkit-touch-callout: none;
   font-size: 16px;
   line-height: 1.25;
 }
@@ -78,7 +88,7 @@ ${ROOT} :focus, ${ROOT} :focus-visible { outline: none; }
 ${ROOT} ul { list-style: none; margin: 0; padding: 0; }
 ${ROOT} p, ${ROOT} h3 { margin: 0; }
 
-/* ── icons (masks — they wear currentColor) ─────────────────────────────────── */
+/* ── icons (masks: they wear currentColor) ──────────────────────────────────── */
 ${ROOT} [class^="icon-"], ${ROOT} [class*=" icon-"] {
   display: inline-block;
   width: 1em;
@@ -484,7 +494,7 @@ ${ROOT} .TabComboInput:focus-within input,
 ${ROOT} .TabGroup__list:not(:has(.is-selected)) .TabComboInput:has(input:not(:placeholder-shown)) input { opacity: 1; cursor: text; }
 ${ROOT} .TabGroup__list__autoplaycost { width: 100%; margin-top: 8px; font-size: 16px; line-height: 20px; color: #fff; }
 
-/* ── windows: BONUS BUY · GAME INFO · HISTORY ─────────────────────────────────── */
+/* ── windows: BONUS BUY, GAME INFO, HISTORY ───────────────────────────────────── */
 ${ROOT} .Modal.is-visible { display: block; position: fixed; inset: 0; z-index: 40; pointer-events: auto; }
 ${ROOT} .Modal.is-visible::before { content: ""; position: absolute; inset: 0; background: var(--hs-veil); }
 /* GAME INFO and HISTORY take the screen: the game behind goes grey and blurred under a neutral
@@ -503,6 +513,7 @@ ${ROOT} .Modal__container {
   display: flex; flex-direction: column;
   padding: 16px 0 32px;
   color: var(--hs-text);
+  -webkit-user-select: text;
   user-select: text;
 }
 ${ROOT} .Modal__close-button { position: absolute; top: 0; right: 0; z-index: 3; width: 80px; height: 80px; cursor: pointer; color: var(--hs-muted); transition: color var(--hs-motion); }
@@ -710,7 +721,7 @@ ${ROOT} #DialogWindow .Overlay { position: absolute; inset: 0; background: var(-
 ${ROOT} .Dialog { position: relative; width: min(360px, 100%); border-radius: 5px; box-shadow: 0 14px 28px rgba(0, 0, 0, 0.55), 0 10px 10px rgba(0, 0, 0, 0.52); }
 ${ROOT} .Dialog__wrapper { display: flex; flex-direction: column; gap: 12px; padding: 20px 16px 0; border-radius: 5px; background: #f8f9fa; color: #000; text-align: center; overflow: hidden; }
 ${ROOT} .Dialog__title { font-size: 18px; font-weight: 700; line-height: 22px; text-transform: uppercase; }
-${ROOT} .Dialog__body-inner p { margin: 0; font-size: 15px; line-height: 20px; user-select: text; }
+${ROOT} .Dialog__body-inner p { margin: 0; font-size: 15px; line-height: 20px; -webkit-user-select: text; user-select: text; }
 ${ROOT} .Dialog__button-group { display: flex; margin: 8px -16px 0; }
 ${ROOT} .Dialog__button-group:empty { display: none; }
 ${ROOT} .Dialog__wrapper:has(.Dialog__button-group:empty) { padding-bottom: 20px; }
@@ -719,7 +730,7 @@ ${ROOT} .Dialog .Button--primary { background: var(--hs-green); }
 ${ROOT} .Dialog .Button--secondary { background: var(--hs-yellow-2); }
 ${ROOT} .Dialog .Button:hover { filter: brightness(1.08); }
 /* Small print under a message (a boot error's technical detail, shown for developer cases only). */
-${ROOT} .Dialog__detail { font-size: 12px; line-height: 16px; color: #6c757d; word-break: break-word; user-select: text; }
+${ROOT} .Dialog__detail { font-size: 12px; line-height: 16px; color: #6c757d; word-break: break-word; -webkit-user-select: text; user-select: text; }
 /* A busy notice: the connection is being made again (Artube's reconnect spec: a spinner while it
    tries, the popup with RELOAD only when that fails). No card: a white ring over the veil with
    its caption under it. It blocks the game as every notice does, the spacebar included. */
@@ -760,7 +771,7 @@ ${ROOT}[data-channel="mobile"] .UiRibbonUserPanel__container {
 }
 ${ROOT}[data-channel="mobile"] .MainPanel__container { display: block; }
 ${ROOT}[data-channel="mobile"] .UiRibbonUserPanel { pointer-events: none; }
-/* the readouts: BALANCE · BET · WIN in three equal columns */
+/* the readouts: BALANCE, BET, WIN in three equal columns */
 ${ROOT}[data-channel="mobile"] .DataPanel {
   position: absolute; left: 0; right: 0; bottom: 0;
   height: calc(36px + env(safe-area-inset-bottom));
@@ -972,8 +983,8 @@ ${ROOT}[data-channel="mobile"]:has(#FeatureBuyWindow.is-visible) .DataPanel__con
 /* ── touch, the phone held sideways: a thin strip, the controls hug the edges ─────────────────
    The rules above lay the touch bar out for an upright phone: SPIN between − and + in the middle,
    the strip under them, 144px of HUD. Sideways that left the game a band across the top (QA: the
-   board was 176px tall on a 640×295 screen). Here the bar IS the 40px readout strip — the game
-   measures its play area from the bar's top edge — and everything else is pinned to the screen
+   board was 176px tall on a 640×295 screen). Here the bar IS the 40px readout strip (the game
+   measures its play area from the bar's top edge) and everything else is pinned to the screen
    outside it: SPIN with − above and + below as a column at the right edge, centred in the height
    above the strip, the autoplay button on SPIN's inner side; ☰ above the strip at the bottom-left,
    the coin above it. The middle of the screen is the game's. The safe-area insets keep the edge
@@ -1144,4 +1155,34 @@ ${ROOT} #AutoplayBtn.is-disabled { opacity: 0.6; }
 @media (prefers-reduced-motion: reduce) {
   ${ROOT} *, ${ROOT} *::before, ${ROOT} *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
 }
+/* ── right to left ─────────────────────────────────────────────────────────────
+   Arabic, Hebrew, Persian, Urdu. Flex rows mirror by themselves: the readouts, the action box and
+   its BET, arrows, SPIN and autoplay. These rules move what is placed by hand. On a phone held
+   sideways the SPIN lane, the menu button and the coin keep their places: the lane sits under the
+   right thumb in every language, and only the strip of readouts mirrors. */
+${RTL_DESK} #MainMenuToggle { margin-left: 0; margin-right: 1px; }
+${RTL_DESK} .DataPanel__container { padding-left: 0; padding-right: 8px; }
+${RTL_DESK} .ActionPanel { margin-left: 0; margin-right: auto; }
+${RTL_DESK} .BetAmountChangersWidget { border-left: 0; border-right: 1px solid rgba(0, 0, 0, 0.6); }
+${RTL_DESK} .ToggleButton__container--feature-buy { right: auto; left: 100%; margin-right: 0; margin-left: 16.8px; }
+${RTL_DESK} #MainMenu.is-visible { left: auto; right: -4.8px; }
+${RTL_DESK} #AutoplayNav.is-visible { right: auto; left: 0; }
+${RTL_DESK} .ToggleButton--advanced-autoplay-menu { margin-right: 0; margin-left: -16px; border-radius: 0 0 20px 0; }
+${RTL_DESK} .Modal__close-button { right: auto; left: 0; }
+${RTL} .Toggle--label::before { left: calc(100% - 21px); }
+${RTL} .Toggle--input:checked + .Toggle--label::before { left: 3px; }
+${RTL} .BetHistory__table th { text-align: right; }
+${RTL} .inline-padding { padding: 0 0 0 6px; }
+${RTL} .divider-vertical { border-left: 0; border-right: 1px solid rgba(255, 255, 255, 0.6); padding-left: 0; padding-right: 6px; }
+${RTL_PHONE} #BalanceItem { padding-left: 0; padding-right: 8px; }
+${RTL_PHONE} .Modal__close-button { right: auto; left: 8px; }
+/* upright: the menu button and the coin over it at the right corner, autoplay at the left; minus
+   now stands right of SPIN and plus left of it, so their clearance swaps sides */
+${RTL_UPRIGHT} .ToggleButton__container--main-menu { left: auto; right: 8px; }
+${RTL_UPRIGHT} .ToggleButton__container--feature-buy { left: auto; right: 8px; }
+${RTL_UPRIGHT} .ActionPanel__container--autoplay { right: auto; left: 8px; }
+${RTL_UPRIGHT} #BetAmountDecrease { left: var(--ohm-changer-gap, 6px); }
+${RTL_UPRIGHT} #BetAmountIncrease { left: calc(var(--ohm-changer-gap, 6px) * -1); }
+/* sideways: the lane keeps its own order */
+${RTL_SIDEWAYS} .ActionPanel { direction: ltr; }
 `;

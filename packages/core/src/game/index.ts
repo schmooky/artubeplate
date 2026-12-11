@@ -3,5 +3,7 @@ export * from './createArtubeGame';
 export * from './spec';
 export * from './hudAdapter';
 export * from './loader';
+export * from './splash';
 export * from './bootError';
 export * from './gamification';
+export * from './portrait';

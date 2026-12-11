@@ -33,7 +33,7 @@ export const DEFAULT_WIN_TIERS: readonly WinTier[] = Object.freeze([
 export interface WinAnnouncerOptions {
   /** Formats the amount (the HUD's currency formatter). */
   format: (amount: number) => string;
-  /** Lowest first. Default BIG 15× · MEGA 50× · EPIC 200×. */
+  /** Lowest first. Default BIG 15×, MEGA 50×, EPIC 200×. */
   tiers?: readonly WinTier[];
   /** Seconds the count spends climbing through each tier. Default 1.3. */
   tierSeconds?: number;

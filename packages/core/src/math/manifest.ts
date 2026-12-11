@@ -1,4 +1,4 @@
-// `index.json` — parse + check against the Hub's rules. Pure: text in, manifest + issues out.
+// `index.json`: parse + check against the Hub's rules. Pure: text in, manifest + issues out.
 
 import {
   LIMITS,
@@ -100,7 +100,7 @@ export function parseManifest(text: string, byteLength?: number): ManifestResult
     });
   }
 
-  if (settings.config === undefined) warn('config-missing', '`settings.config` is absent — the client gets no game configuration (a placeholder 5×3 board). `artubeplate math config <dir>` infers a starter one from the books.');
+  if (settings.config === undefined) warn('config-missing', '`settings.config` is absent: the client gets no game configuration (a placeholder 5×3 board). `artubeplate math config <dir>` infers a starter one from the books.');
 
   const modesRaw = raw.modes;
   const modes: ManifestMode[] = [];
@@ -121,7 +121,7 @@ export function parseManifest(text: string, byteLength?: number): ManifestResult
       for (const [field, file] of [['events', events], ['weights', weights]] as const) {
         if (file.length < 1 || file.length > LIMITS.fileNameMax) err('file-name-length', `${at}.${field} file name must be 1…${LIMITS.fileNameMax} characters.`, { mode: name });
         if (file.includes('/') || file.includes('\\')) err('file-name-path', `${at}.${field} must be a bare file name in the same folder (the set is flat); got "${file}".`, { mode: name });
-        if (files.has(file)) err('file-shared', `"${file}" is referenced twice — every mode needs its OWN weights and books files.`, { mode: name });
+        if (files.has(file)) err('file-shared', `"${file}" is referenced twice. Every mode needs its OWN weights and books files.`, { mode: name });
         files.add(file);
       }
       if (!weights.endsWith('.csv.zst')) warn('weights-ext', `${at}.weights "${weights}" does not end in .csv.zst (the weights must be zstd-compressed CSV).`, { mode: name });

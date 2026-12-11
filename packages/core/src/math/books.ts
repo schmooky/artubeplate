@@ -1,4 +1,4 @@
-// The books — one JSON payload per line, positionally aligned with the weights. The platform
+// The books: one JSON payload per line, positionally aligned with the weights. The platform
 // only checks the ENVELOPE (one object/array per line, ≤ 96 KiB, depth ≤ 64); the content is the
 // studio's contract with its own client. artubeplate adds one cross-check on top: a book that
 // states its own `payoutMultiplier` must agree with the weights row that pays it.
@@ -55,7 +55,7 @@ export class BooksAccumulator {
     this.bytes += size + 1;
     if (size > this.maxLineBytes) this.maxLineBytes = size;
     if (line.length === 0) {
-      this.issue('error', 'books-blank-line', 'Blank line — every line must be one JSON object or array.', lineNo);
+      this.issue('error', 'books-blank-line', 'Blank line: every line must be one JSON object or array.', lineNo);
       return;
     }
     if (size > LIMITS.bookLineBytes) {
@@ -66,7 +66,7 @@ export class BooksAccumulator {
     try {
       value = JSON.parse(line);
     } catch (e) {
-      this.issue('error', 'books-json', `Not valid JSON (${(e as Error).message}). Each line must be ONE complete JSON value — no multi-line JSON.`, lineNo);
+      this.issue('error', 'books-json', `Not valid JSON (${(e as Error).message}). Each line must be ONE complete JSON value (no multi-line JSON).`, lineNo);
       return;
     }
     if (value === null || typeof value !== 'object') {
@@ -76,7 +76,7 @@ export class BooksAccumulator {
     const depth = jsonDepth(value);
     if (depth > LIMITS.jsonDepth) this.issue('error', 'books-depth', `JSON nesting depth ${depth} exceeds ${LIMITS.jsonDepth}.`, lineNo);
 
-    // Not a Hub rule — the contract between the table and the payload. The platform pays the
+    // Not a Hub rule, but the contract between the table and the payload. The platform pays the
     // WEIGHTS multiplier; a book that says otherwise would show the player a different win.
     const own = (value as { payoutMultiplier?: unknown }).payoutMultiplier;
     const expected = this.multipliers?.[lineNo - 1];
@@ -85,7 +85,7 @@ export class BooksAccumulator {
       this.issue(
         'warn',
         'books-payout-mismatch',
-        `Book says payoutMultiplier ${own} but its weights row pays ${expected} credits — the player is paid the weights value.`,
+        `Book says payoutMultiplier ${own} but its weights row pays ${expected} credits. The player is paid the weights value.`,
         lineNo,
       );
     }
@@ -94,6 +94,6 @@ export class BooksAccumulator {
   finish(expectedRows?: number): void {
     if (this.rows === 0) this.issue('error', 'books-empty', 'The books file has no lines.');
     if (expectedRows !== undefined && expectedRows !== this.rows)
-      this.issue('error', 'books-count', `Books have ${this.rows} lines but the weights have ${expectedRows} rows — they must match one to one, by position.`);
+      this.issue('error', 'books-count', `Books have ${this.rows} lines but the weights have ${expectedRows} rows. They must match one to one, by position.`);
   }
 }

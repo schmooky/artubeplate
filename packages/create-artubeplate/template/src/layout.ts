@@ -1,4 +1,4 @@
-// Where everything sits — the one file to edit to move or resize the logo, the board, the win
+// Where everything sits: the one file to edit to move or resize the logo, the board, the win
 // box and the announcements, separately for a phone held upright and for everything else.
 //
 // The game draws in the PLAY AREA: the screen above the HUD bar and its message line. Each

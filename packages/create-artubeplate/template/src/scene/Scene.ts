@@ -1,10 +1,10 @@
-// The reels — a pixi-reels board built FROM THE MATH's slot config (reels × rows, the symbol set),
+// The reels: a pixi-reels board built FROM THE MATH's slot config (reels × rows, the symbol set),
 // wrapped in a motion-blur snapshot while they spin. A symbol with `image` in the config is drawn
 // from that picture; the rest get placeholder tiles (`TileSymbol`: colour + label in the game's
 // font). For animated art, swap the inner symbol for an AnimatedSpriteSymbol / SpineSymbol.
 //
-// It implements the core's view hooks (`onSpinStart` — the reels start the moment a round begins,
-// before the server answers; `onSpinAbort`; `slamStop`; `whenPlayable` — the intro holds the game
+// It implements the core's view hooks (`onSpinStart`: the reels start the moment a round begins,
+// before the server answers; `onSpinAbort`; `slamStop`; `whenPlayable`: the intro holds the game
 // until the player continues) and the verbs the Present phases drive.
 //
 // Screens run through a SceneDirector (`@artubeplate/core/scenes`). The backdrop and the logo are
@@ -102,7 +102,8 @@ class GameScene extends SceneContainer {
 }
 
 export class Scene implements ViewHooks {
-  readonly app = new Application();
+  /** The game's Pixi application: the core's (`ctx.app`), shared with the HUD and the dev isles. */
+  readonly app: Application;
   readonly fx = new Container();
   /** Scenes + transitions: `director.backdrop` / `director.foreground` are the persistent layers. */
   director!: SceneDirector;
@@ -154,8 +155,9 @@ export class Scene implements ViewHooks {
     host: HTMLElement,
     private readonly slot: SlotConfig,
     private readonly turbo: TurboState,
-    opts: { title: string; intro?: Omit<IntroSceneOptions, 'logo'> | null; audio?: AudioPort | null },
+    opts: { title: string; app: Application; intro?: Omit<IntroSceneOptions, 'logo'> | null; audio?: AudioPort | null },
   ) {
+    this.app = opts.app;
     this.audio = opts.audio ?? null;
     // The symbols wow on the studio's motion rig: its clock is the turbo's (a slam-stop makes the scaled beats near-instant).
     motion.speed = () => (turbo.skipped ? 0.05 : turbo.speed);
@@ -262,8 +264,8 @@ export class Scene implements ViewHooks {
 
   private async init(host: HTMLElement): Promise<void> {
     this.host = host;
-    await this.app.init({ backgroundAlpha: 0, antialias: true, resolution: Math.min(window.devicePixelRatio || 1, 2), autoDensity: true, resizeTo: host });
-    host.appendChild(this.app.canvas);
+    // The application is the core's: already started, in `host`, sized to it and to the screen's
+    // DPR (capped at 2). The HUD and the dev isles draw on layers above everything added here.
     // A slam-stop makes transitions near-instant; turbo shortens them.
     this.director = new SceneDirector(this.app, { speed: () => (this.turbo.skipped ? 0.08 : this.turbo.speed) });
     this.director.backdrop.addChild(this.bg, this.bgArt);
@@ -300,6 +302,9 @@ export class Scene implements ViewHooks {
       .speed('normal', SpeedPresets.NORMAL)
       .speed('turbo', SpeedPresets.TURBO)
       .speed('superTurbo', SpeedPresets.SUPER_TURBO)
+      // The core owns the round's clock (a late answer, a reconnect, `session` saying what
+      // happened): pixi-reels' own 30 s watchdog would void a round the server still answers.
+      .spinTimeout(null)
       .symbols((r) => {
         for (const id of this.ids) {
           const s = symbolOf(this.slot, id);
@@ -512,10 +517,13 @@ export class Scene implements ViewHooks {
 
   onSpinAbort(): void {
     void this.ready.then(async () => {
-      if (!this.pending) return;
-      this.reels.setResult(this.toFrame(this.randomBoard()));
-      await this.pending.catch(() => {});
+      const pending = this.pending;
+      if (!pending) return;
       this.pending = null;
+      // The round is void: the reels return to the board they left, never onto symbols no
+      // server sent. `spin()` rejects with the reason, which is expected here.
+      this.reels.abortSpin(new Error('the round was not played'));
+      await pending.catch(() => {});
     });
   }
 
@@ -532,7 +540,7 @@ export class Scene implements ViewHooks {
   }
 
   // ── verbs for the Present phases ─────────────────────────────────────────────
-  /** Land the base board (starting a spin first if the round began without one — a replay). */
+  /** Land the base board (starting a spin first if the round began without one: a replay). */
   async land(board: Board): Promise<void> {
     await this.ready;
     if (!this.pending) {

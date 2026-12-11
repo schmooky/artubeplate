@@ -1,4 +1,4 @@
-// Round resolution — composes the base spin, the reel-0 respin, the scatter pay, and the
+// Round resolution: composes the base spin, the reel-0 respin, the scatter pay, and the
 // free-spins feature (sticky wilds + retrigger) into one ordered `events[]` book that the
 // client replays, plus the capped `payoutMultiplier` (× total bet × 100). Modes: base, buyfs
 // (buy free spins, 100×), luckybet (ante). All wins are in × total bet.
@@ -109,9 +109,9 @@ function runFreeSpins(
     for (const [k] of sticky) { const [reel = 0, row = 0] = k.split(',').map(Number); b[reel]![row] = WILD; }
     const STICKY_CAP = tune.stickyCap;
     const fresh = rollWildMults(b, rng);
-    for (const [k, m] of fresh) if (Number(k.split(',')[0]) >= 1 && !sticky.has(k) && sticky.size < STICKY_CAP) sticky.set(k, m); // wilds reels 2–5 stick (capped)
+    for (const [k, m] of fresh) if (Number(k.split(',')[0]) >= 1 && !sticky.has(k) && sticky.size < STICKY_CAP) sticky.set(k, m); // wilds reels 2 to 5 stick (capped)
     for (const [k, m] of sticky) fresh.set(k, m);
-    // `reveal.wilds` carries the merged sticky+fresh wilds (reel,row,mult) — the client reads
+    // `reveal.wilds` carries the merged sticky+fresh wilds (reel,row,mult): the client reads
     // sticky positions from there, so no separate stickyWilds/setTotalWin events (size).
     push('reveal', { board: b, wilds: [...fresh.entries()].map(([k, mult]) => { const [reel, row] = k.split(',').map(Number); return { reel: reel!, row: row!, mult }; }), gameType: 'free' });
     const wins = evaluateLines(b, fresh);
@@ -119,7 +119,7 @@ function runFreeSpins(
     if (wins.length) push('winInfo', { totalWin: r6(w), wins });
     total += w;
     if (fullCatColumn(b) && award < MAX_FS) { award += 2; remaining += 2; push('freeSpinTrigger', { add: 2, total: award }); }
-    if (!underCap(total)) break; // cap reached — stop the feature
+    if (!underCap(total)) break; // cap reached: stop the feature
   }
   push('freeSpinEnd', { total });
   return total;

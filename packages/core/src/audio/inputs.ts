@@ -1,4 +1,4 @@
-// Input sounds — HUD control events → one-shot cues, so every press makes a sound with zero
+// Input sounds: HUD control events → one-shot cues, so every press makes a sound with zero
 // per-game wiring. Purely the HUD event surface (no zvuk here); the cues must be loaded.
 
 import type { DomHud } from '@open-slot-ui/dom';

@@ -1,6 +1,6 @@
 // SmartContainer: a pixi Container that lays itself out from design data, per orientation, and
 // keeps doing it as the screen changes. Put anything that must read the same on a phone and on a
-// desktop in one — announcers, the win box, the logo, the board — and edit numbers, not code.
+// desktop in one (announcers, the win box, the logo, the board) and edit numbers, not code.
 //
 //   // An anchor: the banner's origin sits 120 design units above the screen centre.
 //   const banner = new SmartContainer({ data: { correctionOffsetY: -120 } });
@@ -11,11 +11,17 @@
 //   area.pinChildAt(logo, { valign: 'top', offsetY: 170, landscape: { offsetY: 80 } });
 //   area.pinChildAt(board, { offsetY: -40, scale: 1.35 });
 //
+//   // Controls pinned to the screen's real edges, clear of a notch (./safe-area).
+//   const bar = new SmartContainer({ safeArea: safeArea(), pinIn: 'viewport' });
+//   bar.pinChildAt(spin, { align: 'right', valign: 'bottom', offsetX: -90, offsetY: -90 });
+//
 // The layout math (`smartLayout`, `pinPosition`) is in ./smart and is the same as the classic
 // SmartContainer's, so layout data carries over unchanged.
 
 import { Container, type ContainerChild, type DestroyOptions } from 'pixi.js';
 import {
+  intersectRect,
+  localRect,
   orientationOf,
   pinPosition,
   resolveLayout,
@@ -24,8 +30,11 @@ import {
   type LayoutData,
   type Orientation,
   type PinChildArgs,
+  type SmartTransform,
   type SmartViewport,
+  type ViewportRect,
 } from './smart';
+import type { SafeArea } from './safe-area';
 
 export interface SmartContainerArgs {
   /** One layout for both orientations (a portrait-only or landscape-only game). */
@@ -40,6 +49,18 @@ export interface SmartContainerArgs {
   /** Called after every layout (resize, orientation change, new data). */
   onLayout?: (container: SmartContainer) => void;
   label?: string;
+  /**
+   * A safe area (`safeArea()` from ./safe-area) the pinned children keep out of: a notch, the
+   * rounded corners, the home bar. The container itself still fits the whole viewport, so art may
+   * run under them. Default none.
+   */
+  safeArea?: SafeArea;
+  /**
+   * The box `pinChildAt` aligns in. `design` (the default): the design viewport. `viewport`: the
+   * whole viewport, in design units, so `align: 'right'` is the screen's right edge however wide
+   * it is. Either way minus the safe area, when there is one.
+   */
+  pinIn?: 'design' | 'viewport';
 }
 
 export class SmartContainer extends Container {
@@ -61,6 +82,8 @@ export class SmartContainer extends Container {
   private readonly pins = new Map<ContainerChild, PinChildArgs>();
   private readonly viewport: SmartViewport;
   private readonly unsubscribe: () => void;
+  private readonly safe: SafeArea | null;
+  private readonly pinIn: 'design' | 'viewport';
 
   constructor(args: SmartContainerArgs = {}) {
     super({ label: args.label ?? 'smart' });
@@ -69,8 +92,15 @@ export class SmartContainer extends Container {
     this.visible = args.visible ?? true;
     if (args.onLayout) this.onLayout = args.onLayout;
     this.viewport = args.viewport ?? windowViewport();
+    this.safe = args.safeArea ?? null;
+    this.pinIn = args.pinIn ?? 'design';
     this.active = resolveLayout(this.landscape, 'landscape');
-    this.unsubscribe = this.viewport.subscribe(this.updateContainer);
+    const offView = this.viewport.subscribe(this.updateContainer);
+    const offSafe = this.safe?.subscribe(this.updateContainer);
+    this.unsubscribe = () => {
+      offView();
+      offSafe?.();
+    };
     this.updateContainer();
   }
 
@@ -82,13 +112,45 @@ export class SmartContainer extends Container {
     const t = smartLayout(this.active, this.viewport);
     this.scale.set(t.scaleX, t.scaleY);
     this.position.set(t.x, t.y);
-    for (const [child, args] of this.pins) this.place(child, args);
+    this.placePins();
     this.onLayout?.(this);
   };
 
   /** The layout in effect (defaults filled in). */
   get layoutData(): Readonly<Required<LayoutData>> {
     return this.active;
+  }
+
+  /** The viewport in this container's local units (design units) as it is laid out now. */
+  get viewportBox(): ViewportRect {
+    return localRect(this.rectOf(this.viewport), this.transformNow());
+  }
+
+  /** The viewport minus the safe area, in local units. The whole viewport with no safe area. */
+  get safeBox(): ViewportRect {
+    const view = this.rectOf(this.viewport);
+    return localRect(this.safe ? this.safe.clip(view) : view, this.transformNow());
+  }
+
+  /** The box the pins align in now (see `pinIn` and `safeArea`). */
+  get pinBox(): ViewportRect {
+    const design = { x: 0, y: 0, width: this.active.viewportWidth, height: this.active.viewportHeight };
+    if (this.pinIn === 'design' && !this.safe) return design;
+    const box = this.pinIn === 'viewport' ? this.viewportBox : design;
+    return this.safe ? intersectRect(box, this.safeBox) : box;
+  }
+
+  /** Put every pinned child where its pin says, for the box as it is now. */
+  protected placePins(): void {
+    for (const [child, args] of this.pins) this.place(child, args);
+  }
+
+  private rectOf(v: SmartViewport): ViewportRect {
+    return { x: v.x, y: v.y, width: v.width, height: v.height };
+  }
+
+  private transformNow(): SmartTransform {
+    return { scaleX: this.scale.x, scaleY: this.scale.y, x: this.position.x, y: this.position.y };
   }
 
   /** The active design viewport, in design units. */
@@ -125,7 +187,7 @@ export class SmartContainer extends Container {
   }
 
   /**
-   * Add `child` at a point of the design viewport — its centre by default — offset in design
+   * Add `child` at a point of the design viewport (its centre by default), offset in design
    * units, optionally scaled, with per-orientation overrides. Re-applied on every layout, so a
    * pinned child follows the portrait/landscape switch. Use with a box that covers the design
    * viewport (`SmartContainer.canvas`), where local units are design units from its top-left.
@@ -165,7 +227,7 @@ export class SmartContainer extends Container {
       this.pins.delete(child);
       return;
     }
-    const p = pinPosition(args, this.orientation, { width: this.active.viewportWidth, height: this.active.viewportHeight });
+    const p = pinPosition(args, this.orientation, this.pinBox);
     child.position.set(p.x, p.y);
     if (p.scale !== undefined) child.scale.set(p.scale);
   }

@@ -9,7 +9,7 @@ export interface Ticker {
   delay(ms: number): Promise<void>;
 }
 
-/** Real timer — `setTimeout`-backed, `performance.now()` clock. */
+/** Real timer: `setTimeout`-backed, `performance.now()` clock. */
 export class RealTicker implements Ticker {
   now(): number {
     return (typeof performance !== 'undefined' ? performance.now() : Date.now()) / 1000;
@@ -19,7 +19,7 @@ export class RealTicker implements Ticker {
   }
 }
 
-/** Instant ticker for tests — every delay resolves immediately; the clock advances by
+/** Instant ticker for tests: every delay resolves immediately; the clock advances by
  *  the requested amount so `now()` deltas + `minimumRoundDuration` maths stay sane. */
 export class InstantTicker implements Ticker {
   private t = 0;

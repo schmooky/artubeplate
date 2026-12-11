@@ -238,7 +238,8 @@ test('mobile portrait layout', async ({ browser }) => {
 /** The intro starts once the Artube loader is gone; its prompt (and clicks) are up 1.5s later. */
 async function introReady(page: Page): Promise<void> {
   await expect(page.locator('#loader')).toHaveCount(0, { timeout: 20_000 });
-  await page.waitForTimeout(1900);
+  // The entrance takes 0.7 to 2 s after the loader goes: a click before the prompt is up is ignored.
+  await expect.poll(() => page.evaluate(() => (window as any).__SCENE__?.intro?.promptUp === true), { timeout: 10_000 }).toBe(true);
 }
 
 test('intro: the info screen comes first, the HUD stays inert, a click after the prompt reveals the game', async ({ page }) => {
@@ -250,7 +251,7 @@ test('intro: the info screen comes first, the HUD stays inert, a click after the
   await page.mouse.click(640, 400); // before the prompt is up: ignored
   await page.waitForTimeout(600);
   expect((await snap(page)).phase).not.toBe('idle');
-  await page.waitForTimeout(1200);
+  await expect.poll(() => page.evaluate(() => (window as any).__SCENE__?.intro?.promptUp === true), { timeout: 10_000 }).toBe(true);
   await page.screenshot({ path: 'test-results/shots/desktop-intro.png' });
   await page.mouse.click(640, 400);
   await expect.poll(async () => (await snap(page)).phase, { timeout: 15_000 }).toBe('idle');

@@ -10,3 +10,4 @@ test-results
 public/assets/
 *.tgz
 out/
+.vitest

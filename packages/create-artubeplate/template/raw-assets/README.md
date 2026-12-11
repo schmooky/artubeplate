@@ -8,7 +8,7 @@ reads the result as `import assets from 'artubeplate:assets'`.
 |---|---|
 | `name{m}` | a manifest bundle: `loadAssets(assets, { bundles: ['name'] })` loads it |
 | `name{tps}` | the PNGs inside are packed into one spritesheet; each frame keeps its file name (`sym-H1`, `tile-H1`, `glyph-H1`) |
-| (images) | @1x and @0.5x, png/jpg + webp; Pixi picks per device |
+| (images) | @1x and @0.5x, webp + avif; Pixi picks per device |
 | `audio{m}/<bus>/` | webm (Opus) + mp3; the folder is the bus (reels, symbols, anticipation, wins, voiceover, ui, music, ambience) |
 
 Sound names: `reel-stop.wav` plays as `reel-stop`; `reel-stop.1.wav`, `reel-stop.2.wav` are variants

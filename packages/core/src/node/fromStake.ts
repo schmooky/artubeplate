@@ -1,19 +1,19 @@
 // Stake Engine math-sdk output → an Artube artifact.
 //
-// The two formats are siblings — same `lookUpTable_<mode>_0` / `books_<mode>.jsonl.zst` names,
-// same `id,weight,payout` rows, payouts already integers × 100 — but Artube adds four rules the
+// The two formats are siblings (same `lookUpTable_<mode>_0` / `books_<mode>.jsonl.zst` names,
+// same `id,weight,payout` rows, payouts already integers × 100), but Artube adds four rules the
 // Stake publish folder does not follow:
 //
 //   1. a `settings` block (betCredit, gameModes with INTEGER credit costs, types, RTP),
 //   2. the weights table zstd-compressed too (`.csv.zst`),
 //   3. NO zero weights,
-//   4. rows sharing a multiplier must share ONE weight — Stake's optimizer weights each book
+//   4. rows sharing a multiplier must share ONE weight: Stake's optimizer weights each book
 //      separately, so its tables routinely break this.
 //
 // (4) is the interesting one. Within a payout value the platform draws books uniformly, so the
-// fix is a choice: FLATTEN (every row in the group gets the group's mean weight — payout
+// fix is a choice: FLATTEN (every row in the group gets the group's mean weight: payout
 // distribution and RTP kept, the mix of books inside the group becomes uniform) or REPLICATE
-// (duplicate book lines in proportion to their weights, then one weight per group — exact up to
+// (duplicate book lines in proportion to their weights, then one weight per group: exact up to
 // a copy budget, bigger files; duplicates sit next to each other so zstd barely notices).
 
 import { readFile } from 'node:fs/promises';
@@ -27,7 +27,7 @@ import { LIMITS, type ManifestModeType, type Volatility } from '../math/types';
 export interface FromStakeOptions {
   /** The Stake `publish_files` folder (index.json + lookUpTable_* + books_*). */
   input: string;
-  /** Output folder — replaced with exactly the Artube set. */
+  /** Output folder, replaced with exactly the Artube set. */
   out: string;
   /** Credits per base bet. Default 100 (Stake payouts are already × 100). */
   betCredit?: number;
@@ -35,7 +35,7 @@ export interface FromStakeOptions {
   types?: Record<string, ManifestModeType>;
   /** One volatility for all modes, or per mode. */
   volatility?: Volatility | Record<string, Volatility>;
-  /** `settings.config` — the game's own client configuration. */
+  /** `settings.config`: the game's own client configuration. */
   config?: unknown;
   equalize?: 'flatten' | 'replicate';
   /** Replicate budget: at most this many lines per original row in a group. Default 32. */
@@ -85,7 +85,7 @@ export async function convertStake(opts: FromStakeOptions): Promise<ConvertedMod
   for (const sm of index.modes) {
     const costCredits = Math.round(sm.cost * betCredit);
     if (Math.abs(sm.cost * betCredit - costCredits) > 1e-9 || costCredits < 1)
-      throw new Error(`mode ${sm.name}: cost ${sm.cost} × betCredit ${betCredit} is not a whole number of credits — pick a betCredit that makes it one`);
+      throw new Error(`mode ${sm.name}: cost ${sm.cost} × betCredit ${betCredit} is not a whole number of credits; pick a betCredit that makes it one`);
     const type = opts.types?.[sm.name] ?? defaultType(costCredits / betCredit);
 
     // ── rows ──────────────────────────────────────────────────────────────────
@@ -173,7 +173,7 @@ export async function convertStake(opts: FromStakeOptions): Promise<ConvertedMod
       }
     }
     if (groups.size > LIMITS.distinctMultipliers)
-      log(`! mode ${sm.name}: ${groups.size} distinct multipliers — over the ${LIMITS.distinctMultipliers} limit; coarsen the payouts before uploading`);
+      log(`! mode ${sm.name}: ${groups.size} distinct multipliers, over the ${LIMITS.distinctMultipliers} limit; coarsen the payouts before uploading`);
 
     // ── books, streamed through in the same order ───────────────────────────────
     const booksPath = join(opts.input, sm.events);
@@ -184,7 +184,7 @@ export async function convertStake(opts: FromStakeOptions): Promise<ConvertedMod
         const c = copies[i]!;
         if (c > 0n) {
           const id = /"id"\s*:\s*(\d+)/.exec(line.slice(0, 64))?.[1];
-          if (id !== undefined && id !== ids[i]) throw new Error(`${sm.events}:${i + 1}: book id ${id} ≠ lookup row id ${ids[i]} — the files are not in the same order`);
+          if (id !== undefined && id !== ids[i]) throw new Error(`${sm.events}:${i + 1}: book id ${id} ≠ lookup row id ${ids[i]}; the files are not in the same order`);
           for (let k = 0n; k < c; k++) yield line;
         }
         i++;
@@ -208,11 +208,11 @@ export async function convertStake(opts: FromStakeOptions): Promise<ConvertedMod
       rtpAfter,
       distinctMultipliers: groups.size,
     });
-    log(`· ${sm.name}: ${rowsIn} → ${rows.length} rows, ${equalized} payout group(s) equalized (${equalize}), RTP ${rtpBefore.toFixed(4)} → ${rtpAfter.toFixed(4)}`);
+    log(`- ${sm.name}: ${rowsIn} → ${rows.length} rows, ${equalized} payout group(s) equalized (${equalize}), RTP ${rtpBefore.toFixed(4)} → ${rtpAfter.toFixed(4)}`);
   }
 
   await writeArtifact(opts.out, { betCredit, ...(opts.config !== undefined ? { config: opts.config } : {}), modes });
   // No client config supplied: infer a starter one from the books so the set plays out of the box.
-  if (opts.config === undefined) for (const note of (await ensureConfig(opts.out)).notes) log(`· config: ${note}`);
+  if (opts.config === undefined) for (const note of (await ensureConfig(opts.out)).notes) log(`- config: ${note}`);
   return report;
 }

@@ -12,7 +12,7 @@ import type { ArtubeManifest } from '../math/types';
 export async function packDir(input: string, out: string, log: (m: string) => void = () => {}): Promise<ArtubeManifest> {
   const { manifest, issues } = parseManifest(await readFile(join(input, 'index.json'), 'utf8'));
   if (!manifest) throw new Error(`index.json: ${issues.filter((i) => i.level === 'error').map((i) => i.message).join(' ')}`);
-  if (input === out) throw new Error('pack writes a NEW folder — pass a different --out');
+  if (input === out) throw new Error('pack writes a NEW folder: pass a different --out');
   await rm(out, { recursive: true, force: true });
   await mkdir(out, { recursive: true });
 
@@ -30,7 +30,7 @@ export async function packDir(input: string, out: string, log: (m: string) => vo
     };
     const nw = await writeZstdLines(join(out, weights), clean(m.weights));
     const nb = await writeZstdLines(join(out, events), clean(m.events));
-    log(`· ${m.name}: ${m.weights} → ${weights} (${nw} rows), ${m.events} → ${events} (${nb} lines)`);
+    log(`- ${m.name}: ${m.weights} → ${weights} (${nw} rows), ${m.events} → ${events} (${nb} lines)`);
     modes.push({ name: m.name, events, weights });
   }
   const packed: ArtubeManifest = { settings: manifest.settings, modes };

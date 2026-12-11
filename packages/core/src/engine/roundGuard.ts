@@ -1,8 +1,8 @@
 // A round that throws still ends. The platform settled the money when the spin answered, so a phase
 // that fails afterwards (a scene bug, a book the scene cannot show) must still land the result:
 // Settle credits the win and reports the round, and the machine returns to idle. Before this the
-// machine stayed in the phase that threw and the game froze mid-round with the bar locked (Gates
-// of Gorilla's Gym, 2026-11-20: its bonus threw on the first board of every free-spins round).
+// machine stayed in the phase that threw and the game froze mid-round with the bar locked (seen
+// 2026-11-20 in a game whose bonus threw on the first board of every free-spins round).
 
 import type { FSM, PhaseContext } from './fsm';
 

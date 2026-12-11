@@ -1,7 +1,7 @@
 // The book → the view model. `interpretBook` is PURE: it folds the book's ordered event list
 // (the payload the platform hands over untouched as `spinResult.payload`) into a structured round
 // the Present phases walk: a base stage, its respins, an optional scatter pay, an optional
-// free-spins round. It never computes money — the round's win is the platform's (`info.totalWin`).
+// free-spins round. It never computes money: the round's win is the platform's (`info.totalWin`).
 //
 // It reads the artubeplate book contract (docs/MATH_CONTRACT.md) and is TOLERANT of the common
 // Stake-Engine math-sdk dialect too (`basegame`/`freegame`, `{ name }` board cells, padded
@@ -50,13 +50,13 @@ export interface SpinModel {
   respins: Stage[];
   scatter: ScatterHit | null;
   free: FreeRound | null;
-  /** The platform's credited win (after any cap) — for the big-win beat. */
+  /** The platform's credited win (after any cap), for the big-win beat. */
   totalWin: number;
   /** × base bet. */
   multiplier: number;
 }
 
-/** The raw book line (loosely typed — the payload is the math's own contract). */
+/** The raw book line (loosely typed: the payload is the math's own contract). */
 export type Book = { events?: unknown[]; state?: unknown[] } | unknown[];
 
 type Ev = Record<string, unknown> & { type?: string };

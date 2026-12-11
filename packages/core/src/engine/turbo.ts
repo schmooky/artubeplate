@@ -1,16 +1,16 @@
 // Turbo speed + slam-stop, owned by the core. The HUD's turbo control (a 2- or 3-mode cycler)
 // drives a speed multiplier; the game's Present phase awaits `ctx.turbo.delay(ms)` for its
 // spin/anim durations, so turbo shortens them and a slam-stop (`skipRequested`) resolves them
-// instantly — with ZERO game logic. Compliance waits (minimumRoundDuration) use `ctx.ticker`,
+// instantly, with ZERO game logic. Compliance waits (minimumRoundDuration) use `ctx.ticker`,
 // NOT this, so they're never sped up or skipped.
 
 /** Delay multipliers per turbo level: off (1×) / turbo (0.4×) / super (0.12×). */
 export const DEFAULT_TURBO_SPEEDS = [1, 0.4, 0.12];
 
 export interface TurboState {
-  /** 0 = off, 1 = turbo, 2 = super — the HUD turbo cycler's index. */
+  /** 0 = off, 1 = turbo, 2 = super: the HUD turbo cycler's index. */
   readonly level: number;
-  /** The EFFECTIVE delay multiplier right now — the turbo level, floored by the autoplay
+  /** The EFFECTIVE delay multiplier right now: the turbo level, floored by the autoplay
    *  speed while autoplay is running (`ctx.turbo.delay` already applies it). */
   readonly speed: number;
   /** True while rounds start by themselves: the player's autoplay/hold, or an operator's free
@@ -74,7 +74,7 @@ export class TurboClock implements TurboState {
   get speed(): number {
     const levelSpeed = this.speeds[this.level] ?? this.speeds[this.speeds.length - 1] ?? 1;
     // In the bonus the pace is the bonus switch's alone. In the base game autoplay shortens
-    // animations even at turbo off — but never SLOWS a faster turbo level.
+    // animations even at turbo off, but never SLOWS a faster turbo level.
     if (this._feature) return levelSpeed;
     return this._autoplay ? Math.min(levelSpeed, this.autoplaySpeed) : levelSpeed;
   }
@@ -147,7 +147,7 @@ export class TurboClock implements TurboState {
   }
 
   /** Operator free rounds play themselves: they count as autoplay for the game's screens (a
-   *  bonus inside one continues by itself), but the pace stays the player's — turbo is theirs
+   *  bonus inside one continues by itself), but the pace stays the player's: turbo is theirs
    *  to choose during a campaign (Artube TRC "FRC Turbo Mode"). */
   setFreeRounds(active: boolean): void {
     this._freeRounds = active;
@@ -161,7 +161,7 @@ export class TurboClock implements TurboState {
     for (const cb of cbs) cb();
   }
 
-  /** Clear the slam-stop flag — the core calls this at the start of each spin. */
+  /** Clear the slam-stop flag. The core calls this at the start of each spin. */
   resetSkip(): void {
     this._skipped = false;
   }

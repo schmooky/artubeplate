@@ -1,10 +1,11 @@
 #!/usr/bin/env node
-// artubeplate — the math tooling CLI.
+// artubeplate: the math tooling CLI.
 //
 //   artubeplate math validate <dir>            the Hub's checks, locally (exit 1 on failure)
 //   artubeplate math stats <dir>               the same report without failing
 //   artubeplate math from-stake <dir> --out <dir> [options]
 //   artubeplate math pack <dir> --out <dir>    compress/normalize a hand-made set
+//   artubeplate math analyze <dir>             what is wrong with the math, as numbers
 //
 // Zero dependencies beyond Node ≥ 22.15 (node:zlib zstd).
 
@@ -13,6 +14,7 @@ import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { validateDir, convertStake, packDir, ensureConfig } from '../node';
 import { oddsText } from '../math/validate';
+import { runAnalyze } from './analyze';
 import { MANIFEST_MODE_TYPES, VOLATILITIES, type ManifestModeType, type ValidationReport, type Volatility } from '../math/types';
 
 const useColor = process.stdout.isTTY && !process.env.NO_COLOR;
@@ -25,7 +27,7 @@ const yellow = paint('33');
 const cyan = paint('36');
 
 const HELP = `
-${bold('artubeplate')} — Artube RGS math tooling
+${bold('artubeplate')}: Artube RGS math tooling
 
 ${bold('Usage')}
   artubeplate math validate ${cyan('<dir>')} [--json] [--no-books-check]
@@ -33,6 +35,9 @@ ${bold('Usage')}
   artubeplate math from-stake ${cyan('<stake publish_files>')} --out ${cyan('<dir>')} [options]
   artubeplate math pack ${cyan('<dir>')} --out ${cyan('<dir>')}
   artubeplate math config ${cyan('<dir>')} [--force] [--title <name>]
+  artubeplate math analyze ${cyan('<dir>')} [--mode <name>]... [--out <dir>] [--k <n>] [--sessions <n>]
+                           [--seed <n>] [--baseline <dir>] [--targets <file.json>] [--reader <file.json>]
+                           [--feel <file.json>] [--verbose] [--json] [--no-html] [--fail-on error|warn]
 
 ${bold('validate')}   runs every check Artube Hub runs on upload: the file set (index.json + a
              weights/books pair per mode, nothing extra), one zstd stream per file, the
@@ -44,15 +49,43 @@ ${bold('validate')}   runs every check Artube Hub runs on upload: the file set (
              Bet Factor to ask for, finer fails). Exit code 1 if the Hub would reject the set.
 
 ${bold('config')}     writes a starter settings.config (board + symbols, inferred from the base
-             mode's books) into index.json when the set has none — the client needs it.
+             mode's books) into index.json when the set has none. The client needs it.
+
+${bold('analyze')}    measures what the math does to a player, for each bet mode: the payout (RTP,
+             volatility, win tiers, wins below the price), the events (trigger rate, teases,
+             the feature's share), belief (travel, letdown, delight, the budget of variance),
+             the types of round (clusters, rules, far books) and simulated sessions. Writes
+             report.html and report.json to --out and prints the findings, each with the
+             knob to try. See docs/ANALYZER.md.
+  --out <dir>               where the report goes (default: <dir>-analysis, next to the math
+                            folder; a folder inside <dir> is refused: a math folder holds
+                            only the set, and it is what you upload)
+  --mode <name>             analyze this mode only (repeatable; default: all)
+  --k <n>                   round clusters (default 10, limited by the number of books)
+  --sessions <n>            simulated sessions for each mode (default 10000; 0 skips them)
+  --seed <n>                seed of every random draw (default 1): same seed, same report
+  --baseline <dir>          the previous version: its centres and scale are kept, and the
+                            report shows how the shares moved (a saved report.json works too)
+  --targets <file.json>     your own limits: { "ldwRate": { "max": 0.3 }, "base.rtp": { "min": 0.96 } };
+                            a number outside its limit is a warning
+  --reader <file.json>      how to read the books of this game: the scatter, the event that starts
+                            the feature, and the events that are steps of a round, for example
+                            { "stepEvents": { "respin": { "label": "Respin", "mechanic": "holdAndWin",
+                            "fact": "left", "money": "win" } } }
+  --feel <file.json>        your own limits of the feel rules, for example { "deadSteps": 0.2,
+                            "hopeTime": 0.02 }; the report records the limits it used
+  --verbose                 list the findings of severity info too (the summary counts them)
+  --json                    print the JSON report instead of the summary
+  --no-html                 write report.json only
+  --fail-on error|warn      exit code 1 when a finding of that severity or worse exists
 
 ${bold('from-stake')} options
-  --bet-credit <n>          credits per base bet (default 100 — Stake payouts are ×100)
+  --bet-credit <n>          credits per base bet (default 100: Stake payouts are ×100)
   --type <mode>=<type>      None | LuckyBet | Purchase (repeatable; default by price)
   --volatility <v|mode=v>   ${VOLATILITIES.join(' | ')}
   --config <file.json>      settings.config for the client (board, symbols, paytable…);
                             omitted → a starter config is inferred from the books
-  --equalize <how>          flatten (default) | replicate — rows sharing a payout must share a weight
+  --equalize <how>          flatten (default) | replicate: rows sharing a payout must share a weight
   --max-copies <n>          replicate budget per row (default 32)
 `;
 
@@ -83,19 +116,19 @@ function printReport(r: ValidationReport, strict: boolean): void {
       const text = line(row);
       console.log(r.modes[i]!.passed ? text : red(text));
     }
-    console.log(dim(`\n  tail (P of a win ≥ k× base bet): ${r.modes.map((m) => `${m.name}: ${m.tail.map((t) => `≥${t.x}× ${oddsText(t.probability)}`).join(', ')}`).join(' · ')}`));
+    console.log(dim(`\n  tail (P of a win ≥ k× base bet): ${r.modes.map((m) => `${m.name}: ${m.tail.map((t) => `≥${t.x}× ${oddsText(t.probability)}`).join(', ')}`).join('; ')}`));
   }
   const errors = r.issues.filter((i) => i.level === 'error');
   const warns = r.issues.filter((i) => i.level === 'warn');
   if (r.issues.length) console.log('');
   for (const i of [...errors, ...warns]) {
-    const where = [i.mode && `mode ${i.mode}`, i.file, i.line && `line ${i.line}`].filter(Boolean).join(' · ');
+    const where = [i.mode && `mode ${i.mode}`, i.file, i.line && `line ${i.line}`].filter(Boolean).join(', ');
     const tag = i.level === 'error' ? red('✖ error') : yellow('! warn ');
     console.log(`${tag} ${dim(`[${i.code}]`)} ${i.message}${where ? dim(`  (${where})`) : ''}`);
   }
   console.log('');
-  if (r.ok) console.log(green(bold('✔ READY')) + dim(` — the set passes every rule the Hub checks${warns.length ? ` (${warns.length} warning(s))` : ''}.`));
-  else console.log((strict ? red : yellow)(bold('✖ FAILED')) + dim(` — ${errors.length} error(s); the Hub would reject this set.`));
+  if (r.ok) console.log(green(bold('✔ READY')) + dim(`: the set passes every rule the Hub checks${warns.length ? ` (${warns.length} warning(s))` : ''}.`));
+  else console.log((strict ? red : yellow)(bold('✖ FAILED')) + dim(`: ${errors.length} error(s); the Hub would reject this set.`));
 }
 
 function kv(list: string[] | undefined, name: string): Record<string, string> {
@@ -123,12 +156,23 @@ async function main(): Promise<void> {
       'max-copies': { type: 'string' },
       force: { type: 'boolean' },
       title: { type: 'string' },
+      mode: { type: 'string', multiple: true },
+      k: { type: 'string' },
+      sessions: { type: 'string' },
+      seed: { type: 'string' },
+      baseline: { type: 'string' },
+      'no-html': { type: 'boolean' },
+      'fail-on': { type: 'string' },
+      targets: { type: 'string' },
+      reader: { type: 'string' },
+      feel: { type: 'string' },
+      verbose: { type: 'boolean' },
       help: { type: 'boolean', short: 'h' },
     },
   });
   const [group, cmd, dir] = positionals;
   if (values.help || !group || group === 'help') return void console.log(HELP);
-  if (group !== 'math' || !cmd) throw new Error(`unknown command "${positionals.join(' ')}" — see \`artubeplate help\``);
+  if (group !== 'math' || !cmd) throw new Error(`unknown command "${positionals.join(' ')}". See \`artubeplate help\`.`);
 
   if (cmd === 'validate' || cmd === 'stats') {
     if (!dir) throw new Error(`usage: artubeplate math ${cmd} <dir>`);
@@ -187,11 +231,34 @@ async function main(): Promise<void> {
   if (cmd === 'config') {
     if (!dir) throw new Error('usage: artubeplate math config <dir> [--force] [--title <name>]');
     const r = await ensureConfig(resolve(dir), { ...(values.force ? { force: true } : {}), ...(values.title ? { title: values.title } : {}) });
-    for (const n of r.notes) console.log(`${r.status === 'written' ? green('✔') : yellow('·')} ${n}`);
+    for (const n of r.notes) console.log(`${r.status === 'written' ? green('✔') : yellow('-')} ${n}`);
     return;
   }
 
-  throw new Error(`unknown math command "${cmd}" — see \`artubeplate help\``);
+  if (cmd === 'analyze') {
+    if (!dir) throw new Error('usage: artubeplate math analyze <dir> [--mode <name>]... [--out <dir>] [--k <n>] [--sessions <n>] [--seed <n>] [--baseline <dir>] [--targets <file.json>] [--reader <file.json>] [--feel <file.json>] [--verbose] [--json] [--no-html] [--fail-on error|warn]');
+    const code = await runAnalyze({
+      dir,
+      ...(values.mode ? { modes: values.mode } : {}),
+      ...(values.out ? { out: values.out } : {}),
+      ...(values.k !== undefined ? { k: values.k } : {}),
+      ...(values.sessions !== undefined ? { sessions: values.sessions } : {}),
+      ...(values.seed !== undefined ? { seed: values.seed } : {}),
+      ...(values.baseline ? { baseline: values.baseline } : {}),
+      ...(values.targets ? { targets: values.targets } : {}),
+      ...(values.reader ? { reader: values.reader } : {}),
+      ...(values.feel ? { feel: values.feel } : {}),
+      ...(values.verbose ? { verbose: true } : {}),
+      ...(values.json ? { json: true } : {}),
+      ...(values['no-html'] ? { noHtml: true } : {}),
+      ...(values['fail-on'] !== undefined ? { failOn: values['fail-on'] } : {}),
+      paint: { bold, dim, red, yellow, green, cyan },
+    });
+    if (code) process.exitCode = code;
+    return;
+  }
+
+  throw new Error(`unknown math command "${cmd}". See \`artubeplate help\`.`);
 }
 
 main().catch((err: unknown) => {

@@ -11,7 +11,7 @@ that implements it, and lists what the public docs leave open. Platform source:
 ## The connection
 
 ```
-wss://<same host as the game>/api-rgs/api/slot?sessionId=<uuid>&game=<the launch URL's gameId>
+wss://<same host as the game>/api/rgs/slot?sessionId=<uuid>&game=<the launch URL's gameId>
 ```
 
 | Rule | Where |
@@ -19,9 +19,9 @@ wss://<same host as the game>/api-rgs/api/slot?sessionId=<uuid>&game=<the launch
 | The operator creates the session and puts `sessionId` in the launch URL. The game never creates one. | `readRuntime()` reads `sessionId` (also `sessionID`, `session_id`, `session`). |
 | `game` comes from the launch URL's `gameId`: the publicGameId on DEV and production, `<publicGameId>-stage` on Stage. Never hardcode it. | `readRuntime()` reads `?gameId=` (also `?game=`, `?gameServerId=`); `GameConfig.gameServerId` (the template's `VITE_GAME_SERVER_ID`) is only a fallback. A real launch without one fails at boot with a message naming the problem. |
 | `lng` is the interface language; fall back to English. | `readRuntime()` reads `?lng=` (also `lang`, `language`, `locale`). |
-| The hub path is relative to the page, with the inner `/api`. | `DEFAULT_RGS_PATH = '/api-rgs/api/slot'`; `?rgs=` overrides it for local testing. |
+| The hub path is relative to the page. | `DEFAULT_RGS_PATH = '/api/rgs/slot'`; `?rgs=` overrides it for local testing. |
 | Register notification handlers before `start()`. | `ArtubeRgsClient` registers all three in its constructor. |
-| SignalR's automatic reconnect does not cover the first `start()`. | `connect()` retries the first start 3 times with backoff. |
+| SignalR's automatic reconnect does not cover the first `start()`. | `connect()` tries the first start 5 times over about 4 s, behind the loader. |
 | One connection per session; a second one replaces the first. | `NotifyNewConnectionHasOpened` stops the connection (so auto-reconnect cannot take the session back) and shows a blocking "Opened elsewhere" notice. |
 
 Without a `sessionId` (a bare `npm run dev`), or with `?mock=1`, the core runs the **mock RGS**
@@ -50,10 +50,10 @@ sees one typed shape.
 |---|---|
 | The bet is sent as an **index**. Price = `allowedBets[i] × priceMultiplier`. | The HUD's bet ladder is built from `allowedBets` / `defaultBetIndex`. `SpinPhase` sends the index and shows the price only as an optimistic debit. |
 | The platform computes the money; show what it returns. | Settle shows `RoundResponse.balance` and `totalWin`. The book never pays. |
-| The returned balance already contains the win. | During the round the HUD shows `balance − totalWin`, then lands the real balance when Settle presents the win. |
+| The returned balance already contains the win. | During the round the bar keeps the lower of its own balance and the server's, then lands the real balance when Settle presents the win. |
 | `NotifyBalanceChanged` may arrive out of order. | Applied only while idle, never mid-round. |
 | A refused spin (502, 503, 601, 622…) never happened. | The optimistic debit is put back and the error is shown. |
-| Demo session: `currency: null`. | Amounts show "DEMO" in place of a currency (1.00 DEMO), and a "Demo play" hint appears at boot. |
+| Demo session: `currency: null`. | Amounts show "DEMO" in place of a currency (1.00 DEMO). |
 
 ## Game modes
 
@@ -93,7 +93,7 @@ object the call resolves to, or a bare transport failure (no `errorId`: the outc
 
 ## Reconnects
 
-SignalR reconnects automatically (5 attempts: 0, 1, 2, 5 and 10 seconds). While it does, autoplay
+SignalR reconnects automatically (5 attempts: 0, 0.5, 1, 2 and 4 seconds). While it does, autoplay
 stops and a blocking "Reconnecting…" notice is shown. When it is back, the core calls `session`
 and **replaces** its state: balance, bet ladder (keeping the player's bet if it is still offered),
 modes, campaign. It never repeats a spin. If all attempts fail, a blocking "Connection lost" notice
@@ -142,8 +142,10 @@ own cap, × bet) is shown separately in the HUD and the rules.
   start without one, which the docs do not mention), and calls `init` with the token, the session
   id, the language, a position and the environment:
   - `env` is `demo` on Artube Dev and `prod` on Artube Prod; a wrong one fails authorisation.
-    The host decides by its labels: `rc` → `rc`, `stable` → `stable`, a `cdn…` label → `prod`,
-    anything else (`dev.artube-888.live`) → `demo`. `?gamificationEnv=prod` or
+    Artube's docs give no rule to pick one (the host table with `rc`, `stable` and `cdn` was
+    withdrawn on 2026-11-10), so the core asks whether the host is a development stand: a `dev`,
+    `stage`, `test`, `qa` or `local` label, `localhost` or a bare IP → `demo`; every other host →
+    `prod`. Stage counts as a stand, which the docs do not confirm. `?gamificationEnv=prod` or
     `gamification: { env }` overrides it.
   - The position defaults to the top-right corner (`top: 8px, right: 8px`), clear of the spin
     button, the menu and the bet panel in every HUD layout. A game whose own pieces sit there
@@ -174,6 +176,9 @@ Scenario knobs on the URL:
 | `?latency=400` | Round-trip in ms. |
 | `?mockError=503` | The next spin fails with this errorId (a comma list is a sequence). |
 | `?force=buyfs:12` | The next round of `buyfs` lands on book row 12 (a comma list). |
+| `?cheat=base:win:max` | Arm a cheat for the next round (a comma list): see [Cheats](#cheats-from-the-shipped-math). |
+| `?stats=1` | Show the stats isle (frames, draw calls) on any launch, a real one included. |
+| `?hud=dom` | Show the HTML bar for this launch instead of the Silk HUD. |
 | `?gamification=1` | Hand out a dummy gamification token (the widget itself only starts on a real launch). |
 | `?mock=1` | Use the mock even when the URL carries a `sessionId` (dev and demo builds only). |
 
@@ -191,11 +196,34 @@ __GAME__.network.closeSession()              // NotifySessionClosed
 __GAME__.network.replaceConnection()         // NotifyNewConnectionHasOpened
 ```
 
+### Cheats from the shipped math
+
+On the mock the core reads the math folder and builds a catalogue of outcomes, per mode: win
+tiers with their odds (no win, small, big, mega, max win), every event type the books carry
+(a feature trigger, a retrigger, a wild), and whatever the game adds. Playing a cheat forces a
+book row of that kind and starts the round, so what you see is exactly what the same answer from
+the platform would show.
+
+```js
+await __GAME__.dev.cheats()                  // the catalogue: [{ mode, cheats: [{ id, label, probability, rows }] }]
+await __GAME__.dev.play('base:win:max')      // force a max-win row and spin (buys and boosts go through their own flow)
+await __GAME__.dev.arm('buyfs:win:x100')     // only force it: the next round of that mode lands there
+__GAME__.dev.network                         // scripted trouble: 503, slow answer, no answer, outage, deposit, session over
+```
+
+A game adds its own in `createArtubeGame({ dev: { custom: [{ id: 'two-wilds', label: 'Two wilds', where: (book, x) => … }] } })`:
+`where` gets the parsed book and its payout as a multiple of the bet, and the cheat's id is
+`<mode>:custom:two-wilds`.
+
+On the core's stage the same tools show as two pixi-silk isles: frame stats on the left edge,
+cheats on the right (the key under Esc opens them). Pick a mode and a group, tap a row. None of
+this is in a build for Artube: the mock, the math loader and the dev tools are compiled out.
+
 The Artube docs mention a local RGS sandbox as planned but not available yet. Until it exists, this
 mock is the way to exercise the client end to end before you have a real session.
 
 Once you have one (a launch URL from the Artube team), the dev server can play it without a deploy:
-`ARTUBE_HOST=https://<launch URL host> npm run dev` proxies `/api-rgs` (HTTP and WebSocket) to that
+`ARTUBE_HOST=https://<launch URL host> npm run dev` proxies `/api/rgs` (HTTP and WebSocket) to that
 environment, and `http://localhost:8080/?sessionId=…&gameId=…` connects to the real hub. Artube
 Hub's Play on Localhost opens exactly that URL.
 

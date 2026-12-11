@@ -1,12 +1,12 @@
 #!/usr/bin/env node
-// create-artubeplate — scaffold an Artube RGS slot game on @artubeplate/core.
+// create-artubeplate: scaffold an Artube RGS slot game on @artubeplate/core.
 //
 //   npm create artubeplate@latest my-game
 //   npm create artubeplate@latest my-game -- --math ./their-math --game-server-id 1234
 //   node create-artubeplate/index.js my-game --core ./artubeplate-core-0.1.0.tgz   (unpublished core)
 //
 // Zero dependencies (Node built-ins only). Copies `template/` into the target, substitutes the
-// project name, and — with `--math` — drops a provided math folder in place of the sample one:
+// project name, and, with `--math`, drops a provided math folder in place of the sample one:
 // an Artube upload set goes straight into `math/`; a Stake Engine publish folder is staged in
 // `math-stake/` for `npm run math:from-stake` (the converter ships with @artubeplate/core).
 
@@ -22,7 +22,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const templateDir = join(here, 'template');
 
 // The @artubeplate/core range the scaffold pins (the template dev-links `workspace:*`).
-const CORE_VERSION = '^2.1.0';
+const CORE_VERSION = '^3.0.0';
 
 const isText = (n) => /\.(ts|tsx|js|jsx|mjs|cjs|json|html?|css|md|txt|ya?ml|svg|env|example)$/i.test(n) || n === '_gitignore' || n === '.gitignore';
 
@@ -39,8 +39,8 @@ function packageManager() {
 }
 
 /**
- * The @artubeplate/core dependency to write: the published range by default, or — for a core
- * that is not on npm yet — a local folder, written as an ABSOLUTE `file:` spec (it installs on this
+ * The @artubeplate/core dependency to write: the published range by default, or, for a core
+ * that is not on npm yet, a local folder, written as an ABSOLUTE `file:` spec (it installs on this
  * machine only; a tarball is vendored instead, see {@link vendoredCore}). Anything else (a range,
  * a tag) is used as given.
  */
@@ -53,7 +53,7 @@ export function coreSpec(input, cwd = process.cwd()) {
 
 /**
  * A local @artubeplate/core TARBALL goes into the project (`vendor/<name>.tgz`) and is written as a
- * RELATIVE `file:` spec, so the project installs anywhere — Artube's pipeline (`npm ci`) included.
+ * RELATIVE `file:` spec, so the project installs anywhere, Artube's pipeline (`npm ci`) included.
  * `null` for anything that is not a `.tgz` path.
  */
 export function vendoredCore(input, cwd = process.cwd()) {
@@ -126,7 +126,7 @@ export async function mathKind(dir) {
   return null;
 }
 
-/** Copy only the files an index.json references (+ index.json) — the set must hold nothing extra. */
+/** Copy only the files an index.json references (+ index.json): the set must hold nothing extra. */
 async function copyMath(src, dest) {
   const m = JSON.parse(await readFile(join(src, 'index.json'), 'utf8'));
   const files = new Set(['index.json', ...m.modes.flatMap((x) => [x.events, x.weights])]);
@@ -142,7 +142,7 @@ async function copyMath(src, dest) {
 
 function printHelp() {
   console.log(`
-${bold('create-artubeplate')} — scaffold an Artube RGS slot game on @artubeplate/core
+${bold('create-artubeplate')}: scaffold an Artube RGS slot game on @artubeplate/core
 
 ${bold('Usage')}
   npm create artubeplate@latest ${cyan('<dir>')} [-- options]
@@ -201,7 +201,7 @@ async function main() {
     }
     kind = await mathKind(mathSrc);
     if (!kind) {
-      console.error(red(`\n✖ --math ${values.math}: no readable index.json — expected an Artube upload set or a Stake publish_files folder.\n`));
+      console.error(red(`\n✖ --math ${values.math}: no readable index.json. Expected an Artube upload set or a Stake publish_files folder.\n`));
       process.exit(1);
     }
   }
@@ -228,7 +228,7 @@ async function main() {
     mathNote = `  ${green('✔')} math/ ← ${values.math} (${files.length} files${missing.length ? `, ${yellow(`missing: ${missing.join(', ')}`)}` : ''})`;
   } else if (mathSrc && kind === 'stake') {
     const { files } = await copyMath(mathSrc, join(dir, 'math-stake'));
-    mathNote = `  ${yellow('!')} ${values.math} is a Stake Engine folder — staged in math-stake/ (${files.length} files); convert it after install.`;
+    mathNote = `  ${yellow('!')} ${values.math} is a Stake Engine folder, staged in math-stake/ (${files.length} files); convert it after install.`;
   }
 
   const pm = packageManager();

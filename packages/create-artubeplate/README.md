@@ -23,7 +23,7 @@ npm run dev          # plays on a local mock RGS that draws from math/
 |---|---|
 | `--math <dir>` | Use this math instead of the showcase math. An **Artube upload set** (`index.json` with `settings`) is copied into `math/`, only the files `index.json` references. A **Stake Engine `publish_files` folder** is staged in `math-stake/`; convert it after install with `npm run math:from-stake -- math-stake --out math`. |
 | `--game-server-id <id>` | Writes `VITE_GAME_SERVER_ID` to `.env`: a fallback for the hub's `game` parameter. Artube launch URLs carry it as `?gameId=` (your publicGameId; `<publicGameId>-stage` on Stage), which always wins. |
-| `--core <spec>` | The `@artubeplate/core` to depend on. Default: the published `^2.1.0`. For a core that is not on npm yet, pass a packed `.tgz`: it is copied into the project's `vendor/` and written as `file:vendor/<name>.tgz`, so the project installs anywhere, Artube's pipeline included. A folder is written as an absolute `file:` path, which only works on this machine. |
+| `--core <spec>` | The `@artubeplate/core` to depend on. Default: the published `^3.0.0`. For a core that is not on npm yet, pass a packed `.tgz`: it is copied into the project's `vendor/` and written as `file:vendor/<name>.tgz`, so the project installs anywhere, Artube's pipeline included. A folder is written as an absolute `file:` path, which only works on this machine. |
 | `-y`, `--yes` | No prompts. |
 
 ## What you get
@@ -33,7 +33,7 @@ A complete game that plays out of the box:
 - A pixi-reels slot whose board, symbols, paytable, paylines, mode cards and rules are read from
   the math's `settings.config`. A new math folder reconfigures it without code changes.
 - The open-slot-ui HUD: bet ladder, spin and slam-stop, autoplay with limits, turbo, buy-feature
-  and lucky-bet cards, history, sound and music, the rules window.
+  and lucky-bet cards, sound and music, the rules window.
 - Everything the platform requires, handled by the core: the Artube loader, `session`, free-rounds
   campaigns, the max-win modal, reconnects, error codes, one connection per session, demo sessions.
 - A local mock RGS for `npm run dev`, with URL knobs for every scenario (`?frc=10`,

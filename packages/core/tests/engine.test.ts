@@ -97,7 +97,7 @@ describe('the round machine (headless)', () => {
     await fsm.transition('spin');
     expect(spins).toBe(1);
     expect(recovered).toHaveLength(1);
-    expect(stores.balance.balance.get()).toBe(99); // unknown — the boot layer re-reads the session
+    expect(stores.balance.balance.get()).toBe(99); // unknown: the boot layer re-reads the session
     expect(fsm.current).toBe('idle');
   });
 

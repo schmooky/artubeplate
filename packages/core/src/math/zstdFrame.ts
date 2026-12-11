@@ -1,5 +1,5 @@
 // "Each compressed file is exactly ONE complete zstd stream. Concatenated streams, truncated
-// files and trailing bytes are rejected." — the Hub's rule, checked WITHOUT decompressing.
+// files and trailing bytes are rejected." The Hub's rule, checked WITHOUT decompressing.
 //
 // A zstd frame is self-delimiting: magic, a header whose size its first byte encodes, then
 // blocks whose 3-byte headers carry their own sizes, then an optional 4-byte checksum. Walking
@@ -10,13 +10,13 @@ const ZSTD_MAGIC = 0xfd2fb528;
 const SKIPPABLE_MIN = 0x184d2a50;
 const SKIPPABLE_MAX = 0x184d2a5f;
 
-/** Random access to the compressed bytes — a buffer, or a file handle in Node. */
+/** Random access to the compressed bytes: a buffer, or a file handle in Node. */
 export type ByteReader = (offset: number, length: number) => Promise<Uint8Array>;
 
 export interface FrameInspection {
   /** Complete zstd frames found (1 is the only legal answer). */
   frames: number;
-  /** Skippable frames found (never legal here — they are extra streams). */
+  /** Skippable frames found (never legal here: they are extra streams). */
   skippable: number;
   /** Bytes after the last complete frame. */
   trailing: number;
@@ -102,8 +102,8 @@ export async function inspectZstdFrames(read: ByteReader, size: number): Promise
 export function frameProblem(i: FrameInspection): string | undefined {
   if (i.error) return i.error;
   if (i.frames === 0) return 'no zstd frame found';
-  if (i.frames > 1) return `${i.frames} concatenated zstd frames — the file must be exactly one stream (compress the whole file in one go)`;
-  if (i.skippable) return 'contains a skippable frame — the file must be exactly one stream';
+  if (i.frames > 1) return `${i.frames} concatenated zstd frames: the file must be exactly one stream (compress the whole file in one go)`;
+  if (i.skippable) return 'contains a skippable frame: the file must be exactly one stream';
   if (i.trailing) return `${i.trailing} trailing byte(s) after the zstd frame`;
   return undefined;
 }

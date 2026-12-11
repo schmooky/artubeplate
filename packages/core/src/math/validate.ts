@@ -1,6 +1,6 @@
-// Validate a whole artifact the way Artube Hub's "Start Math Verification" does — structure,
+// Validate a whole artifact the way Artube Hub's "Start Math Verification" does (structure,
 // positional correspondence, limits, one zstd stream per file, and RTP recomputed exactly from
-// the weights — so a set is known-good BEFORE it is uploaded. Storage-agnostic: the CLI feeds
+// the weights), so a set is known-good BEFORE it is uploaded. Storage-agnostic: the CLI feeds
 // it files from disk, a test feeds it buffers.
 
 import { parseManifest, requiredFiles } from './manifest';
@@ -12,7 +12,7 @@ import { LIMITS, type Issue, type ModeReport, type ValidationReport } from './ty
 
 /** A flat folder of files, as the validator needs to see it. */
 export interface ArtifactSource {
-  /** Every file name in the folder (the set must be flat — no subfolders). */
+  /** Every file name in the folder (the set must be flat: no subfolders). */
   list(): Promise<string[]>;
   size(name: string): Promise<number>;
   text(name: string): Promise<string>;
@@ -37,7 +37,7 @@ export async function validateArtifact(src: ArtifactSource, opts: ValidateOption
   const files = await src.list();
 
   if (!files.includes('index.json')) {
-    issues.push({ level: 'error', code: 'manifest-missing', message: 'index.json is missing — the manifest must sit at the top of the folder, uncompressed.' });
+    issues.push({ level: 'error', code: 'manifest-missing', message: 'index.json is missing. The manifest must sit at the top of the folder, uncompressed.' });
     return { ok: false, modes, issues };
   }
   const manifestText = await src.text('index.json');
@@ -51,11 +51,11 @@ export async function validateArtifact(src: ArtifactSource, opts: ValidateOption
   for (const f of required) if (!files.includes(f)) issues.push({ level: 'error', code: 'file-missing', message: `"${f}" is referenced by index.json but is not in the folder.`, file: f });
   const extra = files.filter((f) => !required.includes(f));
   for (const f of extra) {
-    const hint = f === '.DS_Store' ? ' (a macOS folder file — delete it before uploading)' : f.endsWith('/') ? ' (the set must be flat — no subfolders)' : '';
+    const hint = f === '.DS_Store' ? ' (a macOS folder file: delete it before uploading)' : f.endsWith('/') ? ' (the set must be flat: no subfolders)' : '';
     issues.push({
       level: 'error',
       code: 'file-extra',
-      message: `"${f}" is not part of the set${hint} — the folder must hold ONLY index.json and each mode's two files (${expectedCount} files).`,
+      message: `"${f}" is not part of the set${hint}. The folder must hold ONLY index.json and each mode's two files (${expectedCount} files).`,
       file: f,
     });
   }
@@ -119,11 +119,11 @@ export async function validateArtifact(src: ArtifactSource, opts: ValidateOption
       issues.push({
         level: 'error',
         code: 'rtp-mismatch',
-        message: `Declared RTP ${gm.rtp} but the weights give ${actualExact.toFixed(4)} (${actual}) — outside ±${LIMITS.rtpTolerance} pp. RTP is Σ(weight×multiplier)/Σweight/cost×100.`,
+        message: `Declared RTP ${gm.rtp} but the weights give ${actualExact.toFixed(4)} (${actual}), outside ±${LIMITS.rtpTolerance} pp. RTP is Σ(weight×multiplier)/Σweight/cost×100.`,
         mode: mode.name,
       });
     else if (Math.abs(round2(gm.rtp) - actual) > 0.1)
-      issues.push({ level: 'warn', code: 'rtp-drift', message: `Declared RTP ${gm.rtp} passes, but the weights give ${actual} — players read the declared figure.`, mode: mode.name });
+      issues.push({ level: 'warn', code: 'rtp-drift', message: `Declared RTP ${gm.rtp} passes, but the weights give ${actual}. Players read the declared figure.`, mode: mode.name });
 
     // Tail + max-win odds from the per-multiplier masses.
     let maxMass = 0n;
@@ -185,7 +185,7 @@ export async function validateArtifact(src: ArtifactSource, opts: ValidateOption
   return { ok: !issues.some((i) => i.level === 'error'), manifest, modes, issues };
 }
 
-/** "1 in 1,234,567" for a probability (or "never" / "—"). */
+/** "1 in 1,234,567" for a probability (or "never"). */
 export function oddsText(p: number): string {
   if (!(p > 0)) return 'never';
   const n = 1 / p;

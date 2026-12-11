@@ -1,5 +1,5 @@
 // Typography: one configuration for every piece of in-canvas text, and a small set of ROLES that
-// look right out of the box — white type with a dark outline and a soft shadow, readable over any
+// look right out of the box: white type with a dark outline and a soft shadow, readable over any
 // art. Configure the family (and colours) once at boot; every helper in `@artubeplate/core/ui`
 // and `IntroScene` reads it.
 //

@@ -68,12 +68,12 @@ export interface MockRgsOptions {
   latency?: number;
   /** Errors to fail the next spins with, in order (errorIds). */
   errors?: number[];
-  /** Force upcoming draws: `{ mode, row }` — the next spin of `mode` lands on that book row. */
+  /** Force upcoming draws: with `{ mode, row }` the next spin of `mode` lands on that book row. */
   force?: Array<{ mode: string; row: number }>;
   /**
    * Script the first connection, with the real client's retries and `connecting` events:
-   * `session-over` — the hub refuses the session (its 501 close); `offline` — the server is
-   * never reached; `flaky` — it connects on the third attempt.
+   * `session-over`: the hub refuses the session (its 501 close); `offline`: the server is
+   * never reached; `flaky`: it connects on the third attempt.
    */
   boot?: MockBoot;
   /** How long the client waits on a late spin (`simulateNoAnswer`, `simulateSlowAnswer`). */
@@ -90,8 +90,8 @@ const DEFAULT_BETS = [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100];
 export interface OutageOptions {
   /** `'next-spin'` (default): when the next spin is sent; `'now'`: at once. */
   at?: 'now' | 'next-spin';
-  /** For a spin caught in it: `'answer'` (default) — the round was played and only the
-   *  answer was lost; `'request'` — the spin never reached the server. */
+  /** For a spin caught in it: `'answer'` (default) means the round was played and only the
+   *  answer was lost; `'request'` means the spin never reached the server. */
   lost?: 'answer' | 'request';
   /** When the automatic reconnect gives up (`closed`, still retrying). Default 7 500 ms,
    *  about as long as the real client's five attempts take. */
@@ -112,7 +112,7 @@ export class MockRgs implements RgsTransport {
   private readonly unit: number;
   private readonly rng: () => number;
   private campaign: FreeRoundCampaign | null;
-  /** The activated flag is PER CONNECTION on the real RGS (lost on reconnect) — same here. */
+  /** The activated flag is PER CONNECTION on the real RGS (lost on reconnect). Same here. */
   private campaignActivated = false;
   private lastRound: RoundResponse | null = null;
   private seq = 0;
@@ -430,8 +430,8 @@ export class MockRgs implements RgsTransport {
   /**
    * Lose the connection the way a player's network does, for `ms` (default 8 s). Every call
    * meanwhile fails as the real client's does when it is not connected; a spin caught in it
-   * loses its answer (see {@link OutageOptions}). The transport emits `reconnecting`, then —
-   * if the outage outlasts `giveUpAfter` — `closed` with `retrying` (the real client keeps
+   * loses its answer (see {@link OutageOptions}). The transport emits `reconnecting`, then,
+   * if the outage outlasts `giveUpAfter`, `closed` with `retrying` (the real client keeps
    * trying after its automatic reconnect gave up), and `reconnected` when it is over. The
    * free-rounds activation is lost with the connection, as on the real RGS.
    */
@@ -473,7 +473,19 @@ export class MockRgs implements RgsTransport {
     this.closed = true;
     this.events.emit('replaced', undefined);
   }
-  /** Book rows of a mode whose multiplier satisfies `pred` — handy to find a bonus to force. */
+  /** The math the mock plays (loaded on first use): what the dev tools build their cheats from. */
+  math(): Promise<LoadedArtifact> {
+    return this.artifact();
+  }
+  /** The wallet as the mock keeps it right now. */
+  get wallet(): number {
+    return this.balanceValue;
+  }
+  /** Rows waiting in the force queue (`forceRow`, `?force=`, a cheat). */
+  get forced(): ReadonlyArray<{ mode: string; row: number }> {
+    return this.forceQueue;
+  }
+  /** Book rows of a mode whose multiplier satisfies `pred`, handy to find a bonus to force. */
   async rowsWhere(mode: string, pred: (multiplierCredits: number, book: string) => boolean): Promise<number[]> {
     const m = (await this.artifact()).modes.get(mode);
     if (!m) return [];

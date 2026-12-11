@@ -1,6 +1,6 @@
 // Write an Artube artifact to disk: `index.json` (uncompressed) + per mode a weights table and a
 // books file, each compressed as exactly ONE zstd stream (the Hub rejects concatenated frames).
-// Rows carry exact integers; RTP is computed from them and — unless the caller pins it — written
+// Rows carry exact integers; RTP is computed from them and, unless the caller pins it, written
 // as the declared figure, so the set passes verification by construction.
 
 import { mkdir, writeFile, rm } from 'node:fs/promises';
@@ -34,7 +34,7 @@ export interface ArtifactToWrite {
   betCredit: number;
   config?: unknown;
   modes: ModeToWrite[];
-  /** Replace the folder's contents (default true) — the set must hold nothing extra. */
+  /** Replace the folder's contents (default true): the set must hold nothing extra. */
   clean?: boolean;
   /** zstd level (default 19). */
   level?: number;
@@ -112,7 +112,7 @@ export async function writeArtifact(dir: string, art: ArtifactToWrite): Promise<
     const rtp = m.rtp ?? round2(exactRtp(sumWM, sumW, m.cost));
     await writeFile(join(dir, weightsFileName(m.name)), zstdOne(csv, level));
     const n = await writeZstdLines(join(dir, booksFileName(m.name)), toLines(m.books), level);
-    if (n !== m.rows.length) throw new Error(`mode ${m.name}: ${m.rows.length} rows but ${n} books — they must match one to one`);
+    if (n !== m.rows.length) throw new Error(`mode ${m.name}: ${m.rows.length} rows but ${n} books; they must match one to one`);
     gameModes.push({ name: m.name, cost: m.cost, type: m.type ?? 'None', rtp, ...(m.volatility ? { volatility: m.volatility } : {}) });
     written.push({ name: m.name, rows: n, rtp, weightsFile: weightsFileName(m.name), eventsFile: booksFileName(m.name) });
   }

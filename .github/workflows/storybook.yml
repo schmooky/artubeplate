@@ -1,0 +1,63 @@
+name: Site
+
+# Publishes the storybook (every piece of the kit alone on a page, with its docs) to GitHub Pages
+# under /storybook/. It runs the kit from source, so it needs no dist build of core. The root page
+# sends old #/ story links to /storybook/ and everything else to the docs.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'storybook/**'
+      - 'packages/core/src/**'
+      - 'packages/create-artubeplate/template/math/**'
+      - '.github/workflows/storybook.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter artubeplate-storybook build
+      - run: |
+          mkdir -p _site
+          cp -R storybook/dist/. _site/
+          cat > _site/index.html <<'HTML'
+          <!doctype html>
+          <meta charset="utf-8">
+          <title>artubeplate</title>
+          <script>
+            var h = location.hash;
+            location.replace(h.indexOf('#/') === 0 ? 'storybook/' + h : 'https://artubeplate.schmooky.dev/');
+          </script>
+          <p><a href="https://artubeplate.schmooky.dev/">Docs</a> and <a href="storybook/">stories</a>.</p>
+          HTML
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

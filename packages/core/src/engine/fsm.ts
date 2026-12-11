@@ -1,7 +1,7 @@
 // The round state machine. A round is an explicit sequence of awaited phases
 // (Idle → Spin → Present → Settle); each `enter` does its work and transitions on. The core
 // ships Idle/Spin/Settle; the game writes Present (and may override any). The FSM + context are
-// pure — the HUD/view/audio arrive via ports, so a whole round runs headless.
+// pure: the HUD/view/audio arrive via ports, so a whole round runs headless.
 
 import type { RgsTransport } from '../rgs/network';
 import type { RootStore } from '../stores/index';
@@ -40,7 +40,7 @@ export interface LoaderPort {
 }
 
 /**
- * Optional hooks a view (the object `mountView` returned) may implement. The core calls them —
+ * Optional hooks a view (the object `mountView` returned) may implement. The core calls them;
  * a game never overrides the network-sending phase to get these.
  */
 export interface ViewHooks {
@@ -50,6 +50,12 @@ export interface ViewHooks {
   onSpinAbort?(): void;
   /** The player slam-stopped: land the reels now. */
   slamStop?(): void;
+  /**
+   * The game is frozen behind a full-screen panel (true: the canvas menu is open and a still
+   * picture of the game is shown) or live again (false). Pause idle loops, ambient particles and
+   * background motion here, and duck the music if you like. Never the round's own timers.
+   */
+  onFreeze?(frozen: boolean): void;
   /**
    * Resolves once the game may start: after an intro screen, say. The core keeps the HUD hidden
    * and holds the first idle (and the free-rounds offer) until then.
@@ -93,7 +99,7 @@ export class FSM<T = unknown, V = unknown, P = unknown> {
   private readonly byName = new Map<string, Phase<T, V, P>>();
   private _current = '';
 
-  /** Later phases with the same `name` win — so a game's Present overrides the default. */
+  /** Later phases with the same `name` win, so a game's Present overrides the default. */
   constructor(phases: Phase<T, V, P>[]) {
     for (const p of phases) this.byName.set(p.name, p);
   }

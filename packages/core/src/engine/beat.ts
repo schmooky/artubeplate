@@ -1,16 +1,16 @@
-// A blocking "announcement beat" — the pattern behind moments like a bonus trigger or a
+// A blocking "announcement beat": the pattern behind moments like a bonus trigger or a
 // "… ELIMINATED!" banner: pause so the reveal settles, SHOW the announcement, HOLD it
 // alone on screen, HIDE it, then a trailing pause before play resumes. The point is that
-// the round never plays UNDER the announcement — everything waits for the beat.
+// the round never plays UNDER the announcement: everything waits for the beat.
 //
-// The game owns the visuals (`show`/`hide` — mount a banner, toggle a class, play an sfx);
+// The game owns the visuals (`show`/`hide`: mount a banner, toggle a class, play an sfx);
 // the core owns the timing + sequencing so every game's beats feel consistent.
 
 import type { Ticker } from './ticker';
 import type { TurboState } from './turbo';
 
 export interface BeatOptions {
-  /** Pause before the announcement shows — lets the reveal settle. Default 0. */
+  /** Pause before the announcement shows, so the reveal settles. Default 0. */
   leadMs?: number;
   /** How long the announcement holds alone on screen. */
   holdMs: number;
@@ -22,14 +22,14 @@ export interface BeatOptions {
    *  self-dismiss). */
   hide?: () => void;
   /**
-   * Timing source. `'real'` (default) is a fixed, unskippable beat via the ticker — an
+   * Timing source. `'real'` (default) is a fixed, unskippable beat via the ticker: an
    * announcement is a deliberate moment that a slam-stop shouldn't blow past. `'turbo'`
    * makes the pauses turbo-/autoplay-/slam-stop-aware (shorter under turbo, skippable).
    */
   timing?: 'real' | 'turbo';
 }
 
-/** Timing surface the beat needs — a `PhaseContext` satisfies it (`ctx.ticker`/`ctx.turbo`). */
+/** Timing surface the beat needs. A `PhaseContext` satisfies it (`ctx.ticker`/`ctx.turbo`). */
 export interface BeatClock {
   ticker: Ticker;
   turbo: TurboState;

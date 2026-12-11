@@ -121,13 +121,24 @@ is a Scene.
 
 ## Transitions
 
-A transition decides when the swap happens.
+A transition decides when the swap happens and what the player sees around it. There are about
+fifty, and every one is a function you pass to `director.go()` or `director.play()`:
+
+```ts
+import { shader, slide, cover, spineCurtain, transition } from '@artubeplate/core/scenes';
+
+await director.go('bonus', { transition: shader('burn') });
+await director.go('game', { transition: slide({ direction: 'up' }) });
+await director.go('bonus', { transition: transition('irisClose', { color: 0x1a0033 }) });   // by name
+```
+
+**The basics**
 
 | Transition | What the player sees |
 |---|---|
 | `cut()` | An instant switch. |
 | `dim({ alpha, color, duration, hold })` | A veil fades in, the swap happens behind it, the veil fades out. `alpha: 1` is a fade to black; less is a dim. |
-| `shader(preset, { duration, ease })` | The old screen blends into the new one on the GPU. Presets: `fade`, `dissolve` (burns through with a glowing edge), `wipe`, `iris`, `burst` (a comic starburst opening, white rim, ink outline), `halftone` (dots of the new screen sweep across), `peel` (the old screen peels off like a sticker, corner first), `pixelate`. |
+| `fadeThrough({ color, in, hold, out })` | Out to a colour and in from it: black by default, white for a flashbulb cut, the feature's colour for a themed one. |
 | `morph({ out, in })` | The background (and the foreground layer) stays. Objects animate away, the swap happens, new objects animate in. |
 
 `morph` without options plays the outgoing scene's `outro` and the incoming scene's `intro`. That
@@ -141,29 +152,157 @@ await director.play(
 );
 ```
 
+**Moves** animate a picture of each screen. They need no shader, so they run on every renderer.
+
+| Transition | What the player sees |
+|---|---|
+| `crossfade({ duration, ease })` | The old screen fades into the new one. |
+| `slide({ direction, duration, ease, shade })` | The new screen slides in over the old one (`left`, `right`, `up`, `down`), which darkens under it. |
+| `push({ direction, duration, ease })` | The new screen pushes the old one off, edge to edge. |
+| `zoomThrough({ direction, scale, origin, duration, color })` | `in`: the old screen rushes at the viewer and fades, the new one settles behind it. `out`: it falls away into the distance. `origin` is the point both scale around (the scatter that triggered the bonus). |
+
+**A display object covers the swap.** The game supplies an art piece, and the scenes change
+while it hides the screen:
+
+```ts
+// Your art (a sprite, a Container), scaled to cover the screen, swept in from the left and out to the right.
+cover({ view: curtainSprite, size: { width: 1920, height: 1080 }, from: 'left' });
+// A panel drawn in code, when there is no art yet.
+cover({ view: swipePanel({ color: 0x111111, accent: 0xffd34d }), from: 'top' });
+// The animator's Spine curtain: `close` plays, the scenes swap, `open` plays.
+spineCurtain({ spine: curtain, size: { width: 1920, height: 1080 } });
+```
+
+| Option of `cover()` | Default | |
+|---|---|---|
+| `view` | | The game's object, or a factory called once per transition. |
+| `size` | its local bounds | The size the art was drawn for, centred on its origin. |
+| `fit` | `'cover'` | Scale the art until it hides the whole screen; `'none'` leaves its scale alone. |
+| `from` / `to` | `'left'` / the opposite edge | `left`, `right`, `top`, `bottom` or `fade`. |
+| `in` / `hold` / `out` | `0.45` / `0.12` / `0.45` | Seconds to cover, to stay, to leave. |
+| `close` / `open` | the sweep | Your own way to cover and uncover: resolve when done (a Spine track's `finished`, a timeline). |
+| `destroy` | only factory-made art | The game's own object is handed back as it was found. |
+| `timeout` | `6` | Seconds a custom `close` or `open` may take before the transition goes on without it. |
+
+A Spine curtain's contract: an animation `close` whose last frame hides everything and an
+animation `open` that starts there and ends with nothing visible, both authored centred on the
+origin for the frame given as `size`. The skeleton is typed by the one call made on it (`play`),
+so nothing here imports a Spine runtime; it is not destroyed, and turbo plays it faster.
+
+**Shaders** blend the two screens on the GPU: `shader(preset, { duration, ease, uniforms, fallback })`.
+
+| Family | Presets |
+|---|---|
+| Fades and dissolves | `fade`, `dissolve` (noisy patches with a glowing edge), `noise` (a clean dissolve), `burn` (paper on fire) |
+| Wipes | `wipe` (slanted, with a light band), `directional` (straight, at any angle), `barn` (doors from the centre line), `blinds`, `clock`, `wind` (blown away in streaks) |
+| Shapes | `iris` (a circle with a warm rim), `circle` (from any point), `irisClose` (the cartoon iris: closes to a dot of colour, opens on the new screen), `diamond`, `burst` (a comic starburst), `halftone` (comic dots), `squares` (random squares flip), `peel` (a sticker peeling off) |
+| Through a colour | `flash` (a camera flash), `curtain` (stage curtains close and open) |
+| Distortions | `pixelate`, `mosaic` (big tiles), `zoomBlur`, `glitch` (bands jump, colours split), `ripple` (rings of water), `swirl` (down a drain) |
+
+Presets have parameters, with defaults in `SHADER_UNIFORMS`. A number is a float, an array of
+two to four numbers a vector, and `rgb(0xrrggbb)` turns a colour into one:
+
+```ts
+shader('directional', { uniforms: { direction: [0, -1], softness: 0.2 } });      // a soft wipe, bottom to top
+shader('clock', { uniforms: { clockwise: -1, center: [0.5, 0.62] } });             // around the board's centre
+shader('irisClose', { uniforms: { center: [0.31, 0.44], color: rgb(0x1a0033) } }); // closes on the scatter
+shader('flash', { duration: 0.5, uniforms: { color: rgb(0xfff2c0) } });
+```
+
+| Preset | Parameters (defaults) |
+|---|---|
+| `directional` | `direction` ([1, 0]), `softness` (0.08) |
+| `barn` | `vertical` (0), `softness` (0.04) |
+| `blinds` | `count` (9), `vertical` (0), `stagger` (0.35), `softness` (0.06) |
+| `clock` | `center` ([0.5, 0.5]), `startAngle` (−π/2: twelve o'clock), `clockwise` (1), `softness` (0.02) |
+| `wind` | `size` (0.22) |
+| `circle`, `diamond` | `center`, `softness` (0.03) |
+| `irisClose` | `center`, `color` (black), `softness` (0.006) |
+| `squares` | `size` ([14, 8]), `softness` (0.45) |
+| `noise` | `scale` (6), `softness` (0.08) |
+| `burn` | `color` (orange), `scale` (5), `width` (0.08) |
+| `flash` | `color` (white), `intensity` (1.2) |
+| `curtain` | `color` (deep red), `folds` (9) |
+| `mosaic` | `cells` (14) |
+| `zoomBlur` | `center`, `strength` (0.35), `zoom` (0.25) |
+| `glitch` | `strength` (0.7), `blocks` (18) |
+| `ripple` | `center`, `amplitude` (0.035), `frequency` (28), `speed` (10) |
+| `swirl` | `strength` (5) |
+
 `shader` also takes your own GLSL. Write `vec4 transition(vec2 uv)` using `getFromColor(uv)`,
 `getToColor(uv)`, `progress` (0 → 1) and `ratio` (width ÷ height). This is the convention of the
-gl-transitions collection, so its effects drop in.
+gl-transitions collection, so its effects drop in. Your own uniforms are declared for you from
+the values you pass:
 
 ```ts
 shader({
   glsl: `vec4 transition(vec2 uv) {
-    float band = step(uv.y, progress);
-    return mix(getFromColor(uv), getToColor(uv), band);
+    float band = smoothstep(0.0, edge, progress * (1.0 + edge) - uv.y);
+    return mix(getFromColor(uv), mix(vec4(tint, 1.0), getToColor(uv), band), band);
   }`,
-});
+  uniforms: { edge: 0.15, tint: rgb(0xffd34d) },
+}, { duration: 0.8 });
 ```
 
-Both screens are snapshots, so animation underneath pauses for the duration. Shader transitions
-need WebGL; on another renderer they fall back to `dim()`.
+Write the body in GLSL ES 1.00 (float literals with a decimal point, constant loop bounds): pixi
+compiles it that way on WebGL1 and WebGL2 alike, and every preset is written so.
+
+**The registry.** `TRANSITIONS` lists every transition by name with a one-line `description`, a
+`kind` (`basic`, `move`, `shader`, `cover`) and `create(tuning)`, so a gallery page can enumerate
+them. `transition(name, tuning)` builds one, and `transitionNames()` gives the names. The tuning is
+the same for all of them: `{ duration, ease, color, uniforms }`, each used where it means something.
+
+```ts
+import { TRANSITIONS, transitionNames } from '@artubeplate/core/scenes';
+
+for (const name of transitionNames()) {
+  addButton(name, TRANSITIONS[name].description, () => director.go(next(), { transition: TRANSITIONS[name].create() }));
+}
+```
+
+The names: `cut`, `dim`, `fadeToBlack`, `fadeToWhite`, `morph`, `crossfade`, `slideLeft` /
+`Right` / `Up` / `Down`, `pushLeft` / `Right` / `Up` / `Down`, `zoomIn`, `zoomOut`, `swipe`,
+`swipeDown`, `fade`, `dissolve`, `noise`, `burn`, `wipe`, `wipeRight` / `Left` / `Down` / `Up`,
+`wipeDiagonal`, `barn`, `barnVertical`, `blinds`, `blindsVertical`, `clock`, `clockReverse`,
+`wind`, `iris`, `circle`, `irisClose`, `diamond`, `burst`, `halftone`, `squares`, `peel`, `flash`,
+`curtain`, `pixelate`, `mosaic`, `zoomBlur`, `glitch`, `ripple`, `swirl`.
+
+**What every transition guarantees**
+
+- **Speed.** The director's `speed` scales it: shorter in turbo, near-instant on a slam-stop.
+- **Snapshots.** Moves and shaders work on pictures of the two screens, so animation underneath
+  pauses for the duration. Where the renderer cannot take a picture, they dip through black.
+- **No shader, no problem.** A shader transition needs WebGL. On another renderer, or where the
+  driver refuses to compile the fragment (it is test-compiled once per context and the result
+  remembered, with one warning in the console), it runs `fallback` instead: a `crossfade()` of
+  at most half a second unless you give another.
+- **Reduced motion.** A player whose system asks for less motion gets a plain crossfade in place
+  of every move, cover and shader. `setReducedMotion(true | false)` overrides the system setting
+  (a toggle in the game's settings), `setReducedMotion(null)` follows it again, and
+  `reducedMotion()` reads it.
+- **Cleanup.** Whatever happens (a failing swap included) the overlay is emptied, the snapshots
+  are freed and the scene layer is shown again.
 
 ## The intro screen
 
-`IntroScene` is a ready info screen built on the same pieces:
-- cards spin in, then extras and the logo drop in, then "CLICK TO CONTINUE" fades up;
-- clicks only count once the prompt is up;
+The look, the theme, card classes and how to switch the intro off: [INTRO.md](INTRO.md).
+
+`IntroScene` is a ready info screen built on the same pieces. What is on it is always the same:
+the game's **logo**, and feature cards with an **image**, a **title** and a **text** each. How it
+looks and moves is the game's: the cards' back and inner layout, where everything sits in
+landscape and in portrait, and how the page arrives and leaves.
+
+The intro is opt in: `IntroScene.from(options)` gives null for no options, `false` or no cards,
+and the game skips the screen. When it is on, it keeps the classic beat:
+- cards spin in (0.15s), then extras and the logo drop in (0.85s), then the prompt pulses up
+  (1.5s): "Tap to continue" on a touch screen, "Click to continue" with a mouse;
+- clicks, taps (and Space / Enter) only count once the prompt is up;
 - an optional "Don't show this again" is remembered per game;
-- landscape shows the cards in a row, portrait shows one card at a time and rotates them.
+- landscape shows the cards in a row, portrait shows one card at a time with pager dots.
+
+The default look is `framed`: a metal frame in the accent, the picture breaking out over the top
+edge with rays behind it, the caption on a name plate and numbers in the highlight colour.
+`theme: 'glass'` and `theme: 'minimal'` are the other two, and a card class draws anything else.
 
 ```ts
 import { IntroScene } from '@artubeplate/core/scenes';
@@ -184,12 +323,165 @@ await intro.done;
 await director.go('game', { transition: morph() });
 ```
 
-In a game built from the template, the intro comes from the math: `settings.config.intro.slides`,
+In a game built from the template, the cards come from the math: `settings.config.intro.slides`,
 or cards derived from the wild, the free spins, the max win and the session's buy and boost modes
-(`buildIntroSlides` in `@artubeplate/core/rules`). The template adds a volatility strip for the
-base mode.
-- `?intro=0` skips the intro.
+(`buildIntroSlides` in `@artubeplate/core/rules`). The look is the `INTRO` const in
+`src/game/intro.ts`: the framed look in gold with a volatility strip for the base mode, or
+`INTRO = false` for no intro at all.
+- `?intro=0` skips the intro, and so does `intro.show: false` in the math's config.
 - `?intro=1` shows it even after "Don't show again".
+
+### Card design
+
+`card` is the design of every card; a slide's own `card` goes over it, and `landscape` /
+`portrait` inside either go over that for one orientation. Sizes are design units (the page is
+1920×1080, or 1080×1920 in portrait); inside a card everything is measured from its top-left.
+
+| Option | What it sets | Default |
+| --- | --- | --- |
+| `back` | `'look'` (the theme's back), a built-in panel (a name or style changes), `{ texture, slice }`, a painter function, any display object, or `false` | `'look'` |
+| `width`, `height`, `padding` | the card's size and the space kept clear at its edges | 480 × 560, 26 (760 × 900, 34 in portrait) |
+| `image` | the art's box: `x`, `y`, `width`, `height`, `fit` (`contain` / `cover`), `frame` (the recessed panel behind it), `inset`, `mask` (`box`, `circle`, a corner radius, your own shape) | the top half, `contain`, framed |
+| `title`, `body` | `x`, `y`, `width`, `align`, `role`, `style` (font size, fill…), `gap`, `maxHeight` | centred under the image |
+| `accent`, `tint` | the colour handed to a painter (and the built-in panel's border); a tint over the back | the scene's `accent`, none |
+
+A back from a **texture** takes an alias already in Pixi's cache (a spritesheet frame), a URL or
+a `Texture`. With `slice` it is a nine-slice: the corners keep their size and one texture fits
+every card size. `outset` lets a baked shadow or glow reach past the card's box.
+
+```ts
+new IntroScene({
+  cards,
+  card: {
+    back: { texture: 'ui/card-frame', slice: 48, outset: 16 },   // one frame, any card size
+    image: { frame: false },                                    // the frame is in the texture
+    title: { style: { fill: 0xffe9a8 } },
+    portrait: { width: 820, height: 980 },
+  },
+});
+```
+
+A back from a **painter** is a function that gets the card's size (and its index, its slide, its
+accent) and returns a display object, or draws into the `Graphics` it is handed. That is how a
+game brings a pixi-silk shape or its own art. `@artubeplate/core/silk` has ready ones:
+
+```ts
+import { silkCardBack, silkTicket } from '@artubeplate/core/silk';
+
+card: { back: silkCardBack({ radius: 30, gradient: [0x262a33, 0x0d0f13], stroke: { width: 2, color: 0xffffff, alpha: 0.3 }, shadow: { blur: 18, y: 12 } }) }
+
+// Per card: a ticket outline, edged and lit in the card's accent.
+card: { back: silkCardBack((card) => ({ shape: silkTicket({ notch: 26 }), stroke: { width: 3, color: card.accent }, glow: card.index === 1 })) }
+```
+
+`silkCardBack` draws an anti-aliased squircle with a fill or gradient, a stroke, a soft drop
+shadow, an optional glow and inner shadows; `shape` swaps the outline for your own silk path.
+Only `@artubeplate/core/silk` imports pixi-silk: `IntroScene` itself takes painters and never
+loads it, so a game with texture or panel backs carries none of it in the intro.
+
+Art that cannot be had never breaks the page: an image that fails to load leaves the card its
+badge, a texture back that fails falls back to the built-in panel (or to its own `fallback`), a
+painter that throws is replaced by the panel with a warning in the console.
+
+### Page layout
+
+`layout` says where the cards, the logo, the title, the extras, the prompt and the checkbox go.
+It takes a preset name, a preset with options, or your own function (for both orientations), or
+`{ landscape, portrait }` for one each.
+
+| Preset | Cards |
+| --- | --- |
+| `row` | side by side (the default in landscape) |
+| `carousel` | one per page (the default in portrait) |
+| `column` (`stack`) | one under another |
+| `fan` | overlapped and turned like a hand of cards (`spread`, `overlap`, `arc`) |
+| `grid` | `columns` × `rows` per page; more cards make more pages |
+
+A preset shrinks the cards (never grows them) to keep them inside its `area` (by default the
+band between the extras and the prompt) unless `fit: false`. Any piece can be moved in the same
+object: `{ preset: 'grid', columns: 2, prompt: { x: 960, y: 1000 } }`.
+
+The default layout keeps the classic limit of three cards (more are left out, with a warning in
+the console). Name any `layout` and every card is shown: `carousel` and `grid` page them.
+
+A layout function gets the design frame, the orientation, the card count and the cards' sizes,
+and returns a placement per card (`x`, `y` and optionally `scale`, `rotation`, `alpha`,
+`zIndex`), plus any other piece it wants to move; what it leaves out stays where the classic page
+has it. Return `pages` (card indices per page) to show the cards a few at a time, and `logo` to
+move the game's logo for the intro (the exit takes it back where the game had it).
+
+### How the page arrives and leaves
+
+`entrance` and `exit` take a preset name, a preset with options, or your own function, also for
+both orientations or one each.
+
+| Entrance | Cards |
+| --- | --- |
+| `spin` | scale up from nothing, unwinding a turn (the default) |
+| `rise` / `drop` | come up from below / down from above |
+| `deal` | slide in from one side, one after another (`from: 'left' \| 'right'`) |
+| `flip` | turn over on their vertical axis |
+| `fade` | fade in |
+| `none` | are simply there |
+
+After the cards, the extras and the logo drop in and the prompt fades up. The moment input starts
+to count is derived from the entrance: 1.5s for the defaults with up to three cards, later when
+more cards (or a longer `stagger` / `duration`) take longer, 0.3s for `none`. A preset with
+options sets the beat by hand: `{ preset: 'deal', from: 'left', stagger: 0.2, promptAt: 2 }`.
+Exits are `fade` (the default), `rise`, `drop`, `spin`, `deal`, `flip` and `none`.
+
+Your own choreography gets the GSAP timeline, the pieces and a context
+(`ctx.distance(designUnits, piece)` turns design units into the units that piece moves in: the
+logo lives in another layer). Pieces are already where the layout put them, so tween *from*
+somewhere. Input counts from a `ready` label if you add one, else from the number you return,
+else from the end of the timeline.
+
+```ts
+new IntroScene({
+  cards,                                              // five of them
+  logo,
+  layout: ({ design, count }) => ({
+    cards: Array.from({ length: count }, (_, i) => ({
+      x: design.width / 2 + (i - (count - 1) / 2) * 330,
+      y: 600 + Math.abs(i - (count - 1) / 2) * 30,
+      scale: 0.7,
+      rotation: (i - (count - 1) / 2) * 0.05,
+      zIndex: i,
+    })),
+    logo: { x: 260, y: 110, scale: 0.6 },             // top-left while the intro is up
+    prompt: { x: design.width / 2, y: 990 },
+  }),
+  entrance: (tl, parts, ctx) => {
+    tl.from(parts.cards, { y: `+=${ctx.distance(700)}`, alpha: 0, duration: 0.6, stagger: 0.1, ease: 'expo.out' }, 0.1);
+    tl.from(parts.extras, { alpha: 0, duration: 0.3 }, 0.6);
+    tl.fromTo([parts.prompt, parts.checkbox].filter(Boolean), { alpha: 0 }, { alpha: 1, duration: 0.3 }, 1);
+    tl.addLabel('ready', 1);                          // clicks count from here
+  },
+  exit: (tl, parts) => {
+    tl.to(parts.cards, { y: '-=120', alpha: 0, duration: 0.3, stagger: 0.05 }, 0);
+    tl.to([...parts.extras, parts.prompt, parts.checkbox].filter(Boolean), { alpha: 0, duration: 0.2 }, 0);
+  },
+});
+```
+
+With `prefers-reduced-motion` the entrance, the exit and the page turns become short fades on
+the same beat, your own choreography included. `reducedMotion: false` always plays the full
+moves, `true` never does (default `'auto'`).
+
+### Pages
+
+A layout with more than one page (`carousel`, a `grid` with more cards than cells, your own
+`pages`) turns them by itself every 2.6s. The player can also swipe sideways, tap at a side of
+the screen (the outer 18%), or press the arrow keys. A page turn is never a "continue": only a
+tap elsewhere, Space or Enter is. `carousel` tunes it:
+
+```ts
+carousel: { rotateEvery: 4, swipe: true, tapSides: 0.2, keys: true, dots: true }
+```
+
+`rotateEvery: false` turns by hand only, `tapSides: false` makes every tap a continue (swipes
+still turn), `dots` shows pager dots (on by default, from the theme's `dots`). `intro.turn(1)` / `intro.turn(-1)` turn
+from code; `intro.page` and `intro.pageCount` say where it is.
 
 ### How the core waits for it
 
@@ -208,7 +500,7 @@ import { BonusIntroScene, TotalWinScene, dim, shader } from '@artubeplate/core/s
 
 const rules = new BonusIntroScene({
   director,                                   // its screen becomes the grey freeze-frame behind
-  title: 'Paw Parade',
+  title: 'Free Spins',
   headline: 'You won 12 free spins!',
   body: bonusRules(slot, title),              // from `@artubeplate/core/rules`
   left: scatterArt, right: wildArt,           // optional, centred on their origin
@@ -324,6 +616,7 @@ const title = label('title', 'Free spins');           // a centred Text in the `
 
 `configureTypography({ fontFamily, fill, muted, win, outline, shadow })` changes every role at
 once. `textStyle(role, overrides)` gives the plain style object for your own `Text`.
+Loading fonts and the other ways to draw text: [FONTS.md](./FONTS.md). The asset pipeline and the run-time caches: [ASSETS.md](./ASSETS.md).
 
 **Win helpers**
 
@@ -344,7 +637,7 @@ once. `textStyle(role, overrides)` gives the plain style object for your own `Te
 
 | Moment | Transition |
 |---|---|
-| Loader → intro | The intro starts when the loader has faded, so its choreography is seen. |
+| Loader → intro | The intro starts when the loader has faded, so its choreography is seen. With a studio screen (`loader.studio`, [LOADER.md](LOADER.md)) its blur clears onto the game's own backdrop first, and the cards enter as the last of it fades. |
 | Intro → game | `morph()`: the cards fade, the board scales in; the background and the logo stay. |
 | Base win → bonus rules | The FREE SPINS announcer over the board, then `shader('fade')`: the colour drains into a grey freeze-frame and the rules screen (`BonusIntroScene`) slams in. It waits for a click. |
 | Bonus rules → bonus | `shader('dissolve')`: the rules screen burns into the board in the feature look (violet backdrop, frame, plaque). The free spins play by themselves. |
@@ -352,14 +645,44 @@ once. `textStyle(role, overrides)` gives the plain style object for your own `Te
 | Total → base | `dim()`: a dark dip, and the base look returns behind it. |
 
 A base-game win counts up as a `WinBox` amount while the winning cells pulse (under the board on a
-phone, over it elsewhere); free-spins wins float as `lineWinLabel`s; announcements use `BigWinBanner`.
+phone, over it elsewhere); free-spins wins float as `lineWinLabel`s. Announcements go through one
+`AnnouncerStage` ([ANNOUNCERS.md](ANNOUNCERS.md)) in the `mono` theme: a big win dims the game and
+counts up through BIG → MEGA → EPIC (`tieredBigWin`), FREE SPINS and RETRIGGER are `banner`s the
+round's own beat opens and closes, and LAST SPIN is a toast over the feature's final spin. A
+slam-stop skips whatever is on the stage.
 The logo, the board, the win box and the banner are SmartContainer pins in design canvases fitted
 into the screen above the HUD bar; every position and size is in the template's `src/layout.ts`.
 The placeholder symbols are `TileSymbol` (template): rounded tiles with the label in the game's
 font. A win pops the label over a soft additive glow; the tile itself stays still. See
 `packages/create-artubeplate/template/src/scene/Scene.ts` and `src/ui/overlay.ts`.
 
-## The win announcer (`@artubeplate/core/ui`)
+## Announcers (`@artubeplate/core/ui`)
+
+Big wins, feature banners, toasts and the animator's own Spine file all go through one stage that
+dims the game, shows the announcer, holds it and hides it again. It is skippable, follows turbo,
+and never leaves the screen dark:
+
+```ts
+import { AnnouncerStage, tieredBigWin, spineAnnouncer, retrigger } from '@artubeplate/core/ui';
+
+const stage = new AnnouncerStage({ viewport: playArea, screen: windowViewport(), speed: () => turbo.speed });
+layer.addChild(stage);
+scene.onSlam(() => stage.skip());
+
+await stage.announce(tieredBigWin({ amount, x, format: hud.format }));                        // drawn in code
+await stage.announce(spineAnnouncer({ spine, amount: { value: amount, format: hud.format } }), { veil: true });  // the animator's file
+await stage.announce(anyContainer, { veil: true, hold: 2 });                                   // any display object
+stage.toast(retrigger({ spins: 5 }));                                                          // does not stop the game
+```
+
+**[ANNOUNCERS.md](ANNOUNCERS.md)** has all of it: the stage and its veil, the skip and turbo rules,
+every preset with its options (`tieredBigWin`, `minimalWin`, `neonWin`, `totalWin`,
+`featureTrigger`, `retrigger`, `multiplierUp`, `maxWin`, `lastSpin`, `banner`, `toast`), themes,
+the Spine announcer with the animator's contract, and the recipe for "dark screen + my Spine file".
+
+### The single win announcer
+
+`WinAnnouncer` is the earlier, self-contained object: one pinned Container, no stage and no veil.
 
 BIG WIN → MEGA WIN → EPIC WIN, counted up: the amount climbs through every tier the win reaches,
 each new tier slams its title in and calls `onTier` (confetti, a sound, a cheer). `skip()` (a tap,
@@ -372,7 +695,7 @@ import { WinAnnouncer } from '@artubeplate/core/ui';
 
 const announcer = new WinAnnouncer({
   format: hud.format,
-  tiers: [                                    // default: BIG 15x · MEGA 50x · EPIC 200x, as text
+  tiers: [                                    // default, as text: BIG 15x, MEGA 50x, EPIC 200x
     { at: 15, title: 'Big win', art: () => sprite('word-big-win') },
     { at: 50, title: 'Mega win', art: () => sprite('word-mega-win') },
     { at: 200, title: 'Epic win', art: () => sprite('word-epic-win') },
@@ -468,4 +791,4 @@ render texture (a drawn letter, a snapshot) is read back through the GPU, which 
 keep those few. Bake every piece while the loader is up (the game knows its symbol ids) and yield a
 frame now and then: a bake in the middle of a spin is a hitch, and a run of them delays the
 platform's loader fade. For the HUD's own images (the rules window, the buy cards), which leave the
-canvas, bake with the same numbers offline; Luck City's `tools/art/compose.py` does that with PIL.
+canvas, bake with the same numbers offline, with any image tool (PIL, sharp).

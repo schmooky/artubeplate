@@ -97,6 +97,24 @@ describe('the slam of a reel set', () => {
     expect(() => t.tick()).not.toThrow();
     expect(skipSpin).toHaveBeenCalledTimes(1);
   });
+
+  it('keeps a slam pressed before the answer for a round in flight (pixi-reels 6), and only then', () => {
+    const noResultYet = (): never => {
+      throw new Error('skipSpin() before setResult()');
+    };
+    const requestSkip = vi.fn();
+    // A round in flight with no result: the press waits for it.
+    slamReels({ reels: [{ speedNormalized: 1 }], skipSpin: noResultYet, requestSkip, isSpinning: true }, ticker());
+    expect(requestSkip).toHaveBeenCalledTimes(1);
+    // No round: a kept press would slam the NEXT spin, so it is dropped.
+    slamReels({ reels: [{ speedNormalized: 1 }], skipSpin: noResultYet, requestSkip, isSpinning: false }, ticker());
+    expect(requestSkip).toHaveBeenCalledTimes(1);
+    // The result is in: the plain skip lands the reels and nothing is queued.
+    const skipSpin = vi.fn();
+    slamReels({ reels: [{ speedNormalized: 1 }], skipSpin, requestSkip, isSpinning: true }, ticker());
+    expect(skipSpin).toHaveBeenCalledTimes(1);
+    expect(requestSkip).toHaveBeenCalledTimes(1);
+  });
 });
 
 /** A HUD with an event bus and a bet stepper, as the sound bindings see it. */

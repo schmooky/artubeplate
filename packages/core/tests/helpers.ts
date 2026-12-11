@@ -6,7 +6,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { bufferReader } from '../src/math/zstdFrame';
 import type { ArtifactSource } from '../src/math/validate';
-import type { LoadedArtifact } from '../src/math/artifact';
+import { BookLines, type LoadedArtifact } from '../src/math/artifact';
+import { defineBookReader, type BookStep } from '../src/analyze/reader';
 import { loadArtifactDir } from '../src/node';
 
 export const z = (s: string | Uint8Array): Uint8Array => new Uint8Array(zstdCompressSync(typeof s === 'string' ? Buffer.from(s) : s));
@@ -94,3 +95,50 @@ export function loadTemplateMath(): Promise<LoadedArtifact> {
 }
 
 export const templateFiles = (): string[] => readdirSync(TEMPLATE_MATH);
+
+/** One step of a scripted round: label, belief key, money paid so far (stakes), mechanic. */
+export type ScriptStep = [label: string, key: string, paid: number, mechanic?: string];
+/** A scripted round: its weight, its steps (the last step's `paid` is the payout) and the feature win when the round has a feature. */
+export interface ScriptRound {
+  w: number;
+  steps: ScriptStep[];
+  feature?: number;
+}
+
+/** A reader for scripted books: each book line carries its own steps (`s`) and feature win (`f`). */
+export const scriptedReader = defineBookReader({
+  name: 'scripted',
+  steps: (book) => (book as { s: ScriptStep[] }).s.map(([label, key, paid, mechanic]): BookStep => ({ label, key, paid, ...(mechanic ? { mechanic } : {}) })),
+  roundFacts: (book) => {
+    const { s, f } = book as { s: ScriptStep[]; f?: number };
+    return f === undefined ? { feature: false } : { feature: true, featureWin: f, freeSpins: Math.max(1, s.filter((st) => st[3] === 'freeSpins').length) };
+  },
+});
+
+/**
+ * An artifact in memory with one mode "base" of the given rounds, at `price` stakes a round. The
+ * declared RTP is the exact RTP of the rounds. `lines` replaces the scripted book lines (for a
+ * game read by the default reader, with `config`).
+ */
+export function scriptedGame(rounds: ScriptRound[], price = 1, lines?: string[], config: unknown = {}): LoadedArtifact {
+  const n = rounds.length;
+  const multipliers = new Float64Array(n);
+  const cumulative = new Float64Array(n);
+  let total = 0;
+  let money = 0;
+  rounds.forEach((r, i) => {
+    const x = r.steps[r.steps.length - 1]![2];
+    multipliers[i] = Math.round(x * 100);
+    total += r.w;
+    money += r.w * x;
+    cumulative[i] = total;
+  });
+  const rtp = (money / total / price) * 100;
+  const books = lines ?? rounds.map((r, i) => JSON.stringify({ id: i, s: r.steps, ...(r.feature !== undefined ? { f: r.feature } : {}) }));
+  return {
+    manifest: { settings: { betCredit: 100, gameModes: [{ name: 'base', cost: price * 100, rtp, type: 'None' }], config }, modes: [{ name: 'base', events: 'books_base.jsonl.zst', weights: 'lookUpTable_base_0.csv.zst' }] },
+    betCredit: 100,
+    modes: new Map([['base', { name: 'base', type: 'None', cost: price * 100, rtp, priceMultiplier: price, multipliers, cumulative, totalWeight: total, books: BookLines.of(books) }]]),
+    gameModes: [],
+  } as unknown as LoadedArtifact;
+}

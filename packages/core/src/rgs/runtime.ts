@@ -2,19 +2,19 @@
  * Launch parameters. The OPERATOR creates the session and opens the game with it in the URL;
  * the game never creates one. What the runtime needs:
  *
- *   sessionId   — `?sessionId=<uuid>` (also `sessionID` / `session_id`), from the operator
- *   game        — the hub's `game`: the launch URL's `?gameId=` (Artube's name for it; `?game=` /
+ *   sessionId     `?sessionId=<uuid>` (also `sessionID` / `session_id`), from the operator
+ *   game          the hub's `game`: the launch URL's `?gameId=` (Artube's name for it; `?game=` /
  *                 `?gameServerId=` work too). It is the publicGameId on DEV and production and
  *                 `<publicGameId>-stage` on Stage, so it is read from the URL, never hardcoded;
  *                 the value the game was built with (`VITE_GAME_SERVER_ID`) is only a fallback
- *   lang        — `?lng=` (Artube's name for it; also `lang` / `language` / `locale`), falling
+ *   lang          `?lng=` (Artube's name for it; also `lang` / `language` / `locale`), falling
  *                 back to `en`
  *
  * The frontend and the RGS share one origin: the hub is `/api/rgs/slot` RELATIVE to the page
  * (the ingress rewrites `/api/rgs/` to `/api/` and forwards to `/api/slot`).
  *
  * No `sessionId` (a bare `pnpm dev`) or `?mock=true` → the in-process MOCK RGS, which plays the
- * game's own math folder — but only where the mock can work (see {@link MOCK_ALLOWED}): a build
+ * game's own math folder, but only where the mock can work (see {@link MOCK_ALLOWED}): a build
  * for Artube has no math in it, so there a launch without a session is an error, never a mock.
  * Mock-only knobs ride on the URL too (see {@link MockLaunch}).
  */
@@ -32,27 +32,32 @@ export const MOCK_ALLOWED: boolean = typeof __ARTUBEPLATE_MOCK__ === 'boolean' ?
 
 /** Mock RGS knobs, read from the URL so any scenario is one link away. */
 export interface MockLaunch {
-  /** `?balance=250` — starting balance. */
+  /** `?balance=250`: starting balance. */
   balance?: number;
-  /** `?currency=USD` — `?currency=demo` (or `null`) makes a demo session. */
+  /** `?currency=USD`. `?currency=demo` (or `null`) makes a demo session. */
   currency?: string | null;
-  /** `?frc=10` — offer a free-rounds campaign with 10 rounds. `?frcBet=1`. */
+  /** `?frc=10`: offer a free-rounds campaign with 10 rounds. `?frcBet=1`. */
   frcRounds?: number;
   frcBet?: number;
-  /** `?maxWin=500` — a platform max-win cap in the session currency. */
+  /** `?maxWin=500`: a platform max-win cap in the session currency. */
   maxWin?: number;
-  /** `?seed=42` — deterministic draws. */
+  /** `?seed=42`: deterministic draws. */
   seed?: number;
-  /** `?latency=400` — simulated round-trip in ms. */
+  /** `?latency=400`: simulated round-trip in ms. */
   latency?: number;
-  /** `?mockError=503` — the next spin fails with this errorId (comma list for a sequence). */
+  /** `?mockError=503`: the next spin fails with this errorId (comma list for a sequence). */
   errors?: number[];
-  /** `?force=buyfs:12` — the next round of mode `buyfs` lands on book row 12 (comma list). */
+  /** `?force=buyfs:12`: the next round of mode `buyfs` lands on book row 12 (comma list). */
   force?: Array<{ mode: string; row: number }>;
-  /** `?gamification=1` — hand out a dummy gamificationToken. */
+  /**
+   * `?cheat=base:win:max`: the next round of that mode is one of the cheat's rows (comma list).
+   * Ids are the dev tools' own (`<mode>:<group>:<key>`, see `@artubeplate/core/dev`).
+   */
+  cheats?: string[];
+  /** `?gamification=1`: hand out a dummy gamificationToken. */
   gamification?: boolean;
   /**
-   * `?mockBoot=session-over|offline|flaky` — script the first connection: the hub refuses the
+   * `?mockBoot=session-over|offline|flaky` scripts the first connection: the hub refuses the
    * session (its 501), the server is never reached, or it connects on the third attempt.
    */
   boot?: MockBoot;
@@ -70,11 +75,11 @@ export interface RuntimeConfig {
   mock: boolean;
   /** Hub URL (relative to the page by default). `?rgs=` overrides for local testing. */
   rgsUrl: string;
-  /** `?channel=desktop|mobile` — the operator's statement about the DEVICE. */
+  /** `?channel=desktop|mobile`: the operator's statement about the DEVICE. */
   channel?: 'desktop' | 'mobile';
-  /** `?lobbyUrl=` — where HOME goes (adds the lobby row to the menu). */
+  /** `?lobbyUrl=`: where HOME goes (adds the lobby row to the menu). */
   lobbyUrl?: string;
-  /** `?gamificationEnv=demo|prod|rc|stable` — the gamification widget's environment, when the host does not tell. */
+  /** `?gamificationEnv=demo|prod`: the gamification widget's environment, when the host does not tell. */
   gamificationEnv?: string;
   mockLaunch: MockLaunch;
 }
@@ -108,6 +113,10 @@ export function readRuntime(opts: { param?: ParamSource; overrides?: Partial<Run
     .map((s) => s.split(':'))
     .filter((p) => p.length === 2 && Number.isFinite(Number(p[1])))
     .map(([mode, row]) => ({ mode: mode!, row: Number(row) }));
+  const cheats = (param('cheat') ?? '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
   const errors = (param('mockError') ?? '')
     .split(',')
     .map(Number)
@@ -131,6 +140,7 @@ export function readRuntime(opts: { param?: ParamSource; overrides?: Partial<Run
       ...(numberOr(param('latency')) !== undefined ? { latency: numberOr(param('latency'))! } : {}),
       ...(errors.length ? { errors } : {}),
       ...(force.length ? { force } : {}),
+      ...(cheats.length ? { cheats } : {}),
       ...(param('gamification') === '1' || param('gamification') === 'true' ? { gamification: true } : {}),
       ...(['session-over', 'offline', 'flaky'].includes(param('mockBoot') ?? '') ? { boot: param('mockBoot') as MockBoot } : {}),
     },
@@ -145,9 +155,9 @@ export function isArtubeLaunch(runtime: RuntimeConfig = readRuntime()): boolean 
 
 /** The hub URL with both mandatory query parameters. */
 export function hubUrl(runtime: Pick<RuntimeConfig, 'rgsUrl' | 'sessionId' | 'game'>): string {
-  if (!runtime.sessionId) throw new Error('No sessionId in the launch URL — the operator creates the session and opens the game with it.');
+  if (!runtime.sessionId) throw new Error('No sessionId in the launch URL. The operator creates the session and opens the game with it.');
   if (!runtime.game)
-    throw new Error('No game id — an Artube launch URL carries it as `?gameId=` (the publicGameId; `<publicGameId>-stage` on Stage). For a hand-made URL add `&gameId=…`, or build with a fallback `gameServerId` (VITE_GAME_SERVER_ID).');
+    throw new Error('No game id. An Artube launch URL carries it as `?gameId=` (the publicGameId; `<publicGameId>-stage` on Stage). For a hand-made URL add `&gameId=…`, or build with a fallback `gameServerId` (VITE_GAME_SERVER_ID).');
   const sep = runtime.rgsUrl.includes('?') ? '&' : '?';
   return `${runtime.rgsUrl}${sep}sessionId=${encodeURIComponent(runtime.sessionId)}&game=${encodeURIComponent(runtime.game)}`;
 }

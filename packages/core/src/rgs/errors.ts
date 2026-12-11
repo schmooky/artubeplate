@@ -1,10 +1,10 @@
-// RGS errors. Every failed hub call carries a numeric `errorId` (application-level — a 429 here
+// RGS errors. Every failed hub call carries a numeric `errorId` (application-level: a 429 here
 // is the method's own code, not an HTTP status) plus human text for logs. Client logic branches
 // on `errorId` ONLY; the text changes, the codes do not.
 //
 // The docs do not pin down HOW the error arrives (a HubException the invoke rejects with, or an
 // error object the method resolves to), so `rgsErrorFrom` accepts both. A failure with no
-// errorId at all is a TRANSPORT failure — for a spin that means "outcome unknown": never retry,
+// errorId at all is a TRANSPORT failure. For a spin that means "outcome unknown": never retry,
 // reconnect and read `session` instead.
 
 /** The documented codes. */
@@ -39,7 +39,7 @@ export class RgsError extends Error {
   ) {
     super(message);
   }
-  /** No answer came back — the connection dropped or the call timed out. */
+  /** No answer came back: the connection dropped or the call timed out. */
   get transport(): boolean {
     return this.errorId === undefined;
   }
@@ -87,7 +87,7 @@ export function rgsErrorFrom(err: unknown, method?: string): RgsError {
   if (env) return new RgsError(env.errorId, env.message, method);
   const message = err instanceof Error ? err.message : typeof err === 'string' ? err : JSON.stringify(err);
   // An HTTP refusal before the hub answers at all (SignalR's negotiate: "…: Status code '501'").
-  // A session the platform no longer accepts — taken over by another tab, expired — arrives this
+  // A session the platform no longer accepts (taken over by another tab, expired) arrives this
   // way on a reload; read as a technical error, it said "cannot reach the server, reload", and
   // every reload got the same 501.
   const statusCode = (err as { statusCode?: unknown } | null)?.statusCode;
@@ -98,7 +98,7 @@ export function rgsErrorFrom(err: unknown, method?: string): RgsError {
     if (status === 401 || status === 403 || status === RGS_ERRORS.SESSION_UNUSABLE) return new RgsError(RGS_ERRORS.SESSION_UNUSABLE, message, method);
     // "No Connection with that ID: Status code '404'": the server this request reached does not
     // hold the connection (another server negotiated it, or it is gone). A transport failure,
-    // never a 500 — unless the same text carries the hub's session-over code (read below).
+    // never a 500, unless the same text carries the hub's session-over code (read below).
     if (status === 404 && !/error\s+code\D{0,10}?50[17]\b/i.test(message)) return new RgsError(undefined, message, method);
     if (status === RGS_ERRORS.SESSION_STOPPED) return new RgsError(RGS_ERRORS.SESSION_STOPPED, message, method);
     if (status === RGS_ERRORS.RATE_LIMITED) return new RgsError(RGS_ERRORS.RATE_LIMITED, message, method);
@@ -128,7 +128,7 @@ export function rgsErrorFrom(err: unknown, method?: string): RgsError {
     if (KNOWN.has(code)) return new RgsError(code, message, method);
   }
   if (TRANSPORT_PATTERNS.some((re) => re.test(message))) return new RgsError(undefined, message, method);
-  // A server-side exception we cannot classify: treat as a technical error (500) — which, for
+  // A server-side exception we cannot classify: treat as a technical error (500), which, for
   // a spin, the engine still handles as "state unknown, reconcile via session".
   return new RgsError(RGS_ERRORS.TECHNICAL, message, method);
 }

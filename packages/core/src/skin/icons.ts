@@ -1,4 +1,4 @@
-// The HUD's glyphs as SVG masks — drawn here, no icon font to host. Each glyph sits on a 24×24
+// The HUD's glyphs as SVG masks, drawn here: no icon font to host. Each glyph sits on a 24×24
 // grid; the mask takes the ALPHA of whatever is painted, so the icon wears the element's
 // `currentColor`. The class names are open-slot-ui's markup contract (`icon-*`). Heavy strokes and
 // circled menu glyphs, in the style of the classic slot bar.
@@ -19,10 +19,10 @@ const ringedOff = (body: string): string =>
       `<path d='M5.2 5.2l13.6 13.6' stroke-width='1.7'/>`,
   );
 
-// ↻ — a clockwise ring open at four-thirty, the head at three o'clock pointing down. It pokes a
+// ↻: a clockwise ring open at four-thirty, the head at three o'clock pointing down. It pokes a
 // little past the 24-grid on the right, so the spin glyph draws on a 26-grid (see `spin` below).
 const REDO = `<path d='M18.86 18.86A9.7 9.7 0 1 1 21.63 10.82' stroke-linecap='butt'/><path d='M24.61 10.45L22.21 15.58L18.65 11.18Z' fill='black' stroke='none'/>`;
-// ⟳ with ▶ — two half-ring arrows chasing each other round a play triangle (the autoplay glyph).
+// ⟳ with ▶: two half-ring arrows chasing each other round a play triangle (the autoplay glyph).
 const CYCLE = `<path d='M3.98 9.85A8.3 8.3 0 0 1 19.52 8.49' stroke-linecap='butt'/><path d='M21.97 7.35L20.92 11.48L17.08 9.63Z' fill='black' stroke='none'/><path d='M20.02 14.15A8.3 8.3 0 0 1 4.48 15.51' stroke-linecap='butt'/><path d='M2.03 16.65L3.08 12.52L6.92 14.37Z' fill='black' stroke='none'/>`;
 const PLAY = `<path d='M10.2 9.2v5.6l4.7-2.8z' fill='black' stroke-width='1.2'/>`;
 const SPEAKER = `<path d='M4 9.5h3.5L12 6v12l-4.5-3.5H4z' fill='black'/>`;
@@ -30,7 +30,7 @@ const NOTE = `<path d='M9 17.5V6l9.5-2v11.5'/><circle cx='6.6' cy='17.6' r='2.5'
 const BOLT = `<path d='M13 2.5L5 13.2h6L10 21.5l8.5-11H12.4z' fill='black'/>`;
 const BOLTS = `<path d='M9.2 3L3.4 12h4.2l-1 7.5 6.6-9.6H8.9z' fill='black'/><path d='M17.2 5l-4.5 7.2h3.3l-.8 6.8 5.4-8.3h-3.4z' fill='black'/>`;
 const SLASH = `<path d='M4 4l16 16'/>`;
-// ␣ on a keycap — SPACEBAR TO SPIN.
+// ␣ on a keycap: SPACEBAR TO SPIN.
 const SPACE = `<rect x='1.5' y='7' width='21' height='10' rx='2.4'/><path d='M7 11.2v2.3h10v-2.3'/>`;
 
 export const ICONS: Record<string, string> = {

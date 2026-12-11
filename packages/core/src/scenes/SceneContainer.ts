@@ -1,6 +1,6 @@
 // SceneContainer: a Scene that IS a pixi Container. Subclass it, add your Sprites and Texts, lay
 // them out in a design frame (1920×1080 by default, like most slot art) and override the hooks
-// you need — `intro`/`outro` get a GSAP timeline, so the choreography of a screen lives with it.
+// you need. `intro`/`outro` get a GSAP timeline, so the choreography of a screen lives with it.
 //
 //   class InfoScreen extends SceneContainer {
 //     constructor() { super('info'); this.addChild(this.cardA, this.cardB, this.prompt); }
@@ -45,7 +45,7 @@ export class SceneContainer extends Container implements Scene {
   /** Place the children for this fit. Called on every resize and before each entry. */
   layout(_fit: Fit): void {}
 
-  // Add any Scene hook you need — enter, entered, leave, left, update, intro(tl), outro(tl) —
+  // Add any Scene hook you need (enter, entered, leave, left, update, intro(tl), outro(tl))
   // as a plain method; the director calls whichever exist.
 }
 

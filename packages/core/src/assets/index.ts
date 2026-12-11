@@ -1,4 +1,4 @@
-// @artubeplate/core/assets — the game side of the asset pipeline.
+// @artubeplate/core/assets: the game side of the asset pipeline.
 //
 //   import assets from 'artubeplate:assets';            // the manifest (from raw-assets/)
 //   import { loadAssets, soundsFromManifest } from '@artubeplate/core/assets';
@@ -6,15 +6,18 @@
 //   audio: { sounds: soundsFromManifest(assets), bgm: 'base' }        // in createArtubeGame
 //   await loadAssets(assets, { onProgress: (p) => ctx.loader.setProgress(p) });   // in mountView
 //   Texture.from('sym-H1')                              // a frame of a {tps} spritesheet, by name
+//   const text = await loadBakedText(assets, { locale: ctx.hud.ui.locale });   // with a silk.config.json
 //
 // Textures go through Pixi's Assets (it picks @0.5x or @1x and webp or png per device); audio
 // never does: `soundsFromManifest` hands every sound to zvuk, routed by its folder.
 
 import { Assets, type AssetsManifest, type UnresolvedAsset } from 'pixi.js';
 import type { BusName, SoundEntry } from '../audio/index';
+import { DEFAULT_ASSETS_BASE, joinPath as join } from './paths';
 
-/** The base path of the processed files, relative to the page (the plugin's `output`). */
-export const DEFAULT_ASSETS_BASE = 'assets';
+export { DEFAULT_ASSETS_BASE } from './paths';
+// Baked localized text: the bundles `silk.config.json` compiles to, for the session's language.
+export * from './silk';
 
 const AUDIO_EXT = /\.(webm|mp3|m4a|ogg|wav|flac)$/i;
 const BUSES: readonly string[] = ['music', 'ambience', 'reels', 'symbols', 'anticipation', 'wins', 'voiceover', 'ui', 'reverb'];
@@ -32,7 +35,6 @@ const pathOf = (a: Entry): string => {
   const longest = [...al].sort((x, y) => y.length - x.length)[0] ?? srcsOf(a)[0] ?? '';
   return longest.replace(AUDIO_EXT, '');
 };
-const join = (base: string, p: string): string => (base ? `${base.replace(/\/$/, '')}/${p}` : p);
 
 /** The manifest without its audio (Pixi has no loader for it; zvuk plays it). */
 export function textureManifest(manifest: AssetsManifest): AssetsManifest {

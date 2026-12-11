@@ -1,4 +1,4 @@
-// The weights table — `id,weight,multiplier` per row, integers only. A streaming accumulator:
+// The weights table: `id,weight,multiplier` per row, integers only. A streaming accumulator:
 // push the decompressed lines one at a time (works for a 200-row toy and a 50 GiB production
 // table alike) and it keeps the exact sums the Hub computes RTP from, plus every rule check.
 
@@ -15,7 +15,7 @@ export interface WeightsSummary {
   sumW: bigint;
   /** Σ weight × multiplier (exact). */
   sumWM: bigint;
-  /** Σ weight × multiplier² (exact) — for the variance. */
+  /** Σ weight × multiplier² (exact), for the variance. */
   sumWM2: bigint;
   /** Σ weight over rows with multiplier > 0. */
   hitW: bigint;
@@ -36,7 +36,7 @@ export class WeightsAccumulator {
   private maxM = 0n;
   private bytes = 0;
   private readonly byM = new Map<bigint, { weight: bigint; count: number; firstLine: number }>();
-  /** Multiplier per row, in order — kept (as numbers) so books can be cross-checked. */
+  /** Multiplier per row, in order, kept (as numbers) so books can be cross-checked. */
   readonly multipliers: number[] = [];
 
   constructor(
@@ -56,7 +56,7 @@ export class WeightsAccumulator {
   push(line: string, lineNo: number): void {
     this.bytes += line.length + 1;
     if (line.length === 0) {
-      this.issue('error', 'weights-blank-line', 'Blank line — the weights table may not contain empty lines.', lineNo);
+      this.issue('error', 'weights-blank-line', 'Blank line: the weights table may not contain empty lines.', lineNo);
       return;
     }
     if (lineNo === 1 && line.charCodeAt(0) === 0xfeff) {
@@ -67,7 +67,7 @@ export class WeightsAccumulator {
     const m = ROW_RE.exec(line);
     if (!m) {
       const hint = line.endsWith('\r')
-        ? ' (Windows line endings — use \\n only)'
+        ? ' (Windows line endings: use \\n only)'
         : /[a-z]/i.test(line)
           ? ' (a header or text? the file must hold values only)'
           : /\s/.test(line)
@@ -81,12 +81,12 @@ export class WeightsAccumulator {
     const weight = BigInt(m[2]!);
     const mult = BigInt(m[3]!);
     if ((m[2]!.length > 1 && m[2]!.startsWith('0')) || (m[3]!.length > 1 && m[3]!.startsWith('0')))
-      this.issue('warn', 'weights-leading-zero', 'Leading zeros in a number — legal digits, but a strict parser may reject them.', lineNo);
+      this.issue('warn', 'weights-leading-zero', 'Leading zeros in a number: legal digits, but a strict parser may reject them.', lineNo);
     if (weight < 1n) {
-      this.issue('error', 'weights-zero', 'Weight is 0 — every weight must be ≥ 1 (drop the row from BOTH files instead).', lineNo);
+      this.issue('error', 'weights-zero', 'Weight is 0: every weight must be ≥ 1 (drop the row from BOTH files instead).', lineNo);
       return;
     }
-    if (weight > U63 || mult > U63) this.issue('warn', 'weights-overflow', 'A value exceeds 2^63−1 — it may overflow a 64-bit integer on the platform.', lineNo);
+    if (weight > U63 || mult > U63) this.issue('warn', 'weights-overflow', 'A value exceeds 2^63−1. It may overflow a 64-bit integer on the platform.', lineNo);
 
     const prev = this.byM.get(mult);
     if (prev) {
@@ -94,7 +94,7 @@ export class WeightsAccumulator {
         this.issue(
           'error',
           'weights-same-multiplier',
-          `Multiplier ${mult} has weight ${weight} here but ${prev.weight} on line ${prev.firstLine} — rows sharing a multiplier must share the same weight.`,
+          `Multiplier ${mult} has weight ${weight} here but ${prev.weight} on line ${prev.firstLine}. Rows sharing a multiplier must share the same weight.`,
           lineNo,
         );
       prev.count++;
@@ -131,7 +131,7 @@ export class WeightsAccumulator {
   }
 }
 
-/** Exact RTP percent from the sums (the Hub's formula): Σ(w·m) / Σw / cost × 100. */
+/** Exact RTP percent from the sums (the Hub's formula): Σ(w×m) / Σw / cost × 100. */
 export function exactRtp(sumWM: bigint, sumW: bigint, cost: number): number {
   if (sumW === 0n || cost <= 0) return 0;
   // Scale by 1e8 before the integer divide to keep 8 decimals of the percentage.

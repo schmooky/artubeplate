@@ -3,6 +3,8 @@
 A slot game for the Artube RGS, built on
 [`@artubeplate/core`](https://github.com/schmooky/artubeplate).
 
+Docs: [artubeplate.schmooky.dev](https://artubeplate.schmooky.dev).
+
 ```bash
 npm install
 npm run dev          # http://localhost:8080, on a local mock RGS that plays math/
@@ -59,7 +61,7 @@ plugin serves it to the mock and validates it on start.
 | `thumbnails/` | The two Artube Hub thumbnails, 301×180 and 400×535, as JPEG (within the 50 / 100 KB limits) and layered PSD, with the title on them. Replace them with your art. |
 
 The core owns the rest: the RGS connection and its recovery rules, the HUD, free rounds, max win,
-errors, autoplay, turbo and slam-stop, buy features and lucky bets, history, and the Artube loader.
+errors, autoplay, turbo and slam-stop, buy features and lucky bets, and the Artube loader.
 
 ## Art and sound: the asset pipeline
 
@@ -137,7 +139,7 @@ The mock reads knobs from the URL:
 | `/?mockError=503` | The next spin is refused with errorId 503 (comma list for a sequence). |
 | `/?force=buyfs:12` | The next `buyfs` round lands on book row 12. |
 | `/?seed=7&latency=400` | Deterministic draws, slow network. |
-| `/?intro=0` · `/?intro=1` | Skip the intro · show it even after "Don't show this again". |
+| `/?intro=0`, `/?intro=1` | Skip the intro, or show it even after "Don't show this again". |
 
 In the browser console, `__GAME__` is the game: `__GAME__.inspect()`, `__GAME__.requestBuy('buyfs')`,
 `__GAME__.network.simulateReconnect()`, `__GAME__.network.forceRow('base', 12)`.
@@ -191,18 +193,18 @@ client owns, and the testable rows are exercised against every change to artubep
 
 | Checklist section | Handled by | You |
 |---|---|---|
-| PreChecks: unique name, no brands, clean assets | — | Search the title (it must be unique and trademark-free); keep logos and brands out of the art. |
+| PreChecks: unique name, no brands, clean assets | Not automated | Search the title (it must be unique and trademark-free); keep logos and brands out of the art. |
 | Game thumbnails | `thumbnails/`: 301×180 ≤ 50 KB and 400×535 ≤ 100 KB, JPEG + PSD, title on them | Replace with your art, keep the title exact. |
-| Auto play: start, counter on STOP, manual stop, low-balance stop with a message | core + HUD | — |
-| Bet: display, ± buttons, limits, locked mid-round, currency | core + HUD | — |
+| Auto play: start, counter on STOP, manual stop, low-balance stop with a message | core + HUD | Nothing. |
+| Bet: display, ± buttons, limits, locked mid-round, currency | core + HUD | Nothing. |
 | Environment: iOS Safari, Android Chrome, desktop, iframe, DEMO indicator | core + HUD (DEMO as the currency in demo sessions) | Test on devices before go-live. |
-| Errors: insufficient funds (no request sent), connection loss, 5xx | core | — |
-| Free rounds: offer, decline, auto-play, counter, turbo, total, refresh | core (the FREE ROUNDS box takes the round button's place) | — |
+| Errors: insufficient funds (no request sent), connection loss, 5xx | core | Nothing. |
+| Free rounds: offer, decline, auto-play, counter, turbo, total, refresh | core (the FREE ROUNDS box takes the round button's place) | Nothing. |
 | Free spins: announcer, counter, total win, retrigger, bet lock, refresh | this template (`present.ts`) + core round recovery | Keep the beats when you restyle, and the bonus's edges: `ctx.turbo.feature(true)` at the trigger (where the core also ends autoplay for a player who asked it to stop on a feature), `ctx.turbo.spin()` at the start of every free spin (a speed switched during one counts from the next), `feature(false)` after the bonus. |
-| Loader: Artube logo, studio logo | `@artube/loader` (mandatory) | Add a studio logo only if you want one. |
+| Loader: Artube logo, studio logo | `@artube/loader` (mandatory); the core's studio screen comes after it | Want your own screen (a logo over the blurred backdrop, a bar, a clear into the intro)? `loader: { studio: { … } }` in `src/main.ts`. |
 | Menu: paytable with a money example, rules with modes/prices/RTP/max win, spacebar setting, saved settings, disclaimer | core (`buildSlotRules`) + HUD | Keep the rules' copy in your math's `settings.config`. |
 | Performance, responsive (pinch, rotation, small windows) | core + HUD; `Scene.pins()` keeps the board and the logo clear of the HUD's controls | Profile your own art. Pin new pieces through `pins()` if they sit near the screen's edges. |
 | Sound: toggle, sounds on spin / win / free spins start and end | core + this template | Replace the sounds. |
-| Speed mode: toggle, state, applies from the next round, saved | core + HUD | — |
-| Spin, state recovery, win details, English, RTP 95–98 % | core + math checks (`npm run math:check`) | Upload math that passes. |
+| Speed mode: toggle, state, applies from the next round, saved | core + HUD | Nothing. |
+| Spin, state recovery, win details, English, RTP 95 to 98 % | core; `npm run math:check` checks that the declared RTP matches the weights, not the range | Keep the RTP between 95 and 98 % and upload math that passes. |
 

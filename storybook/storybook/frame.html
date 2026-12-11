@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, height=device-height, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <title>artubeplate story</title>
+    <style>
+      /* A story's page is laid out like a game's: one box that fills the window. */
+      html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #0b0e13; color: #e8eaee; font: 500 14px/1.5 Montserrat, system-ui, sans-serif; -webkit-user-select: none; user-select: none; }
+      #story { position: fixed; inset: 0; overflow: hidden; }
+      #story canvas { display: block; }
+      .sb-error { position: absolute; inset: 0; margin: 0; padding: 16px; overflow: auto; color: #ff6b6b; background: #0b0e13; font: 12px/1.5 ui-monospace, 'SF Mono', Menlo, Consolas, monospace; white-space: pre-wrap; -webkit-user-select: text; user-select: text; z-index: 100001; }
+    </style>
+  </head>
+  <body>
+    <div id="story"></div>
+    <script type="module" src="/src/frame.ts"></script>
+  </body>
+</html>

@@ -1,7 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
 // End-to-end tests of the showcase game on the local mock RGS (which plays the template's real
-// math folder). They drive the real HUD and the real round loop — no backend needed.
+// math folder). They drive the real HUD and the real round loop: no backend needed.
 const PORT = 5311;
 
 export default defineConfig({

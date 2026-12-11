@@ -5,7 +5,7 @@
 // landscape unless the data says otherwise. The fit is `contain` (or `cover` with `fitCover`),
 // the content box (`width` × `height`, design units) is aligned in the viewport by `align` /
 // `valign`, and the corrections nudge the result. A 0 × 0 box (the default) is a point: the
-// container's origin is the anchor — `valign: 'bottom'` puts it on the bottom edge.
+// container's origin is the anchor, and `valign: 'bottom'` puts it on the bottom edge.
 
 export type Align = 'left' | 'center' | 'right';
 export type VAlign = 'top' | 'center' | 'bottom';
@@ -125,15 +125,35 @@ export interface PinChildArgs extends PinArgs {
   landscape?: PinArgs;
 }
 
-/** Where a pinned child goes in its container (design units of the active viewport). */
-export function pinPosition(args: PinChildArgs, orientation: Orientation, design: { width: number; height: number }): { x: number; y: number; scale?: number } {
+/**
+ * Where a pinned child goes in its container (design units of the active viewport). `design` is
+ * the box the pin aligns in: the design viewport from (0, 0), or any rect (`x`, `y` set), such as
+ * a SmartContainer's `safeBox`.
+ */
+export function pinPosition(args: PinChildArgs, orientation: Orientation, design: { width: number; height: number; x?: number; y?: number }): { x: number; y: number; scale?: number } {
   const p: PinArgs = { ...args, ...(orientation === 'portrait' ? args.portrait : args.landscape) };
   const { align = 'center', valign = 'center', offsetX = 0, offsetY = 0 } = p;
   return {
-    x: (align === 'right' ? design.width : align === 'center' ? design.width / 2 : 0) + offsetX,
-    y: (valign === 'bottom' ? design.height : valign === 'center' ? design.height / 2 : 0) + offsetY,
+    x: (design.x ?? 0) + (align === 'right' ? design.width : align === 'center' ? design.width / 2 : 0) + offsetX,
+    y: (design.y ?? 0) + (valign === 'bottom' ? design.height : valign === 'center' ? design.height / 2 : 0) + offsetY,
     ...(p.scale !== undefined ? { scale: p.scale } : {}),
   };
+}
+
+/** Where two rects overlap. Rects that do not meet give a 0-wide or 0-tall rect at the nearest edge. */
+export function intersectRect(a: ViewportRect, b: ViewportRect): ViewportRect {
+  const x = Math.max(a.x, b.x);
+  const y = Math.max(a.y, b.y);
+  const right = Math.min(a.x + a.width, b.x + b.width);
+  const bottom = Math.min(a.y + a.height, b.y + b.height);
+  return { x, y, width: Math.max(0, right - x), height: Math.max(0, bottom - y) };
+}
+
+/** A rect on screen in the local units of a container laid out with `t` (screen to design units). */
+export function localRect(rect: ViewportRect, t: SmartTransform): ViewportRect {
+  const sx = t.scaleX || 1;
+  const sy = t.scaleY || 1;
+  return { x: (rect.x - t.x) / sx, y: (rect.y - t.y) / sy, width: rect.width / sx, height: rect.height / sy };
 }
 
 /**
@@ -191,4 +211,15 @@ export function windowViewport(): SmartViewport {
     window.addEventListener('orientationchange', refresh);
   }
   return (windowView = view);
+}
+
+/**
+ * The canvas of a stage (the core's `GameStage`, or anything with a size and a resize event), in
+ * CSS pixels, kept up to date. For a canvas that does not fill the window. `dispose()` stops
+ * listening.
+ */
+export function stageViewport(stage: { readonly width: number; readonly height: number; onResize(fn: () => void): () => void }): SmartViewport & { dispose(): void } {
+  const view = new SmartViewport(() => ({ x: 0, y: 0, width: stage.width, height: stage.height }));
+  const off = stage.onResize(() => view.refresh());
+  return Object.assign(view, { dispose: off });
 }

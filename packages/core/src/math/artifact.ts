@@ -1,4 +1,4 @@
-// Load an artifact into memory and draw outcomes from it — what the RGS does server-side, done
+// Load an artifact into memory and draw outcomes from it: what the RGS does server-side, done
 // in the browser for the local mock. The weights load up front (they are small and every draw
 // needs them); a mode's books load the first time that mode plays, and stay as raw bytes with a
 // line index, so only the drawn line is ever decoded. Tens of MiB of books are fine; a multi-GiB
@@ -107,7 +107,7 @@ export async function loadArtifact(baseUrl: string, opts: LoadArtifactOptions = 
   const res = await f(`${base}index.json`);
   if (!res.ok) throw new Error(`math: cannot fetch ${base}index.json (${res.status})`);
   const { manifest, issues } = parseManifest(await res.text());
-  if (!manifest) throw new Error(`math: index.json is invalid — ${issues.filter((i) => i.level === 'error').map((i) => i.message).join(' ')}`);
+  if (!manifest) throw new Error(`math: index.json is invalid: ${issues.filter((i) => i.level === 'error').map((i) => i.message).join(' ')}`);
 
   const readBytes = async (file: string): Promise<Uint8Array> => {
     const r = await f(`${base}${file}`);

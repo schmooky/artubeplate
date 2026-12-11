@@ -1,4 +1,4 @@
-// @artubeplate/core/node — the Node-only half of the math tooling: read a folder as an
+// @artubeplate/core/node, the Node-only half of the math tooling: read a folder as an
 // ArtifactSource, write a set as one-stream zstd files, convert Stake math-sdk output, normalize
 // a hand-made folder. The `artubeplate` CLI is a thin shell over these.
 import { readFile } from 'node:fs/promises';
@@ -20,7 +20,7 @@ export function validateDir(dir: string, opts?: ValidateOptions): Promise<Valida
   return validateArtifact(dirSource(dir), opts);
 }
 
-/** Load an artifact folder from disk for the mock RGS (`new MockRgs({ math })`) — headless tests. */
+/** Load an artifact folder from disk for the mock RGS (`new MockRgs({ math })`), for headless tests. */
 export function loadArtifactDir(dir: string): Promise<LoadedArtifact> {
   const base = 'file:///artifact/';
   return loadArtifact(base, {

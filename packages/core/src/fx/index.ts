@@ -1,4 +1,4 @@
-// @artubeplate/core/fx — cartoon effects for the moments a slot lives on, out of the box:
+// @artubeplate/core/fx, cartoon effects for the moments a slot lives on, out of the box:
 //
 //   Blitter     sprites burst out of a point and streak into a target, calling back on each
 //               arrival (coins into a total, sparks into a jackpot meter). CPU sprites + GSAP-free

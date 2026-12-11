@@ -10,7 +10,7 @@ import { artifact, memSource, z, rtpOf, TEMPLATE_MATH, type ModeSpec } from './h
 const BASE: ModeSpec = { name: 'base', cost: 100, rows: [[0, 1, 0], [1, 1, 192]] }; // RTP 96% exactly (the docs' worked example)
 const codes = async (files: Record<string, string | Uint8Array>): Promise<string[]> => (await validateArtifact(memSource(files))).issues.filter((i) => i.level === 'error').map((i) => i.code);
 
-describe('RTP — the Hub formula', () => {
+describe('RTP: the Hub formula', () => {
   it('reproduces the documented worked example (96%)', () => {
     expect(exactRtp(192n, 2n, 100)).toBe(96);
     expect(rtpOf(BASE.rows, 100)).toBe(96);
@@ -30,7 +30,7 @@ describe('RTP — the Hub formula', () => {
   });
 });
 
-describe('validateArtifact — every Hub rule', () => {
+describe('validateArtifact: every Hub rule', () => {
   it('passes a valid set and reports per-mode numbers', async () => {
     const r = await validateArtifact(memSource(artifact([BASE])));
     expect(r.ok).toBe(true);

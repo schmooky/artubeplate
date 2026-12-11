@@ -1,33 +1,33 @@
-// The real Artube RGS transport — one SignalR connection per session, the four hub methods, the
+// The real Artube RGS transport: one SignalR connection per session, the four hub methods, the
 // three notifications, and the platform's recovery rules baked in so a game cannot get them
 // wrong:
 //
-//   · straight to a WebSocket, no negotiate request. Artube's hub runs on more than one server
+//   - straight to a WebSocket, no negotiate request. Artube's hub runs on more than one server
 //     with no sticky routing: a negotiated connection id lives on the server that answered the
 //     negotiate, and the transport's own request often lands on another one, which answers
 //     "No Connection with that ID: Status code '404'" (measured on DEV: 5 of 8 connects failed
 //     that way, and a dead session flipped between that 404 and its real 501). A WebSocket opened
 //     directly is one request to one server and stays there: 8 of 8 connected, and a dead session
 //     is always the 501. `negotiate: true` brings SignalR's negotiated transports back.
-//   · handlers are registered BEFORE start() (early notifications are never missed)
-//   · the FIRST start is retried on a short exponential backoff (5 attempts, about 4 s, saying
-//     `connecting` before each retry so the game can show a spinner) — SignalR's automatic
+//   - handlers are registered BEFORE start() (early notifications are never missed)
+//   - the FIRST start is retried on a short exponential backoff (5 attempts, about 4 s, saying
+//     `connecting` before each retry so the game can show a spinner): SignalR's automatic
 //     reconnect only covers a connection that was already up
-//   · automatic reconnect: 5 attempts (the platform's reconnect spec), then `closed` with
+//   - automatic reconnect: 5 attempts (the platform's reconnect spec), then `closed` with
 //     `retrying`: the client keeps starting the connection again in the background (on a
 //     backoff, and at once when the browser says it is online), because a player's network can
 //     come back long after five attempts ran out, and a game stuck behind a popup until a
 //     manual reload is a game QA fails; `reconnected` follows when it is back
-//   · with `negotiate: true`, HTTP requests (negotiate) time out after 30 s, not SignalR's 100 s:
+//   - with `negotiate: true`, HTTP requests (negotiate) time out after 30 s, not SignalR's 100 s:
 //     an attempt started while the network was down must not outlive the outage by a minute and
 //     a half
-//   · a call the hub never answers (the connection alive, its pings arriving) is not waited on
+//   - a call the hub never answers (the connection alive, its pings arriving) is not waited on
 //     forever: a spin unanswered for 5 s says `waiting` (the game shows a spinner), and any call
 //     unanswered for 20 s is given up as a transport error while the client makes the connection
 //     again (`reconnecting` → `reconnected`), so a spin goes to recovery through `session`
-//   · 429 → back off and retry the same call; 500 → at most 2 retries for `session`/`balance`;
+//   - 429 → back off and retry the same call; 500 → at most 2 retries for `session`/`balance`;
 //     `spin` is NEVER retried (no idempotency key: a repeat is a new round, possibly charged twice)
-//   · `NotifyNewConnectionHasOpened` → the connection is dead: stop it, so auto-reconnect cannot
+//   - `NotifyNewConnectionHasOpened` → the connection is dead: stop it, so auto-reconnect cannot
 //     steal the session back from the other tab
 
 import { HttpTransportType, HubConnectionBuilder, HubConnectionState, LogLevel, type IHttpConnectionOptions } from '@microsoft/signalr';
@@ -58,7 +58,7 @@ import {
   type RgsTransport,
 } from './network';
 
-/** The slice of `HubConnection` this client uses — injectable, so tests need no server. */
+/** The slice of `HubConnection` this client uses. Injectable, so tests need no server. */
 export interface HubConnectionLike {
   readonly state: string;
   start(): Promise<void>;
@@ -146,7 +146,7 @@ export class ArtubeRgsClient implements RgsTransport {
   constructor(private readonly opts: ArtubeRgsOptions) {
     const factory = opts.connectionFactory ?? defaultConnectionFactory(opts.logLevel, opts.negotiate);
     this.conn = factory(opts.url, opts.reconnectDelays ?? DEFAULT_RECONNECT);
-    // Notifications first — before any start().
+    // Notifications first, before any start().
     this.conn.on(HUB_NOTIFICATIONS.balanceChanged, (p: unknown) => {
       // A payload this client cannot read says nothing about the wallet: never show 0 for it.
       if (balanceIn(p) === null) return;
@@ -331,7 +331,7 @@ export class ArtubeRgsClient implements RgsTransport {
     if (this.spinInFlight) throw new RgsError(RGS_ERRORS.TECHNICAL, 'a spin is already in flight on this connection', HUB_METHODS.spin);
     this.spinInFlight = true;
     try {
-      // `spin` is never retried on 500 — only a 429 (the call was refused before it ran).
+      // `spin` is never retried on 500, only on a 429 (the call was refused before it ran).
       return normalizeRound<P>(await this.call(HUB_METHODS.spin, [{ gameMode: req.gameMode, betIndex: req.betIndex }], false, true));
     } finally {
       this.spinInFlight = false;

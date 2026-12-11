@@ -1,0 +1,7 @@
+{
+  "$silk": 2,
+  "base": { "family": "Montserrat", "weight": 800, "fill": "#ffffff", "outline": { "width": 2, "color": "#07090c" }, "shadow": { "color": "#000000", "alpha": 0.55, "offset": [0, 3], "softness": 0.8 } },
+  "styles": {
+    "gold": { "fill": "#ffd36b" }
+  }
+}

@@ -1,4 +1,4 @@
-// @artubeplate/core/motion — the Lowres Labs studio motion for pixi.js 8 and GSAP 3.
+// @artubeplate/core/motion: the Lowres Labs studio motion for pixi.js 8 and GSAP 3.
 //
 // motion-style.json is the definition: tokens, the six eases and every primitive as a list of
 // steps. This file only plays it, on a three-layer rig:

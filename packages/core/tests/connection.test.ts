@@ -187,7 +187,7 @@ describe('the mock loses the connection the way the platform does', () => {
     expect(s.balance).not.toBe(100); // it was charged (and paid, if it won)
   });
 
-  it("lost: 'request' — the spin never arrived, so nothing was charged", async () => {
+  it("lost: 'request' (the spin never arrived, so nothing was charged)", async () => {
     const m = mock();
     m.simulateOutage(40, { lost: 'request' });
     await expect(m.spin({ gameMode: 'base', betIndex: 3 })).rejects.toMatchObject({ errorId: undefined });

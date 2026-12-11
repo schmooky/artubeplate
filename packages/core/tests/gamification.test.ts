@@ -27,19 +27,29 @@ afterEach(() => {
 });
 
 describe('gamificationEnv: demo on Artube Dev, prod on Artube Prod', () => {
-  it('reads the host by its labels', () => {
+  it('asks the host one question: is this a development stand?', () => {
     expect(gamificationEnv('dev.artube-888.live')).toBe('demo');
+    expect(gamificationEnv('games-stage.example.com')).toBe('demo');
+    expect(gamificationEnv('qa2.example.com')).toBe('demo');
     expect(gamificationEnv('localhost:5173')).toBe('demo');
+    expect(gamificationEnv('192.168.1.20:8080')).toBe('demo');
+    expect(gamificationEnv('')).toBe('demo');
+    // Every other host is production: the docs give no host rule, and a wrong `demo` there
+    // would switch the widget off in front of real players without anyone seeing why.
+    expect(gamificationEnv('games.artube-888.live')).toBe('prod');
     expect(gamificationEnv('cdn.artube-888.live')).toBe('prod');
-    expect(gamificationEnv('games-cdn2.example.com')).toBe('prod');
-    expect(gamificationEnv('rc.artube-888.live')).toBe('rc');
-    expect(gamificationEnv('artube-rc2.example.com')).toBe('rc');
-    expect(gamificationEnv('stable.artube-888.live')).toBe('stable');
+    expect(gamificationEnv('play.example.com')).toBe('prod');
   });
 
-  it('does not take a name that merely holds the letters for a stage', () => {
-    expect(gamificationEnv('arcade.example.com')).toBe('demo');
-    expect(gamificationEnv('source-games.example.com')).toBe('demo');
+  it('no longer derives rc or stable (Artube withdrew that table on 2026-11-10)', () => {
+    expect(gamificationEnv('rc.artube-888.live')).toBe('prod');
+    expect(gamificationEnv('stable.artube-888.live')).toBe('prod');
+  });
+
+  it('does not take a name that merely holds the letters for a stand', () => {
+    expect(gamificationEnv('arcade.example.com')).toBe('prod');
+    expect(gamificationEnv('devils-games.example.com')).toBe('prod');
+    expect(gamificationEnv('contest.example.com')).toBe('prod');
   });
 
   it('can be forced from the launch URL', () => {

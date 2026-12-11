@@ -1,17 +1,17 @@
 /**
- * The Artube RGS client contract — the wire shapes of the SignalR hub a game talks to.
+ * The Artube RGS client contract: the wire shapes of the SignalR hub a game talks to.
  *
  *   wss://<host>/api/rgs/slot?sessionId=<uuid>&game=<the launch URL's gameId>
- *   methods:        session · spin { gameMode, betIndex } · balance · activateFreeRoundCampaign { campaignId }
- *   notifications:  NotifyBalanceChanged · NotifySessionClosed · NotifyNewConnectionHasOpened
+ *   methods:        session, spin { gameMode, betIndex }, balance, activateFreeRoundCampaign { campaignId }
+ *   notifications:  NotifyBalanceChanged, NotifySessionClosed, NotifyNewConnectionHasOpened
  *
  * Money is MAJOR units of the session currency everywhere on this wire (a balance of 150.75 is
  * 150.75). The round's outcome is the studio's own book line, delivered untouched as
- * `spinResult.payload` — the platform never parses it.
+ * `spinResult.payload`: the platform never parses it.
  *
  * The docs name these fields but leave a few shapes open (the restored `round`, the campaign
  * block, `platformMaxWin`), so every response goes through a TOLERANT normalizer below: camelCase
- * or snake_case, a number or an object, a JSON string or nested JSON — one typed shape out.
+ * or snake_case, a number or an object, a JSON string or nested JSON; one typed shape out.
  *
  * @see https://docs-review.artube-888.live/en/backend/rgs/signalr-contract/
  */
@@ -53,12 +53,12 @@ export interface PlatformMaxWin {
 export interface SessionSettings {
   /** Currency code; `null` means a DEMO session. */
   currency: string | null;
-  /** Smallest unit, e.g. 0.01 — for formatting amounts. */
+  /** Smallest unit, e.g. 0.01, for formatting amounts. */
   currencyMinimalUnit?: number;
   /** The bets this session may stake; `spin.betIndex` is a POSITION in this list. */
   allowedBets: number[];
   defaultBetIndex: number;
-  /** Auto-spin options for the UI (there is no server auto-spin — the client loops `spin`). */
+  /** Auto-spin options for the UI (there is no server auto-spin: the client loops `spin`). */
   availableAutoSpinCounts?: number[];
   locales?: string[];
   platformMaxWin?: number | PlatformMaxWin | null;
@@ -69,9 +69,9 @@ export interface GameSettings {
   betCredit: number;
   /** Whether the UI should offer an RTP choice (operator setting). */
   showRtpOptions?: boolean;
-  /** An ARRAY — never index it by name. */
+  /** An ARRAY: never index it by name. */
   gameModes: GameModeInfo[];
-  /** `settings.config` from the manifest, verbatim — the game's own configuration. */
+  /** `settings.config` from the manifest, verbatim: the game's own configuration. */
   config?: unknown;
 }
 
@@ -102,7 +102,7 @@ export interface RestoredRound<P = unknown> {
 }
 
 export interface SessionResponse<P = unknown> {
-  /** Opaque token — pass through unchanged. */
+  /** Opaque token: pass through unchanged. */
   securityHash?: string;
   balance: number;
   /** The round to restore, or `null` on a fresh session. */
@@ -123,7 +123,7 @@ export interface SpinRequest {
 export interface SpinResult<P = unknown> {
   /** The win as a multiple of the base bet. */
   winMultiplier: number;
-  /** The book line from the maths — nested JSON, never a string. */
+  /** The book line from the maths: nested JSON, never a string. */
   payload: P;
   /** A UI hint (not enforced by the server; empty = no restriction). */
   nextAvailableGameModes: string[];
@@ -134,7 +134,7 @@ export interface RoundResponse<P = unknown> {
   gameMode: string;
   /** The round's BASE bet (before the mode's price multiplier). */
   bet: number;
-  /** Balance after the round — the win is already in it. */
+  /** Balance after the round: the win is already in it. */
   balance: number;
   /** The win credited this round (after the platform max-win cap). */
   totalWin: number;
@@ -154,7 +154,7 @@ export interface BalanceResponse {
 
 type Rec = Record<string, unknown>;
 const isRec = (v: unknown): v is Rec => typeof v === 'object' && v !== null && !Array.isArray(v);
-/** Read `camelCase` or `snake_case` (or `PascalCase`) — whichever the server used. */
+/** Read `camelCase` or `snake_case` (or `PascalCase`), whichever the server used. */
 function pick(o: Rec, camel: string): unknown {
   if (camel in o) return o[camel];
   const snake = camel.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`);
@@ -297,7 +297,7 @@ export function normalizeRound<P = unknown>(raw: unknown): RoundResponse<P> {
   const next = pick(sr, 'nextAvailableGameModes');
   const mw = normalizeMaxWin(pick(raw, 'platformMaxWin'));
   const flag = pick(raw, 'isPlatformMaxWinReached') ?? pick(raw, 'maxWinReached');
-  // No documented flag: infer the cap from money — the credited win fell short of bet × multiplier.
+  // No documented flag: infer the cap from money (the credited win fell short of bet × multiplier).
   const inferred = bet > 0 && winMultiplier > 0 && totalWin + 1e-9 < bet * winMultiplier * (1 - 1e-6);
   return {
     roundId: str(pick(raw, 'roundId')) ?? '',

@@ -38,7 +38,7 @@ export interface GamificationOptions {
    * own scene's pieces. Default {@link DEFAULT_WIDGET_POSITION}.
    */
   position?: WidgetPosition | ((view: GamificationView) => WidgetPosition);
-  /** Force the environment (`demo`, `prod`, `rc`, `stable`). Default: from the host, see {@link gamificationEnv}. */
+  /** Force the environment (`demo` or `prod`). Default: from the host, see {@link gamificationEnv}. */
   env?: string;
   /** Script URL (default: the platform's launcher). */
   src?: string;
@@ -64,20 +64,28 @@ interface EventBus {
   publish(event: { type: string; payload?: unknown }): void;
 }
 
+/** Host labels that mean "not production": Artube Dev and Stage, a test stand, a local machine. */
+const NON_PROD_LABEL = /^(dev|develop|stage|staging|test|qa|local|localhost)\d*$/;
+
 /**
- * The widget's environment for this deployment. Artube's rule is `demo` on Artube Dev and `prod`
- * on Artube Prod (a wrong one fails authorisation); its host table names `rc` and `stable` hosts
- * and a `cdn` host for prod. Hosts are matched by their labels (`dev.artube-888.live` is Dev, a
- * host with a `cdn…` label is Prod), so a name that merely contains the letters, like `arcade`,
- * is not taken for `rc`. Everything else is Artube Dev: `demo`. (The table's own fallback, `dev`,
- * is the widget's sandbox, which does not know Artube Dev's tokens.)
+ * The widget's environment for this deployment: `demo` on Artube Dev, `prod` on Artube Prod (a
+ * wrong one fails authorisation, and the game then runs without the widget).
+ *
+ * Artube's docs give those two values and no rule to pick one: the host table they used to carry
+ * (`rc`, `stable`, `cdn`) was withdrawn on 2026-11-10 ("Artube does not use them"). So the core
+ * asks one question of the host: is this a development stand? A host with a `dev`, `stage`,
+ * `test`, `qa` or `local` label, `localhost` and a bare IP are `demo`; every other host is `prod`.
+ * The failure that rule prefers is the visible one: an unrecognised Dev host fails in QA, where
+ * the old default (`demo` unless the host said `cdn`) failed silently in production.
+ * Labels are matched whole, so `arcade` or `devils-games` is not taken for a stand.
+ *
+ * Stage is treated as a development stand; the docs do not say which environment it uses. When
+ * the host is not enough, say it outright: `gamification: { env }` or `?gamificationEnv=`.
  */
 export function gamificationEnv(host: string = typeof location !== 'undefined' ? location.host : ''): string {
-  const labels = host.toLowerCase().split(/[.:-]/);
-  if (labels.some((l) => /^rc\d*$/.test(l))) return 'rc';
-  if (labels.includes('stable')) return 'stable';
-  if (labels.some((l) => l.startsWith('cdn'))) return 'prod';
-  return 'demo';
+  const name = host.toLowerCase().replace(/:\d+$/, '');
+  if (!name || /^\d+(\.\d+){3}$/.test(name) || name.startsWith('[')) return 'demo';
+  return name.split(/[.-]/).some((l) => NON_PROD_LABEL.test(l)) ? 'demo' : 'prod';
 }
 
 /** The screen right now, as a position function sees it. */

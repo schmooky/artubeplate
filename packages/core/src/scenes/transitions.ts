@@ -5,19 +5,18 @@
 //   shader()   snapshot the old screen, swap, snapshot the new one, blend the two on the GPU
 //   morph()    keep the background: animate objects away, swap, animate the new ones in (GSAP)
 //
+// The ones that move whole screens without a shader (crossfade, slide, push, zoom) are in
+// ./transition-moves, the one that covers the screen with the game's own art or a Spine curtain
+// in ./transition-cover, and the list of everything by name in ./transition-registry.
+//
 // Durations are in seconds at normal speed and are multiplied by `ctx.speed` (turbo, slam-stop).
 
-import { Geometry, Graphics, Mesh, RendererType, Shader, type Container } from 'pixi.js';
+import { Geometry, GlProgram, Mesh, RendererType, Shader, type Container, type Renderer } from 'pixi.js';
 import { gsap } from 'gsap';
-import { SHADER_PRESETS, TRANSITION_VERTEX, transitionFragment, type ShaderPreset, type TransitionUniforms } from './shaders';
+import { SHADER_PRESETS, SHADER_UNIFORMS, TRANSITION_VERTEX, transitionFragment, uniformType, type ShaderPreset, type TransitionUniforms } from './shaders';
+import { playTimeline, throughVeil, tween } from './transition-kit';
+import { crossfade, reducedMotion } from './transition-moves';
 import type { Transition, TransitionContext } from './types';
-
-const tween = (target: object, vars: gsap.TweenVars): Promise<void> =>
-  new Promise((resolve) => {
-    gsap.to(target, { ...vars, onComplete: () => resolve() });
-  });
-
-const wait = (seconds: number): Promise<void> => new Promise((resolve) => gsap.delayedCall(seconds, () => resolve()));
 
 /** Swap at once. */
 export function cut(): Transition {
@@ -37,23 +36,8 @@ export interface DimOptions {
 
 /** Fade a veil over the screen, swap behind it, fade it away. The first scene fades in from it. */
 export function dim(opts: DimOptions = {}): Transition {
-  return async (ctx) => {
-    const d = (opts.duration ?? 0.35) * ctx.speed;
-    const peak = opts.alpha ?? 1;
-    const veil = new Graphics().rect(0, 0, ctx.width, ctx.height).fill({ color: opts.color ?? 0x000000 });
-    veil.eventMode = 'static'; // swallow taps while it runs
-    veil.alpha = ctx.from ? 0 : peak;
-    ctx.overlay.addChild(veil);
-    try {
-      if (ctx.from) await tween(veil, { alpha: peak, duration: d, ease: 'power1.in' });
-      await ctx.swap();
-      const hold = (opts.hold ?? 0.1) * ctx.speed;
-      if (hold > 0) await wait(hold);
-      await tween(veil, { alpha: 0, duration: d, ease: 'power1.out' });
-    } finally {
-      veil.destroy();
-    }
-  };
+  const duration = opts.duration ?? 0.35;
+  return (ctx) => throughVeil(ctx, { color: opts.color ?? 0x000000, alpha: opts.alpha ?? 1, in: duration, hold: opts.hold ?? 0.1, out: duration });
 }
 
 export interface ShaderTransitionOptions {
@@ -61,6 +45,11 @@ export interface ShaderTransitionOptions {
   duration?: number;
   /** GSAP ease for `progress`. Default `power1.inOut`. */
   ease?: string;
+  /** Parameters of the preset (see `SHADER_UNIFORMS`), or of your own body: they win over the defaults. */
+  uniforms?: TransitionUniforms;
+  /** What runs where the shader cannot: another renderer, a body that does not compile, reduced
+   *  motion. Default `crossfade()`, at most 0.5 s. */
+  fallback?: Transition;
 }
 
 export type ShaderSource = ShaderPreset | { glsl: string; uniforms?: TransitionUniforms };
@@ -75,18 +64,66 @@ function quad(width: number, height: number): Geometry {
   });
 }
 
+/** What a test compile said about each fragment, per GL context: a body that fails is checked once. */
+const compiled = /* @__PURE__ */ new WeakMap<object, Map<string, boolean>>();
+
+/** The handful of WebGL calls a test compile makes. */
+type CompileGl = Pick<WebGLRenderingContext, 'createShader' | 'shaderSource' | 'compileShader' | 'getShaderParameter' | 'getShaderInfoLog' | 'deleteShader' | 'isContextLost' | 'FRAGMENT_SHADER' | 'COMPILE_STATUS'>;
+
 /**
- * Blend the old screen into the new one with a fragment shader: a preset (`fade`, `dissolve`,
- * `wipe`, `iris`, `burst`, `halftone`, `peel`, `pixelate`) or your own `vec4 transition(vec2 uv)` body. Both screens are
- * snapshots (the director's underlay included), so what moves underneath freezes for the duration. WebGL only: on another
- * renderer it falls back to `dim()`.
+ * Whether `renderer` can run a shader transition with this fragment: it is pixi's WebGL renderer
+ * and the fragment compiles on its context. The fragment is compiled once (as pixi will compile
+ * it, with its precision line and its WebGL1 defines) and the answer is remembered, so a body
+ * with a mistake in it costs one failed compile and then falls back for good instead of showing
+ * an empty screen for the length of the transition.
+ */
+export function shaderCompiles(renderer: Pick<Renderer, 'type'>, fragment: string): boolean {
+  if (renderer.type !== RendererType.WEBGL) return false;
+  const gl = (renderer as { gl?: CompileGl | null }).gl;
+  if (!gl || typeof gl.createShader !== 'function') return false;
+  // A lost context compiles nothing, and says nothing about the shader: do not remember it.
+  if (gl.isContextLost?.()) return false;
+  let known = compiled.get(gl);
+  if (!known) compiled.set(gl, (known = new Map()));
+  let ok = known.get(fragment);
+  if (ok === undefined) {
+    ok = false;
+    try {
+      const source = GlProgram.from({ vertex: TRANSITION_VERTEX, fragment }).fragment ?? fragment;
+      const handle = gl.createShader(gl.FRAGMENT_SHADER);
+      if (handle) {
+        gl.shaderSource(handle, source);
+        gl.compileShader(handle);
+        ok = !!gl.getShaderParameter(handle, gl.COMPILE_STATUS);
+        if (!ok) console.warn(`[scenes] a shader transition does not compile here; using the fallback.\n${gl.getShaderInfoLog(handle) ?? ''}`);
+        gl.deleteShader(handle);
+      }
+    } catch {
+      ok = false;
+    }
+    known.set(fragment, ok);
+  }
+  return ok;
+}
+
+/**
+ * Blend the old screen into the new one with a fragment shader: a preset (`SHADER_PRESETS`: fades,
+ * wipes, irises, blinds, mosaics, burns, glitches…) or your own `vec4 transition(vec2 uv)` body.
+ * A preset's parameters are in `SHADER_UNIFORMS`; `uniforms` changes them for this use. Both
+ * screens are snapshots (the director's underlay included), so what moves underneath freezes for
+ * the duration.
+ *
+ * It needs WebGL (1 or 2). On another renderer, with a body that does not compile, and for a
+ * player who asked for reduced motion, the `fallback` runs instead: a plain `crossfade()`.
  */
 export function shader(source: ShaderSource, opts: ShaderTransitionOptions = {}): Transition {
   const body = typeof source === 'string' ? SHADER_PRESETS[source] : source.glsl;
-  const extra = typeof source === 'string' ? {} : (source.uniforms ?? {});
   if (!body) throw new Error(`shader(): unknown preset "${String(source)}" (presets: ${Object.keys(SHADER_PRESETS).join(', ')})`);
+  const extra: TransitionUniforms = { ...(typeof source === 'string' ? SHADER_UNIFORMS[source] : source.uniforms), ...opts.uniforms };
+  const fragment = transitionFragment(body, extra);
+  const fallback = opts.fallback ?? crossfade({ duration: Math.min(opts.duration ?? 0.9, 0.5) });
   return async (ctx) => {
-    if (ctx.app.renderer.type !== RendererType.WEBGL) return dim()(ctx);
+    if (reducedMotion() || !shaderCompiles(ctx.app.renderer, fragment)) return fallback(ctx);
     const from = ctx.snapshot();
     await ctx.swap();
     const to = ctx.snapshot();
@@ -94,9 +131,9 @@ export function shader(source: ShaderSource, opts: ShaderTransitionOptions = {})
       progress: { value: 0, type: 'f32' },
       ratio: { value: ctx.width / Math.max(1, ctx.height), type: 'f32' },
     };
-    for (const [name, v] of Object.entries(extra)) uniforms[name] = Array.isArray(v) ? { value: new Float32Array(v), type: 'vec2<f32>' } : { value: v, type: 'f32' };
+    for (const [name, v] of Object.entries(extra)) uniforms[name] = typeof v === 'number' ? { value: v, type: 'f32' } : { value: new Float32Array(v), type: `${uniformType(v)}<f32>` };
     const program = Shader.from({
-      gl: { vertex: TRANSITION_VERTEX, fragment: transitionFragment(body, extra) },
+      gl: { vertex: TRANSITION_VERTEX, fragment },
       resources: { uFrom: from.source, uTo: to.source, transition: uniforms },
     });
     const geometry = quad(ctx.width, ctx.height);
@@ -185,15 +222,4 @@ export function morph(opts: MorphOptions = {}): Transition {
     }
     await playTimeline(inn, ctx.speed);
   };
-}
-
-function playTimeline(tl: gsap.core.Timeline, speed: number): Promise<void> {
-  if (tl.duration() <= 0) {
-    tl.progress(1).kill();
-    return Promise.resolve();
-  }
-  return new Promise((resolve) => {
-    tl.eventCallback('onComplete', () => resolve());
-    tl.timeScale(1 / speed).play(0);
-  });
 }

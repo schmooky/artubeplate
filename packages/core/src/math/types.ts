@@ -1,4 +1,4 @@
-// The Artube maths artifact — the studio's half of the RGS contract, as types + limits.
+// The Artube maths artifact: the studio's half of the RGS contract, as types + limits.
 //
 // An artifact is a FLAT folder: one uncompressed `index.json` manifest plus, per game mode, a
 // weights table (`id,weight,multiplier`, zstd-compressed CSV) and a books file (one JSON payload
@@ -38,7 +38,7 @@ export const MANIFEST_MODE_TYPES: readonly ManifestModeType[] = Object.freeze(['
 export type Volatility = 'Very High' | 'High' | 'Medium' | 'Low' | 'Very Low';
 export const VOLATILITIES: readonly Volatility[] = Object.freeze(['Very High', 'High', 'Medium', 'Low', 'Very Low']);
 
-/** `settings.gameModes[i]` — the game model of one mode. */
+/** `settings.gameModes[i]`: the game model of one mode. */
 export interface ManifestGameMode {
   /** `[A-Za-z0-9_]{1,32}`, unique. This is the id the client sends in `spin`. */
   name: string;
@@ -51,7 +51,7 @@ export interface ManifestGameMode {
   volatility?: Volatility;
 }
 
-/** `modes[i]` — which files belong to a mode (1:1 with `gameModes` by name). */
+/** `modes[i]`: which files belong to a mode (1:1 with `gameModes` by name). */
 export interface ManifestMode {
   name: string;
   /** Books file (`.jsonl.zst`). */
@@ -65,7 +65,7 @@ export interface ArtubeManifest {
     /** Credits per base bet (integer ≥ 1). 100 → payout steps of 0.01 × bet. */
     betCredit: number;
     gameModes: ManifestGameMode[];
-    /** The game's own settings — opaque to the platform, delivered to the client as
+    /** The game's own settings, opaque to the platform, delivered to the client as
      *  `gameSettings.config`. artubeplate's template reads its board/paytable from here. */
     config?: unknown;
   };

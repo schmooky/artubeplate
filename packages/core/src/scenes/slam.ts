@@ -4,6 +4,13 @@
 export interface SlammableReels {
   readonly reels: ReadonlyArray<{ readonly speedNormalized: number }>;
   skipSpin(): void;
+  /**
+   * pixi-reels >= 6: a skip that is safe before the result is in. It waits for `setResult()` and
+   * lands the reels the moment it arrives, where `skipSpin()` throws and the press is lost.
+   */
+  requestSkip?(): void;
+  /** pixi-reels >= 6: a round is in flight. A press is only kept for a round that is. */
+  readonly isSpinning?: boolean;
 }
 
 /** A frame ticker (pixi's `Ticker` fits). */
@@ -25,14 +32,21 @@ export interface SlamReelsOptions {
  * Slam-stop a reel set. The reels push off a beat apart, so a slam can come before the last one
  * has started, and a still reel told to stop jumps straight to its new symbols. Until every reel
  * moves (half a second at most) the slam waits on the ticker; then they all land at once.
- * `skipSpin` throwing (nothing was spinning) is swallowed.
+ * `skipSpin` throws when there is nothing to land on. With a round in flight that means the
+ * server has not answered yet: the press is kept (`requestSkip`, pixi-reels >= 6) and lands the
+ * reels the moment the answer comes. With no round, or on an older reel set, it is dropped.
  */
 export function slamReels(reels: SlammableReels, ticker: FrameTicker, opts: SlamReelsOptions = {}): void {
   const slam = (): void => {
     try {
       reels.skipSpin();
     } catch {
-      /* not spinning */
+      if (reels.isSpinning !== true || typeof reels.requestSkip !== 'function') return;
+      try {
+        reels.requestSkip();
+      } catch {
+        /* the round ended meanwhile */
+      }
     }
   };
   const started = (): boolean => reels.reels.every((r) => r.speedNormalized > 0.05);

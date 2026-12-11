@@ -3,10 +3,11 @@
 import { formatAmount, type BlockSpec, type CurrencySpec, type NoticeAction } from '@open-slot-ui/core';
 import type { DomHud } from '@open-slot-ui/dom';
 import type { HudPort, HudStateName, NoticeRequest } from '../engine/hud-port';
+import { directionOf, type TextDir } from '../ui/direction';
 
 export function domHudPort(hud: DomHud, currency: () => CurrencySpec): HudPort {
   const ui = hud.ui;
-  /** The notice currently awaited — a newer notice replacing it settles it as dismissed. */
+  /** The notice currently awaited. A newer notice replacing it settles it as dismissed. */
   let pending: ((i: number) => void) | null = null;
   /** The dialog's shell outlives each notice the binding paints into it: a busy notice marks
    *  it (`is-busy`, the skin's spinner) and takes the mark off when it goes. */
@@ -36,7 +37,7 @@ export function domHudPort(hud: DomHud, currency: () => CurrencySpec): HudPort {
         onSelect: () => finish(i),
       }));
       // The binding closes the dialog BEFORE it runs the button's handler, so the "dismissed"
-      // event fires first — defer it a microtask so a pressed button wins over a plain dismiss.
+      // event fires first: defer it a microtask so a pressed button wins over a plain dismiss.
       const off = ui.bus.on('noticeDismissed', () => queueMicrotask(() => finish(-1)));
       ui.showNotice(blocks, actions, { blocking: !!req.blocking || !!req.busy });
       dialogHost()?.classList.toggle('is-busy', !!req.busy);
@@ -72,6 +73,25 @@ export function domHudPort(hud: DomHud, currency: () => CurrencySpec): HudPort {
  * Lives instead of a number in the feature counter: `max` pips, the first `n` lit, where `n` is
  * what `setFreeSpins(n)` last set (a Hold & Win's respins left). Returns the undo.
  */
+/**
+ * Mirrors the bar for a right-to-left language. `auto` follows the HUD language and its changes:
+ * Arabic, Hebrew, Persian, Urdu and their kin set `dir="rtl"` on the root; the skin and the Silk
+ * HUD follow it. `ltr` and `rtl` fix it. A left-to-right bar carries no `dir` at all.
+ */
+export function hudDirection(hud: Pick<DomHud, 'root' | 'ui'>, dir: TextDir | 'auto' = 'auto'): () => void {
+  const apply = (language: string): void => {
+    const next = dir === 'auto' ? directionOf(language) : dir;
+    if (next === 'rtl') hud.root.setAttribute('dir', 'rtl');
+    else hud.root.removeAttribute('dir');
+  };
+  apply(hud.ui.locale.get());
+  const off = dir === 'auto' ? hud.ui.locale.subscribe(apply) : () => {};
+  return () => {
+    off();
+    hud.root.removeAttribute('dir');
+  };
+}
+
 export function livesPips(hud: DomHud, max: number): () => void {
   const item = hud.root.querySelector<HTMLElement>('#FeatureCounterItem');
   if (!item || max < 1) return () => {};

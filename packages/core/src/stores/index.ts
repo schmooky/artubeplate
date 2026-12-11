@@ -9,14 +9,14 @@ import type { FreeRoundCampaign, GameModeInfo, SessionResponse } from '../rgs/pr
 export class BalanceStore {
   /** What the bar shows. Authoritative after every round (the server's figure). */
   readonly balance = new Signal(0);
-  /** Base bet — `allowedBets[betIndex]`. */
+  /** Base bet: `allowedBets[betIndex]`. */
   readonly bet = new Signal(0);
-  /** Position in `allowedBets` — what `spin` actually sends. */
+  /** Position in `allowedBets`: what `spin` actually sends. */
   readonly betIndex = new Signal(0);
   readonly lastWin = new Signal(0);
 }
 
-/** Session facts from `session` — replaced wholesale after every reconnect. */
+/** Session facts from `session`, replaced wholesale after every reconnect. */
 export class SessionStore {
   readonly current = new Signal<SessionResponse | null>(null);
 
@@ -34,7 +34,7 @@ export class SessionStore {
   get betCredit(): number {
     return this.current.get()?.gameSettings.betCredit ?? 100;
   }
-  /** Modes are an ARRAY on the wire — always look them up by id. */
+  /** Modes are an ARRAY on the wire: always look them up by id. */
   mode(id: string): GameModeInfo | undefined {
     return this.current.get()?.gameSettings.gameModes.find((m) => m.id === id);
   }
@@ -46,11 +46,11 @@ export class SessionStore {
 /** Round/UI state. */
 export class UiStore {
   readonly spinning = new Signal(false);
-  /** A one-shot mode for the next spin (a bought feature) — wins over `activeMode`. */
+  /** A one-shot mode for the next spin (a bought feature). It wins over `activeMode`. */
   readonly oneShotMode = new Signal<string | null>(null);
   /** The persistent active mode (a LuckyBet ante). */
   readonly activeMode = new Signal<string | null>(null);
-  /** The base mode id — the first `None` mode (`base` in the manifest convention). */
+  /** The base mode id: the first `None` mode (`base` in the manifest convention). */
   baseMode = 'base';
 
   /** The mode for the next spin: one-shot, then the active ante, then the base mode. */

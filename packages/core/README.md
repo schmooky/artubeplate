@@ -5,7 +5,9 @@ The batteries-included game core for the **Artube RGS**. A game supplies a confi
 SignalR connection, `session`, the HUD, the round loop, free rounds, max win, reconnects, errors,
 autoplay, turbo, buy features, lucky bets, audio and gamification.
 
-Built on [open-slot-ui](https://github.com/schmooky/open-slot-ui) (`@open-slot-ui/dom` ≥ 0.18.2, the DOM HUD),
+Docs: [artubeplate.schmooky.dev](https://artubeplate.schmooky.dev).
+
+Built on [open-slot-ui](https://github.com/schmooky/open-slot-ui) (`@open-slot-ui/dom` ≥ 0.18.12, the DOM HUD),
 [`@microsoft/signalr`](https://www.npmjs.com/package/@microsoft/signalr),
 [`@artube/loader`](https://www.npmjs.com/package/@artube/loader) and
 [`@schmooky/zvuk`](https://github.com/schmooky/zvuk) (audio).
@@ -37,11 +39,19 @@ const game = createArtubeGame<MyModel, MyScene, MyBook>({
     fromSession: (session) => ({ /* config derived from session.gameSettings.config */ }),
   },
   interpretBook: (payload, info) => parseBook(payload, info), // pure: book → your model
-  mountView: async (host, ctx) => new MyScene(host, ctx),     // your pixi scene
+  mountView: async (host, ctx) => new MyScene(ctx.app!, ctx),  // your scene, on the core's Pixi app
   phases: [myPresentPhase],                                   // Idle, Spin and Settle are provided
   audio: { sounds: [{ name: 'bgm', kind: 'music', loop: bgmUrl }], bgm: 'bgm' }, // import bgmUrl from './bgm.webm' (hashed)
   hudHost: document.getElementById('hud')!,
   sceneHost: document.getElementById('scene')!,
+  // v3, all optional:
+  // font: 'Montserrat, system-ui, sans-serif'                   one family for the bar, the menu and canvas text
+  // dir: 'auto'                                                 the bar mirrors for Arabic, Hebrew, Persian, Urdu
+  // pixi: { renderOnDemand: true, maxResolution: 2 } | false   the core's Pixi application
+  // paint: 'silk' | 'dom' | { theme, filter, painters, skins } how the bar is painted (default 'silk')
+  // menu: 'silk' | 'dom' | { theme, sections, freeze }         the menu on the canvas (default 'silk')
+  // loader: { artube, studio }                                 the loading screens before the intro
+  // dev: { tiers, events, custom, isles } | false              cheats and isles on the mock RGS
 });
 
 await game.start();
@@ -49,7 +59,8 @@ await game.start();
 
 ### What `start()` does
 
-1. Shows the Artube loader and drives its progress.
+1. Shows the Artube loader and drives its progress; then your own screen if the game has one
+   (`loader.studio`: a logo over the blurred backdrop that clears into the intro; docs/LOADER.md).
 2. Connects: the real hub when the launch URL carries a `sessionId`, otherwise the mock RGS on
    your `math/` folder.
 3. Calls `session` and builds the HUD from it: currency (demo = `null`), the bet ladder from
@@ -167,6 +178,10 @@ game.requestSpin();      // spin as the round button does (idle only)
 game.requestBuy('buyfs');
 game.network;            // the transport; the MockRgs instance in local dev
 game.hud;                // the mounted open-slot-ui DomHud
+game.stage;              // the core's Pixi stage: { app, hud, modal, overlay, hold(), invalidate() }
+game.silkHud;            // the bar on the canvas: snapshot(), setTheme(), setSkin('spin', skin)
+game.dev;                // mock only: await game.dev.play('base:win:max'), game.dev.network
+game.isles;              // mock only: the stats and cheats isles
 game.dispose();
 ```
 
@@ -201,9 +216,16 @@ moves. `hudPlayArea` lays its containers out again when those controls change. N
 | `@artubeplate/core/fx` | Cartoon effects: `Blitter` (sprites burst out of a point and streak into a counter, calling back on every arrival) and `CartoonFx` (GPU particle bursts on pylinka: sparkle, shard, puff, confetti, glow; pooled emitters, presets as data, your art or the drawn defaults). `CartoonFx.create()` loads `@pylinka/core` and `@pylinka/graph` when called, so they are needed only by games that use it. `StickerBakery` bakes the sticker look (an ink line hugging the shape, a white border around it, measured against the piece) onto flat art at load, so every piece and anything drawn in code share one line weight; `ink: 0` gives a white edge alone, `wobble` a hand-cut border that swells and thins along the outline, `shadow` a soft halo baked under the whole sticker. `LineShow` draws a line slot's win lines, white and simple: the round's overview (every line at once, every winning symbol woken) and the idle cycle's snake (a thick head tapering to a thin tail racing the zigzag into the last symbol, with an optional thin trail), every fade a group fade through one `AlphaFilter`, so crossing lines and joins never show while they fade; `SilhouetteMask` keeps those lines behind the winning symbols, holes included (a Q's counter), by masking the line layer with the symbols' hole-filled silhouettes re-posed every frame; `silhouetteOf` makes such a silhouette for any texture. See [docs/SCENES.md](../../docs/SCENES.md#effects-artubeplatecorefx). |
 | `@artubeplate/core/motion` | The studio motion style as data and code (pixi v8 + GSAP 3): `motion.rig` wraps a piece in a `root` for layout and `move` / `body` layers for motion; `motion.play(rig, name, { variant, dir, speed, on })` plays a primitive from the spec (`appear`, `popIn`, `land`, `slam`, `exit`, `wow` S/M/L, `pulse`, `float`, `tease`, `shake`, `hop`, `roll`, `tumble`, `turn`, `swap`, `flip`); `motion.fly` / `motion.count` / `motion.cascade` / `motion.prism` for groups, counters and cubes; `motion.skip` / `motion.stop`; `motion.settled(animation)` (a promise that also settles when the animation is cut short, for cleanup after it); `motion.seconds` / `motion.ease` for the tokens; and `motion.spec`, the playbook's `motion-style.json`. See [Motion](#motion). |
 | `@artubeplate/core/audio` | `GameAudio` / `createGameAudio`: the slot mix on zvuk (below). Loaded lazily by the core when a game passes `audio`. |
-| `@artubeplate/core/assets` | The game side of the asset pipeline: `loadAssets` (the manifest's texture bundles through Pixi's Assets, with progress), `imageUrl` (an image's webp for an `<img>`: a HUD card, the rules window), `soundsFromManifest` (its audio as zvuk entries: folder = bus, `.N` = variants, music stems), `textureManifest`. |
+| `@artubeplate/core/assets` | The game side of the asset pipeline: `loadAssets` (the manifest's texture bundles through Pixi's Assets, with progress), `imageUrl` (an image's webp for an `<img>`: a HUD card, the rules window), `soundsFromManifest` (its audio as zvuk entries: folder = bus, `.N` = variants, music stems), `textureManifest`, `loadBakedText` (the baked localized text of the session's language, by a fallback chain such as `ar-EG`, `ar`, `en`). |
+| `@artubeplate/core/pixi` | `createStage`: the Pixi application the core makes for a game (pixi-silk's DPR-exact canvas), with the `hud`, `modal` and `overlay` layers above the game, `renderOnDemand`, `lowEnd`, `hold()` / `invalidate()`. The core calls it; a game reaches for it to run a piece outside `createArtubeGame`. |
+| `@artubeplate/core/hud` | The Silk HUD: `mountSilkHud` (the bar painted with pixi-silk from the HTML bar's layout), its theme, `filter`, `painters` and `skins`, the `HudButtonSkin` contract, and `pressable` / `watchSignal` for canvas controls of your own on open-slot-ui's logic blocks. See [docs/SILK_HUD.md](../../docs/SILK_HUD.md). |
+| `@artubeplate/core/menu` | The canvas menu: `createSilkMenu` (sections as data, rich text in any direction, scrolling), `freezeGame` (the game as a still picture behind a modal), `mountSilkMenu` (bound to the HUD's logic). See [docs/MENU.md](../../docs/MENU.md). |
+| `@artubeplate/core/spine` | `SpineButton` (states, modes, transitions on a pixi-marrow skeleton), `spineButtonSkin` (the same button as a HUD skin), `loadSpine`. pixi-marrow is needed only by games that use it. See [docs/SPINE.md](../../docs/SPINE.md). |
+| `@artubeplate/core/silk` | pixi-silk looks for the kit's own pieces: `silkCardBack` and `silkTicket` for the intro cards. Also `prebakeGlyphs` (bake text glyphs under the loader, see [docs/FONTS.md](../../docs/FONTS.md)) and `guardSilkGlyphs`. |
+| `@artubeplate/core/dev` | The dev tools on the mock RGS, headless: `buildCheats` (a catalogue of outcomes from the shipped math: win tiers with odds, the books' events, your own), `createDevTools` (`play(cheat)`, `arm(cheat)`, the scripted network trouble). `@artubeplate/core/dev/isles` shows them as pixi-silk isles (`mountDevIsles`: frame stats and cheats). The core mounts both on a mock launch. A build for Artube has no mock, no math and no cheats; it keeps only a small lazy chunk for the stats isle, which loads with `?stats=1`. |
+| `@artubeplate/core/analyze` | The math analyzer as a library: `analyzeMath`, `renderReportHtml`, `emeans`. It reads a round as a sequence and reports feel per stage, chain and mechanic. The CLI's `math analyze` is the usual way in. See [docs/ANALYZER.md](../../docs/ANALYZER.md) and [docs/guides/FEEL.md](../../docs/guides/FEEL.md). |
 | `@artubeplate/core/testing` | `MockRgs`, `InstantTicker` and `mockHud()`, a recording HUD port, to run whole rounds headless. |
-| `@artubeplate/core/vite` | `artubeplate()`: serves `math/` to the mock during `vite dev` and validates it on start; proxies `/api/rgs` to `$ARTUBE_HOST`; runs the asset pipeline over `raw-assets/` (AssetPack: spritesheets, @0.5x, webp + avif and no png or jpg, webm + mp3, content-hashed names) and serves its manifest as `import assets from 'artubeplate:assets'`. `@assetpack/core` is needed only when the folder exists. |
+| `@artubeplate/core/vite` | `artubeplate()`: serves `math/` to the mock during `vite dev` and validates it on start; proxies `/api/rgs` to `$ARTUBE_HOST`; runs the asset pipeline over `raw-assets/` (AssetPack: spritesheets, @0.5x, webp + avif and no png or jpg, webm + mp3, content-hashed names) and serves its manifest as `import assets from 'artubeplate:assets'`. `@assetpack/core` is needed only when the folder exists. With a `silk.config.json` it also compiles baked localized text (`@pixi-silk/compiler`) into hashed `.silk` bundles and atlas pages, listed as `assets.silk`. `studioSplash(look)`: writes the studio loading screen into index.html so it is on screen from the first paint. |
 | `@artubeplate/core/node` | `validateDir`, `loadArtifactDir`, `writeArtifact`, `convertStake`, `packDir`, `ensureConfig`: the Node half of the math tooling. |
 
 ## Sound
@@ -213,8 +235,8 @@ Pass `audio: { sounds, bgm }` to `createArtubeGame` and the core builds the mix 
 
 ```
 master (headroom −3 dB → limiter at −1 dBFS)
-├── MUSIC group (the HUD's MUSIC row) → music · ambience          each: compressor → ducker
-└── EFFECTS group (the SOUND row) → reels · symbols · anticipation · wins · voiceover · ui · reverb
+├── MUSIC group (the HUD's MUSIC row) → music, ambience           each: compressor → ducker
+└── EFFECTS group (the SOUND row) → reels, symbols, anticipation, wins, voiceover, ui, reverb
                                                                   each: compressor, 8-voice cap
 ```
 
@@ -330,6 +352,8 @@ artubeplate math from-stake <publish_files> --out <dir> [--type m=Purchase] [--v
                                                                # [--config f.json] [--equalize flatten|replicate]
 artubeplate math pack <dir> --out <dir>                        # compress and re-frame a hand-made set
 artubeplate math config <dir> [--force] [--title <name>]       # infer a starter settings.config
+artubeplate math analyze <dir> [--mode m]... [--out dir] [--baseline dir] [--fail-on error|warn]
+                                                               # what a player feels: report.html + report.json
 ```
 
 The report shows, per mode: price, declared vs computed RTP (exact), rows, distinct multipliers,

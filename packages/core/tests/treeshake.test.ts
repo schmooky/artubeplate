@@ -23,6 +23,8 @@ const MOCK = [
   'mock: injected error', // MockRgs's scripted failures
   'cannot fetch', // the math loader (math/artifact)
   'invalid zstd data', // fzstd
+  'Platform closes the session', // dev/tools: the network cheats
+  'no-answer-played', // dev/tools: a network cheat's id
 ];
 const SHADERS = 'transition(vUV)'; // scenes/shaders: the transition fragment wrapper
 const GSAP = /GreenSock|gsap/i;

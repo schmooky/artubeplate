@@ -1,6 +1,6 @@
-// @artubeplate/core/vite — the dev-server half of the local mock RGS.
+// @artubeplate/core/vite: the dev-server half of the local mock RGS.
 //
-// The game's math lives in `math/` — OUTSIDE `public/`, so it never ships in the client bundle
+// The game's math lives in `math/`, OUTSIDE `public/`, so it never ships in the client bundle
 // (the RGS serves outcomes in production; the math is uploaded to Artube Hub separately). In
 // `vite dev` this plugin serves that folder at `/__artubeplate/math/` for the in-process mock, and
 // validates it on start so a broken set is loud before anyone presses spin.
@@ -8,7 +8,7 @@
 // `artubeplate({ demoBuild: true })` also copies it into the build, for a standalone demo deploy
 // that runs on the mock (never do this for the build you hand to Artube). The plugin also tells the
 // core whether the mock may run at all (`__ARTUBEPLATE_MOCK__`): yes in dev and in a demo build, no
-// in a plain build — a deployed game without a session in its URL says so instead of looking for
+// in a plain build, where a deployed game without a session in its URL says so instead of looking for
 // math that is not there.
 //
 // With `ARTUBE_HOST=https://<host of an Artube launch URL>` the dev server also proxies `/api/rgs`
@@ -21,6 +21,11 @@
 // and gives every file a content hash, into `public/assets/`. In `vite dev` it watches the folder
 // and reloads the page on every change; `vite build` runs it once first. The game imports the
 // manifest as the virtual module `artubeplate:assets`.
+//
+// With a `silk.config.json` the plugin also compiles the BAKED LOCALIZED TEXT (./assets/silk-build)
+// with `@pixi-silk/compiler`: `.silk` bundles and atlas pages with hashed names into
+// `public/assets/i18n/`, listed in the same manifest as `assets.silk`. In `vite dev` it compiles on
+// start and again when the config, the strings, the theme or a font changes.
 
 import { createReadStream, existsSync, statSync } from 'node:fs';
 import { cp } from 'node:fs/promises';
@@ -28,8 +33,14 @@ import { extname, join, resolve, normalize, sep } from 'node:path';
 import type { Plugin, ProxyOptions, ResolvedConfig } from 'vite';
 import { validateDir } from './node/index';
 import { ASSETS_MODULE, EMPTY_MANIFEST, buildAssets, resolveAssets, watchAssets, type AssetsOptions, type ResolvedAssets } from './assets/pipeline';
+import { buildSilkText, resolveSilkText, silkInputs, silkOutLabel, type ResolvedSilkText, type SilkTextOptions } from './assets/silk-build';
+import type { BakedTextManifest } from './assets/silk';
+
+import { SPLASH_CSS, SPLASH_STYLE_ID, splashHtml, type StudioSplashLook } from './game/splash-markup';
 
 export type { AssetsOptions } from './assets/pipeline';
+export type { SilkTextOptions } from './assets/silk-build';
+export type { StudioSplashLook } from './game/splash-markup';
 
 export interface ArtubeplatePluginOptions {
   /** The math folder (default: `$ARTUBEPLATE_MATH`, else `math`, relative to the Vite root). */
@@ -51,6 +62,12 @@ export interface ArtubeplatePluginOptions {
    * `@assetpack/core` package.
    */
   assets?: AssetsOptions | false;
+  /**
+   * Baked localized text (`@pixi-silk/compiler`): `silk.config.json`, the strings and the theme →
+   * hashed `.silk` bundles and atlas pages in `public/assets/i18n/`, listed as `assets.silk` in
+   * `artubeplate:assets`. On whenever the config file exists; `false` turns it off.
+   */
+  silk?: SilkTextOptions | false;
 }
 
 const CONTENT_TYPES: Record<string, string> = {
@@ -114,21 +131,27 @@ export function artubeplate(opts: ArtubeplatePluginOptions = {}): Plugin {
   let manifest: unknown = EMPTY_MANIFEST;
   let manifestReady: Promise<unknown> = Promise.resolve(EMPTY_MANIFEST);
   let stopWatch: (() => Promise<void>) | null = null;
+  const silkOpts = opts.silk === false ? null : (opts.silk ?? {});
+  // null without a silk.config.json: no step, and the compiler is never imported
+  let silk: ResolvedSilkText | null = null;
+  let silkReady: Promise<BakedTextManifest | null> = Promise.resolve(null);
   const RESOLVED = `\0${ASSETS_MODULE}`;
   return {
     name: 'artubeplate',
     config(user, env) {
       const mock = env.command === 'serve' || !!opts.demoBuild;
       // The core reaches some packages only through dynamic imports (the mock's zstd decoder, the
-      // pylinka GPU particles, the zvuk mixer). Vite's dev server would find them late, re-bundle and
-      // reload the page on a fresh cache, so pre-bundle them up front: fzstd always (the core's own
-      // dependency), the optional peers when the game has them installed.
+      // pylinka GPU particles, the zvuk mixer, pixi-silk's baked text). Vite's dev server would find
+      // them late, re-bundle and reload the page on a fresh cache, so pre-bundle them up front:
+      // fzstd always (the core's own dependency), the optional peers when the game has them installed.
       const root = resolve(user.root ?? process.cwd());
       const installed = (name: string): boolean => existsSync(join(root, 'node_modules', name, 'package.json'));
+      const bakedText = !!silkOpts && existsSync(resolve(root, silkOpts.config ?? 'silk.config.json'));
       const lazy = [
         '@artubeplate/core > fzstd',
         ...(installed('@pylinka/core') ? ['@pylinka/core/pixi'] : []),
         ...(installed('@schmooky/zvuk') ? ['@schmooky/zvuk'] : []),
+        ...(bakedText && installed('pixi-silk') ? ['pixi-silk/i18n/pixi'] : []),
       ];
       return {
         define: { __ARTUBEPLATE_MOCK__: JSON.stringify(mock) },
@@ -140,22 +163,42 @@ export function artubeplate(opts: ArtubeplatePluginOptions = {}): Plugin {
       config = c;
       // `ARTUBEPLATE_MATH=../other-set npm run dev` plays another math folder without editing anything.
       dir = resolve(c.root, opts.mathDir ?? process.env.ARTUBEPLATE_MATH ?? 'math');
-      if (assetOpts) assets = resolveAssets(c.root, c.publicDir || resolve(c.root, 'public'), assetOpts);
+      const publicDir = c.publicDir || resolve(c.root, 'public');
+      if (assetOpts) assets = resolveAssets(c.root, publicDir, assetOpts);
+      if (silkOpts) {
+        // into the folder the other assets go to (`public/assets`), even with `assets: false`
+        const r = resolveSilkText(c.root, resolve(publicDir, (opts.assets || {}).output ?? 'assets'), silkOpts);
+        silk = existsSync(r.config) ? r : null;
+      }
     },
     resolveId(id) {
       return id === ASSETS_MODULE ? RESOLVED : null;
     },
     async load(id) {
       if (id !== RESOLVED) return null;
-      manifest = await manifestReady;
+      const [pack, text] = await Promise.all([manifestReady, silkReady]);
+      // `silk` is one more key beside Pixi's `bundles`: code that reads only `bundles` sees no change
+      manifest = text ? { ...(pack as object), silk: text } : pack;
       return `export default ${JSON.stringify(manifest)};`;
     },
     async buildStart() {
-      if (!assets || !assetOpts || config.command !== 'build' || !existsSync(assets.entry)) return;
-      const t0 = Date.now();
-      manifestReady = buildAssets(assets, assetOpts);
-      manifest = await manifestReady;
-      config.logger.info(`  [artubeplate] assets built into ${assets.output} in ${((Date.now() - t0) / 1000).toFixed(1)}s`);
+      if (config.command !== 'build') return;
+      if (assets && assetOpts && existsSync(assets.entry)) {
+        const t0 = Date.now();
+        manifestReady = buildAssets(assets, assetOpts);
+        manifest = await manifestReady;
+        config.logger.info(`  [artubeplate] assets built into ${assets.output} in ${((Date.now() - t0) / 1000).toFixed(1)}s`);
+      }
+      // After AssetPack: on a cold cache it empties its output folder first.
+      if (silk) {
+        const t0 = Date.now();
+        const s = silk;
+        const run = buildSilkText(s, config.root);
+        silkReady = run.then((r) => r.manifest);
+        const { manifest: text, warnings } = await run;
+        for (const w of warnings) config.logger.warn(`  [artubeplate] ${w}`);
+        config.logger.info(`  [artubeplate] baked text (${Object.keys(text.locales).join(', ')}) built into ${silkOutLabel(config.root, s)} in ${((Date.now() - t0) / 1000).toFixed(1)}s`);
+      }
     },
     async closeBundle() {
       await stopWatch?.();
@@ -177,6 +220,55 @@ export function artubeplate(opts: ArtubeplatePluginOptions = {}): Plugin {
         });
         config.logger.info(`\n  [artubeplate] watching ${a.entry} → ${a.output}`);
       }
+      if (silk) {
+        const s = silk;
+        const log = config.logger;
+        const compile = async (): Promise<BakedTextManifest | null> => {
+          try {
+            const { manifest: text, warnings } = await buildSilkText(s, config.root);
+            for (const w of warnings) log.warn(`  [artubeplate] ${w}`);
+            return text;
+          } catch (e) {
+            // the page keeps the last good bundles; the next save tries again
+            log.error(`  [artubeplate] ${(e instanceof Error ? e.message : String(e)).replace(/^artubeplate: /, '')}`);
+            return null;
+          }
+        };
+        // After AssetPack's first build (`manifestReady`, set above): on a cold cache it empties its output folder.
+        const first = async (): Promise<BakedTextManifest | null> => {
+          const text = await compile();
+          if (text) log.info(`\n  [artubeplate] baked text (${Object.keys(text.locales).join(', ')}) in ${silkOutLabel(config.root, s)}, watching ${s.config}`);
+          return text;
+        };
+        silkReady = manifestReady.then(first, first);
+        const watched = new Set(silkInputs(s));
+        server.watcher.add([...watched]);
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        let queue: Promise<unknown> = silkReady;
+        const onFile = (file: string): void => {
+          if (!watched.has(resolve(file))) return;
+          clearTimeout(timer);
+          timer = setTimeout(() => {
+            queue = queue.then(async () => {
+              const text = await compile();
+              // the config may list other fonts now
+              for (const f of silkInputs(s)) {
+                if (watched.has(f)) continue;
+                watched.add(f);
+                server.watcher.add(f);
+              }
+              if (!text) return;
+              silkReady = Promise.resolve(text);
+              const mod = server.moduleGraph.getModuleById(RESOLVED);
+              if (mod) server.moduleGraph.invalidateModule(mod);
+              server.ws.send({ type: 'full-reload' });
+              log.info('  [artubeplate] baked text changed: compiled, reloading');
+            });
+          }, 100);
+        };
+        for (const event of ['add', 'change', 'unlink'] as const) server.watcher.on(event, onFile);
+        server.httpServer?.once('close', () => clearTimeout(timer));
+      }
       if (rgsHost) {
         const target = Object.values(rgsProxy(rgsHost))[0]!.target as string;
         config.logger.info(`\n  [artubeplate] /api/rgs → ${target} (the REAL RGS). Open this page with ?sessionId=…&gameId=… from a launch URL.`);
@@ -185,7 +277,7 @@ export function artubeplate(opts: ArtubeplatePluginOptions = {}): Plugin {
         void validateDir(dir)
           .then((r) => {
             const log = config.logger;
-            if (r.ok) log.info(`\n  [artubeplate] math OK — ${r.modes.map((m) => `${m.name} ${m.actualRtp}%`).join(', ')} (served at ${base})`);
+            if (r.ok) log.info(`\n  [artubeplate] math OK: ${r.modes.map((m) => `${m.name} ${m.actualRtp}%`).join(', ')} (served at ${base})`);
             else {
               log.warn(`\n  [artubeplate] math/ FAILS the Hub checks (the mock may still run):`);
               for (const i of r.issues.filter((x) => x.level === 'error').slice(0, 12)) log.warn(`    ✖ ${i.message}`);
@@ -200,7 +292,31 @@ export function artubeplate(opts: ArtubeplatePluginOptions = {}): Plugin {
       if (!opts.demoBuild || !existsSync(dir)) return;
       const outDir = output.dir ?? resolve(config.root, config.build.outDir);
       await cp(dir, join(outDir, base.replace(/^\/|\/$/g, '')), { recursive: true });
-      config.logger.warn(`  [artubeplate] demoBuild: math copied into the build — do NOT upload this build to Artube.`);
+      config.logger.warn(`  [artubeplate] demoBuild: math copied into the build. Do NOT upload this build to Artube.`);
+    },
+  };
+}
+
+/**
+ * Writes the studio loading screen into index.html, so it is on screen from the first paint,
+ * before any script has loaded. Give `createArtubeGame({ loader: { studio } })` the same look: at
+ * run time it takes this element over (progress, the exit) and builds none of its own.
+ *
+ * It runs before Vite's own HTML step, so `logo` and `background` are paths as you would write
+ * them in index.html (`/studio.svg` from `public/`, or `/src/art/splash.webp` to have it hashed).
+ * The screen sits UNDER the Artube loader where both are in the page.
+ */
+export function studioSplash(look: StudioSplashLook = {}): Plugin {
+  return {
+    name: 'artubeplate:studio-splash',
+    transformIndexHtml: {
+      order: 'pre',
+      handler(html) {
+        const style = `<style id="${SPLASH_STYLE_ID}">${SPLASH_CSS}</style>`;
+        const markup = splashHtml(look, { visible: true });
+        const withStyle = html.includes('</head>') ? html.replace('</head>', `${style}</head>`) : style + html;
+        return /<body[^>]*>/.test(withStyle) ? withStyle.replace(/<body[^>]*>/, (m) => m + markup) : withStyle + markup;
+      },
     },
   };
 }

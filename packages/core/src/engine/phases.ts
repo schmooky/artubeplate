@@ -2,12 +2,12 @@
 // the round) and may override any of these.
 //
 // The money rules the RGS docs spell out live HERE, so no game can get them wrong:
-//   · the stake is `allowedBets[betIndex] × priceMultiplier`, sent as an INDEX, never an amount
-//   · during free rounds `betIndex` is `null` and the campaign's bet applies (price 0)
-//   · the balance shown during the animation is the server balance MINUS the win (the round is
+//   - the stake is `allowedBets[betIndex] × priceMultiplier`, sent as an INDEX, never an amount
+//   - during free rounds `betIndex` is `null` and the campaign's bet applies (price 0)
+//   - the balance shown during the animation is the server balance MINUS the win (the round is
 //     already settled server-side); the win lands on the bar at Settle
-//   · a spin with no answer is NEVER retried: the boot layer reconnects and reads `session`
-//   · a spin the server REFUSED (an errorId) did not happen: the optimistic debit is undone
+//   - a spin with no answer is NEVER retried: the boot layer reconnects and reads `session`
+//   - a spin the server REFUSED (an errorId) did not happen: the optimistic debit is undone
 
 import { rgsErrorFrom, RGS_ERRORS } from '../rgs/errors';
 import { presentRgsError } from './errors';
@@ -43,7 +43,7 @@ export class SpinPhase<T = unknown, V = unknown, P = unknown> implements Phase<T
     const view = ctx.view as ViewHooks | null | undefined;
     const frc = stores.frc.active;
     const campaign = stores.frc.campaign.get();
-    // Free rounds play the base mode at the campaign's bet — a queued buy is dropped.
+    // Free rounds play the base mode at the campaign's bet. A queued buy is dropped.
     const modeId = frc ? (stores.ui.oneShotMode.set(null), stores.ui.baseMode) : stores.ui.nextMode();
     const mode = stores.session.mode(modeId);
     if (!mode) {
@@ -88,7 +88,7 @@ export class SpinPhase<T = unknown, V = unknown, P = unknown> implements Phase<T
       const err = rgsErrorFrom(e, 'spin');
       view?.onSpinAbort?.();
       if (err.transport || err.errorId === RGS_ERRORS.TECHNICAL) {
-        // Outcome unknown — the player may or may not have been charged. Do NOT retry. A server
+        // Outcome unknown: the player may or may not have been charged. Do NOT retry. A server
         // error (500) is said out loud once the balance is the server's again; a lost connection
         // already has its own notice.
         await ctx.recover(
@@ -129,7 +129,7 @@ export class SpinPhase<T = unknown, V = unknown, P = unknown> implements Phase<T
       data = ctx.interpretBook(res.spinResult.payload, info);
     } catch (e) {
       // The money is settled no matter what the payload says; show the result without the show.
-      console.error('[artubeplate] interpretBook failed — settling without presentation', e);
+      console.error('[artubeplate] interpretBook failed, settling without presentation', e);
       data = undefined as T;
     }
     ctx.round = { ...info, data, balance: res.balance, raw: res };
@@ -143,7 +143,7 @@ export class SpinPhase<T = unknown, V = unknown, P = unknown> implements Phase<T
   }
 }
 
-/** DEFAULT Present — nothing to animate. The game overrides `present` to play its scene. */
+/** DEFAULT Present: nothing to animate. The game overrides `present` to play its scene. */
 export class PresentPhase<T = unknown, V = unknown, P = unknown> implements Phase<T, V, P> {
   readonly name = 'present';
   async enter(ctx: PhaseContext<T, V, P>): Promise<void> {

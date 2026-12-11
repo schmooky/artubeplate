@@ -2,7 +2,7 @@
 // in a unit test (see `mockHud()` in /testing); `createArtubeGame` adapts the real open-slot-ui
 // DOM HUD onto it.
 
-/** The HUD state machine (open-slot-ui `HudState`) — the bar lays itself out from it. */
+/** The HUD state machine (open-slot-ui `HudState`). The bar lays itself out from it. */
 export type HudStateName = 'idle' | 'play' | 'result' | 'winPresentation' | 'autoplay' | 'autoplayEnd' | 'featureEnter' | 'featurePlay' | 'featureExit' | 'hidden';
 
 export interface NoticeRequest {
@@ -32,7 +32,7 @@ export interface HudPort {
   setHudState(state: HudStateName): void;
   /** Round button: pressed, waiting for the server (dim, no slam yet). */
   spinBusy(): void;
-  /** Round button: the result is in — a press now slam-stops. */
+  /** Round button: the result is in; a press now slam-stops. */
   spinStoppable(): void;
   spinIdle(): void;
   /** One settled round → net position + autoplay limits. `stake` is what the player paid. */

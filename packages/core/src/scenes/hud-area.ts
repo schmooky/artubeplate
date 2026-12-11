@@ -9,6 +9,10 @@ import { SmartViewport, pinPosition, type Orientation, type PinChildArgs, type V
 
 /** The HUD bar's box (the skin draws the plate or the strip inside it). */
 const HUD_BAR = '#open-slot-ui .UiRibbonUserPanel__container';
+/** The stock bar is off (`bar: 'own'`, hud/own-bar.ts): the game draws its own, and the HUD
+ *  leaves the whole host free. The HUD root says so with `data-bar="own"`. */
+const ownBar = (): boolean =>
+  typeof document !== 'undefined' && typeof document.getElementById === 'function' && document.getElementById('open-slot-ui')?.getAttribute('data-bar') === 'own';
 
 export interface HudPlayAreaOptions {
   /** Room kept between the bar and the play area for the HUD's message line, px. Default 36. */
@@ -20,12 +24,14 @@ export interface HudPlayAreaOptions {
  * counts from its top, or from 90 px above its bottom when that is higher (the desktop plate is
  * 90 px tall even in a shorter box); a strip under 60 px (a phone held sideways) counts from its
  * own top. With no bar on screen, or a bar too high up to be the HUD (a bonus screen hides it),
- * the area is the top 84 % of the host.
+ * the area is the top 84 % of the host. With a bar of the game's own (`bar: 'own'`) it is the
+ * whole host: the game keeps its board clear of its own bar.
  */
 export function measureHudPlayArea(host: Element | null | undefined, opts: HudPlayAreaOptions = {}): ViewportRect {
   const b = host?.getBoundingClientRect();
   const w = Math.round(b?.width ?? 0) || window.innerWidth;
   const h = Math.round(b?.height ?? 0) || window.innerHeight;
+  if (ownBar()) return { x: 0, y: 0, width: w, height: Math.max(1, h) };
   const bar = document.querySelector(HUD_BAR)?.getBoundingClientRect();
   const top = bar ? (bar.height < 60 ? bar.top : Math.min(bar.top, bar.bottom - 90)) - (b?.top ?? 0) : h;
   const bottom = bar && top > h * 0.35 ? top - (opts.messageGap ?? 36) : h * 0.84;
@@ -72,10 +78,12 @@ function controlBox(el: Element): ViewportRect | null {
  * upright phone and on a desktop the controls sit in the bar under the play area and the list is
  * empty. A control the HUD only hides for a moment (a bonus screen fades the bar out) still
  * counts, so a layout does not jump when it comes back. A game keeps its logo and its board out of
- * these boxes (`clearOfHud`, `inCanvasUnits`); where nothing overlaps, nothing moves.
+ * these boxes (`clearOfHud`, `inCanvasUnits`); where nothing overlaps, nothing moves. With a bar
+ * of the game's own (`bar: 'own'`) the stock controls take no taps and show nothing: no boxes.
  */
 export function measureHudKeepOut(host: Element | null | undefined, opts: HudKeepOutOptions = {}): ViewportRect[] {
   if (typeof document === 'undefined' || typeof document.querySelectorAll !== 'function') return [];
+  if (ownBar()) return [];
   const area = measureHudPlayArea(host, opts);
   const hb = host?.getBoundingClientRect();
   const ox = hb?.left ?? 0;
@@ -367,7 +375,7 @@ export function hudPlayArea(host: Element | (() => Element | null | undefined), 
     const root = document.getElementById('open-slot-ui');
     if (!root) return;
     mo = new MutationObserver(later);
-    mo.observe(root, { attributes: true, attributeFilter: ['data-state', 'data-channel', 'data-orientation'] });
+    mo.observe(root, { attributes: true, attributeFilter: ['data-state', 'data-channel', 'data-orientation', 'data-bar'] });
     const coin = root.querySelector('#FeatureBuyToggle');
     if (coin) mo.observe(coin, { attributes: true, attributeFilter: ['class'] });
   };

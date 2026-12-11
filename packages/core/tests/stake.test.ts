@@ -19,7 +19,7 @@ function stakeFolder(): string {
     [2, 300, 0], // same payout 0, different weight
     [3, 120, 200],
     [4, 80, 200], // same payout 200, different weight (3:2)
-    [5, 0, 5000], // zero weight — must be dropped from BOTH files
+    [5, 0, 5000], // zero weight: must be dropped from BOTH files
     [6, 1, 1000],
   ];
   const books = lookup.map(([id, , p]) => book(id!, p!));

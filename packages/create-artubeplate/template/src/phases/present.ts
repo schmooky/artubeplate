@@ -1,4 +1,4 @@
-// The Present phases — the game's slot plumbing. The core has sent the request, the platform has
+// The Present phases: the game's slot plumbing. The core has sent the request, the platform has
 // settled the money, and `ctx.round.data` is the parsed book; these walk it to `settle`. Two
 // linked phases so there is no giant switch: `present` plays the base spin, its respins and the
 // scatter, then settles or hands off to `present-free`, the bonus:
@@ -114,7 +114,7 @@ export function makePresentPhases(deps: PresentDeps): Phase<SpinModel, Scene, un
   };
 
   const beat = (ctx: Ctx, title: string, sub: string, holdMs: number): Promise<void> =>
-    blockingBeat(ctx, { holdMs, timing: 'turbo', show: () => deps.overlay?.show(title, sub), hide: () => deps.overlay?.hide() });
+    blockingBeat(ctx, { holdMs, timing: 'turbo', show: () => deps.overlay?.show(title, sub, speedOf(ctx)), hide: () => deps.overlay?.hide() });
 
   /** A big-win beat sized off the round multiplier (the platform's), then settle. After a bonus
    *  the TOTAL WIN screen has had its moment: `beats: false`. */
@@ -123,8 +123,9 @@ export function makePresentPhases(deps: PresentDeps): Phase<SpinModel, Scene, un
     const mult = r?.data?.multiplier ?? 0;
     // The amount fades before anything else takes the board (the line cycle floats labels there).
     await deps.overlay?.hideWin(speedOf(ctx));
-    // A big win counts up through BIG → MEGA → EPIC (the overlay's WinAnnouncer; its `onTier`
-    // plays the stinger). A slam-stop skips it to the final amount.
+    // A big win dims the game and counts up through BIG → MEGA → EPIC (the kit's tiered big win
+    // on the overlay's announcer stage; its `onTier` plays the stinger). A slam-stop skips it to
+    // the final amount.
     if (r && r.totalWin > 0 && opts.beats !== false) await deps.overlay?.announce(r.totalWin, mult, speedOf(ctx));
     deps.overlay?.clear();
     if (idleWins.length && !ctx.round?.replay) attract(ctx, idleWins);
@@ -233,6 +234,8 @@ export function makePresentPhases(deps: PresentDeps): Phase<SpinModel, Scene, un
         ctx.turbo.spin();
         remaining = Math.max(0, remaining - 1);
         ctx.hud.setFreeSpins(remaining);
+        // A toast over the reels as the last one starts: it does not stop the spin.
+        if (spin === free.spins.at(-1) && free.spins.length > 1) deps.overlay?.lastSpin(speedOf(ctx));
         pinWilds(scene, spin, pinned);
         await scene.spinTo(spin.board, [], true);
         await presentWins(ctx, spin.wins, 750);

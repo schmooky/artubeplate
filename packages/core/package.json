@@ -1,7 +1,7 @@
 {
   "name": "@artubeplate/core",
-  "version": "2.1.1",
-  "description": "Batteries-included Artube RGS game core — SignalR transport, an artifact-backed mock RGS, round FSM, the open-slot-ui HUD, free rounds, reconnects, errors and math tooling. Bring a scene, a Present phase and a pure interpretBook; the core does the rest.",
+  "version": "3.0.0",
+  "description": "Batteries-included Artube RGS game core: SignalR transport, an artifact-backed mock RGS, round FSM, the open-slot-ui HUD, free rounds, reconnects, errors and math tooling. Bring a scene, a Present phase and a pure interpretBook; the core does the rest.",
   "keywords": [
     "artube",
     "rgs",
@@ -90,6 +90,46 @@
       "import": "./dist/testing.js",
       "default": "./dist/testing.js"
     },
+    "./dev": {
+      "types": "./dist/dev.d.ts",
+      "import": "./dist/dev.js",
+      "default": "./dist/dev.js"
+    },
+    "./dev/isles": {
+      "types": "./dist/dev-isles.d.ts",
+      "import": "./dist/dev-isles.js",
+      "default": "./dist/dev-isles.js"
+    },
+    "./hud": {
+      "types": "./dist/hud.d.ts",
+      "import": "./dist/hud.js",
+      "default": "./dist/hud.js"
+    },
+    "./spine": {
+      "types": "./dist/spine.d.ts",
+      "import": "./dist/spine.js",
+      "default": "./dist/spine.js"
+    },
+    "./pixi": {
+      "types": "./dist/pixi.d.ts",
+      "import": "./dist/pixi.js",
+      "default": "./dist/pixi.js"
+    },
+    "./silk": {
+      "types": "./dist/silk.d.ts",
+      "import": "./dist/silk.js",
+      "default": "./dist/silk.js"
+    },
+    "./menu": {
+      "types": "./dist/menu.d.ts",
+      "import": "./dist/menu.js",
+      "default": "./dist/menu.js"
+    },
+    "./analyze": {
+      "types": "./dist/analyze.d.ts",
+      "import": "./dist/analyze.js",
+      "default": "./dist/analyze.js"
+    },
     "./vite": {
       "types": "./dist/vite.d.ts",
       "import": "./dist/vite.js",
@@ -125,11 +165,14 @@
     "@assetpack/core": ">=1.7.0",
     "@open-slot-ui/core": ">=0.18.5",
     "@open-slot-ui/dom": ">=0.18.12",
-    "@pylinka/core": ">=2.1.0",
-    "@pylinka/graph": ">=2.0.0",
-    "@schmooky/zvuk": ">=1.14",
+    "@pixi-silk/compiler": ">=0.1.0",
+    "@pylinka/core": ">=2.4.0",
+    "@pylinka/graph": ">=2.3.0",
+    "@schmooky/zvuk": ">=2.0.1",
     "gsap": ">=3.12",
-    "pixi.js": ">=8.6",
+    "pixi-marrow": ">=0.4.0",
+    "pixi-silk": ">=1.6.0",
+    "pixi.js": ">=8.23",
     "vite": ">=6"
   },
   "peerDependenciesMeta": {
@@ -137,6 +180,9 @@
       "optional": true
     },
     "@assetpack/core": {
+      "optional": true
+    },
+    "@pixi-silk/compiler": {
       "optional": true
     },
     "@pylinka/core": {
@@ -149,6 +195,9 @@
       "optional": true
     },
     "gsap": {
+      "optional": true
+    },
+    "pixi-marrow": {
       "optional": true
     },
     "pixi.js": {
@@ -167,16 +216,18 @@
     "@assetpack/core": "^1.7.0",
     "@open-slot-ui/core": "^0.18.5",
     "@open-slot-ui/dom": "^0.18.12",
-    "@pylinka/core": "^2.1.0",
-    "@pylinka/graph": "^2.0.0",
-    "@schmooky/zvuk": "^1.14.1",
-    "@types/node": "^26.6.6",
+    "@pylinka/core": "^2.4.0",
+    "@pylinka/graph": "^2.3.0",
+    "@schmooky/zvuk": "^2.0.1",
+    "@types/node": "^26.6.12",
     "gsap": "^3.15.1",
-    "jsdom": "^31.0.0",
-    "pixi.js": "^8.22.0",
-    "tsdown": "^0.23.7",
+    "jsdom": "^31.2.0",
+    "pixi-marrow": "^0.4.0",
+    "pixi-silk": "^1.6.0",
+    "pixi.js": "^8.23.0",
+    "tsdown": "^0.23.10",
     "typescript": "^7.0.2",
-    "vite": "^8.3.8",
-    "vitest": "^5.1.0"
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
   }
 }

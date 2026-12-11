@@ -1,8 +1,8 @@
 import { defineConfig } from 'tsdown';
 
-// @artubeplate/core ships one entry per public subpath — ESM only (the games are all ESM/Vite)
+// @artubeplate/core ships one entry per public subpath: ESM only (the games are all ESM/Vite)
 // plus rolled-up .d.ts. tsdown externalizes every dependency + peerDependency, so nothing here
-// bundles the peers — the game supplies @open-slot-ui, @artube/loader, zvuk, and pixi.js + gsap
+// bundles the peers: the game supplies @open-slot-ui, @artube/loader, zvuk, and pixi.js + gsap
 // for the `scenes`, `ui`, `fx` and `motion` entries (motion also inlines its
 // motion-style.json, so the subpath is one file).
 //
@@ -23,6 +23,14 @@ export default defineConfig([
       motion: 'src/motion/index.ts',
       assets: 'src/assets/index.ts',
       testing: 'src/testing/index.ts',
+      dev: 'src/dev/index.ts',
+      'dev-isles': 'src/dev/isles.ts',
+      hud: 'src/hud/index.ts',
+      spine: 'src/spine/index.ts',
+      pixi: 'src/pixi/stage.ts',
+      silk: 'src/silk/cards.ts',
+      analyze: 'src/analyze/index.ts',
+      menu: 'src/menu/index.ts',
     },
     format: ['esm'],
     platform: 'browser',

@@ -1,17 +1,22 @@
 // In-canvas win presentation, from `@artubeplate/core/ui` (white, outlined type that reads over
-// any art): the BANNER for announcements (FREE SPINS / RETRIGGER), the WIN ANNOUNCER that counts a
-// big win up through BIG → MEGA → EPIC (each tier slams in and calls `onTier`: a stinger, a burst),
-// the WIN BOX that a base round's line amounts fly into and that counts them up, and LINE-WIN
-// labels floating over winning cells.
+// any art): the ANNOUNCER STAGE that every announcement goes through (FREE SPINS / RETRIGGER
+// banners, a LAST SPIN toast, and the big win that dims the game and counts up through BIG → MEGA
+// → EPIC: each tier slams in and calls `onTier`: a stinger, a burst), the WIN BOX that a base
+// round's line amounts fly into and that counts them up, and LINE-WIN labels floating over
+// winning cells.
 //
 // All of it lives in a SmartContainer canvas fitted into the play area, the same canvas as the
-// board, so it is sized for the screen it is on: where the banner and the win box sit (and how
-// big they are) per orientation is in ../layout (`PINS.banner`, `PINS.winBox`, `LINE_WIN`).
+// board, so it is sized for the screen it is on: where the announcements and the win box sit (and
+// how big they are) per orientation is in ../layout (`PINS.banner`, `PINS.winBox`, `LINE_WIN`).
+//
+// The announcers are the kit's presets in the `mono` theme (the showcase is black and white). To
+// make them yours, swap one line: another preset (`neonWin`, `minimalWin`), another theme, or the
+// animator's own Spine file: `this.announcer.announce(spineAnnouncer({ spine, amount: { value, x, format } }), { veil: true })`.
 
 import { Container } from 'pixi.js';
 import { gsap } from 'gsap';
-import { SmartContainer, type PinChildArgs, type SmartViewport } from '@artubeplate/core/scenes';
-import { BigWinBanner, WinAnnouncer, WinBox, lineWinLabel, type WinTier } from '@artubeplate/core/ui';
+import { SmartContainer, windowViewport, type PinChildArgs, type SmartViewport } from '@artubeplate/core/scenes';
+import { AnnouncerStage, DEFAULT_WIN_TIERS, WinBox, banner, lastSpin, lineWinLabel, tieredBigWin, winTierIndex, type OpenAnnouncement, type WinTier } from '@artubeplate/core/ui';
 import type { Rect } from '../scene/Scene';
 import { CANVAS, LINE_WIN, PINS } from '../layout';
 
@@ -26,56 +31,129 @@ export interface OverlayOptions {
 /** How much the win box grows with each hit, and the most it grows (1 = as pinned). */
 const GROW = { step: 0.07, max: 1.35 };
 
+/** The frames the kit's announcers are drawn for; the stage scales them to the pinned slot. */
+const FRAME = { landscape: { width: 1920, height: 1080 }, portrait: { width: 1080, height: 1920 } };
+
+/** The veil under a big win: the game dims, the HUD above it stays lit, taps still reach the game. */
+const VEIL = { alpha: 0.62, blockInput: false };
+
 export class Overlay {
-  readonly banner = new BigWinBanner();
   readonly winBox: WinBox;
   /** The pinned slot the win box sits in: the pin sizes the slot, so the box's own scale is free to grow with the hits. */
   private readonly winSlot = new Container({ label: 'win-slot' });
   /** How far the box has grown with the hits (1 = as pinned). */
   private grow = 1;
   private growTween: gsap.core.Timeline | null = null;
-  /** BIG → MEGA → EPIC WIN, counted up (`announce`); a slam-stop skips to the end. */
-  readonly announcer: WinAnnouncer;
+  /** Where announcements go (banners, toasts, the big win); a slam-stop `skip()`s what is on it. */
+  readonly announcer: AnnouncerStage;
+  /** The pinned point the announcements are centred on: it follows the board like the win box does. */
+  private readonly announceSlot = new Container({ label: 'announce-slot' });
+  /** The banner that is up (`show` … `hide`). */
+  private beat: OpenAnnouncement | null = null;
   /** The design canvas the announcements are pinned in. */
   readonly area: SmartContainer;
   private readonly labels = new Container({ label: 'line-wins' });
   /** Each live label's timeline, so a clear can stop it before the label is destroyed. */
   private readonly timelines = new Map<Container, gsap.core.Timeline>();
+  private readonly format: (amount: number) => string;
+  private readonly onTier: OverlayOptions['onTier'];
 
   constructor(layer: Container, format: (amount: number) => string, viewport: SmartViewport, opts: OverlayOptions = {}) {
     this.area = SmartContainer.canvas(CANVAS, { viewport, label: 'overlay-area' });
     this.area.eventMode = 'none';
+    this.format = format;
+    this.onTier = opts.onTier;
     this.winBox = new WinBox({ format });
-    this.announcer = new WinAnnouncer({ format, ...(opts.onTier ? { onTier: opts.onTier } : {}) });
     this.area.addChild(this.labels);
     this.winSlot.addChild(this.winBox);
     const pins = opts.pins ?? ((): typeof PINS => PINS);
     const at = pins();
     this.area.pinChildAt(this.winSlot, at.winBox);
-    this.area.pinChildAt(this.banner, at.banner);
-    this.area.pinChildAt(this.announcer, at.banner);
+    this.area.pinChildAt(this.announceSlot, at.banner);
     viewport.subscribe(() => {
       const now = pins();
       this.area.repin(this.winSlot, now.winBox);
-      this.area.repin(this.banner, now.banner);
-      this.area.repin(this.announcer, now.banner);
+      this.area.repin(this.announceSlot, now.banner);
     });
     layer.addChild(this.area);
+    // The stage fits its announcers into a viewport. This one is the pinned slot seen as a design
+    // frame: centred on the slot, at the slot's scale, so an announcer sits exactly where the pin
+    // says, at the size the pin says, on every screen. (Subscribed after the repin above, so it
+    // reads the slot where it now is. `layer` sits at the stage's origin, unscaled: the same
+    // assumption `winBoxPoint` makes.)
+    const slot = this.announceSlot;
+    const area = this.area;
+    const frame = (): { x: number; y: number; width: number; height: number } => {
+      const k = area.scale.x * slot.scale.x;
+      const design = FRAME[area.orientation];
+      const at = slot.getGlobalPosition();
+      return { x: at.x - (design.width * k) / 2, y: at.y - (design.height * k) / 2, width: design.width * k, height: design.height * k };
+    };
+    // The veil covers the whole canvas: the window, or the play area where that reaches further
+    // (a canvas taller than the window). Drawing past the canvas costs nothing.
+    const win = windowViewport();
+    this.announcer = new AnnouncerStage({
+      viewport: {
+        get x() {
+          return frame().x;
+        },
+        get y() {
+          return frame().y;
+        },
+        get width() {
+          return frame().width;
+        },
+        get height() {
+          return frame().height;
+        },
+        subscribe: (fn: () => void) => viewport.subscribe(fn),
+      },
+      screen: {
+        x: 0,
+        y: 0,
+        get width() {
+          return Math.max(win.width, viewport.x + viewport.width);
+        },
+        get height() {
+          return Math.max(win.height, viewport.y + viewport.height);
+        },
+        subscribe: (fn: () => void) => {
+          const offs = [win.subscribe(fn), viewport.subscribe(fn)];
+          return () => offs.forEach((off) => off());
+        },
+      },
+      margin: 0,
+      tapToSkip: false, // the game's own slam-stop skips (main.ts)
+    });
+    // Nothing on the stage takes input: a tap during an announcement is the game's, as before.
+    this.announcer.eventMode = 'none';
+    layer.addChild(this.announcer);
   }
 
-  /** An announcement: a title and an optional line under it. */
-  show(title: string, sub?: string): void {
-    this.banner.show(title, sub);
+  /** An announcement that stays until `hide()`: a title and an optional line under it. */
+  show(title: string, sub?: string, speed = 1): void {
+    this.beat?.close();
+    this.beat = this.announcer.open(banner({ title, ...(sub ? { sub } : {}), theme: 'mono', size: 120 }), { speed });
   }
 
   hide(): void {
-    void this.banner.hide();
+    this.beat?.close();
+    this.beat = null;
   }
 
-  /** A big win: count it up through every tier it reaches (nothing below the first, 15× by default). */
+  /** A short line that does not stop the game: the feature's last spin. */
+  lastSpin(speed = 1): void {
+    void this.announcer.toast(lastSpin({ theme: 'mono' }), { speed });
+  }
+
+  /**
+   * A big win: the game dims and the win counts up through every tier it reaches (nothing below
+   * the first, 15× by default). Resolves when it is gone.
+   */
   async announce(amount: number, x: number, speed = 1): Promise<void> {
-    if (this.announcer.tierFor(x) < 0) return;
-    await this.announcer.play(amount, x, { speed });
+    if (winTierIndex(DEFAULT_WIN_TIERS, x) < 0) return;
+    const onTier = this.onTier;
+    await this.announcer.announce(tieredBigWin({ amount, x, format: this.format, theme: 'mono', ...(onTier ? { onTier } : {}) }), { veil: VEIL, speed });
   }
 
   /** Count a win up in the win box. If it is already up, keep counting. */

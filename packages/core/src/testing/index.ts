@@ -1,4 +1,4 @@
-// @artubeplate/core/testing — run whole rounds headless: the mock RGS (re-exported), an instant
+// @artubeplate/core/testing runs whole rounds headless: the mock RGS (re-exported), an instant
 // ticker, and a recording HudPort that notices can be answered on.
 
 import type { HudPort, HudStateName, NoticeRequest } from '../engine/hud-port';

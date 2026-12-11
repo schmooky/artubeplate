@@ -1,4 +1,4 @@
-// The transport seam. Both adapters — the real SignalR client and the in-process mock — speak
+// The transport seam. Both adapters (the real SignalR client and the in-process mock) speak
 // the SAME four methods and emit the same lifecycle events, so the engine never knows which one
 // it has. Responses are already normalized (see protocol.ts); errors are RgsErrors.
 
@@ -6,11 +6,11 @@ import type { BalanceResponse, FreeRoundCampaign, RoundResponse, SessionResponse
 import { RgsError } from './errors';
 
 export interface RgsEvents {
-  /** `NotifyBalanceChanged` — a HINT: it can arrive out of order; never gate UI on it. */
+  /** `NotifyBalanceChanged`, a HINT: it can arrive out of order; never gate UI on it. */
   balanceChanged: { balance: number; currency: string | null };
-  /** `NotifySessionClosed` — the platform ended the session; a new one must come from the operator. */
+  /** `NotifySessionClosed`: the platform ended the session; a new one must come from the operator. */
   sessionClosed: undefined;
-  /** `NotifyNewConnectionHasOpened` — another client took the session over; this one is dead. */
+  /** `NotifyNewConnectionHasOpened`: another client took the session over; this one is dead. */
   replaced: undefined;
   /**
    * The FIRST connection failed and the transport tries again: `attempt` of `attempts` (2 and
@@ -47,7 +47,7 @@ export interface RgsTransport {
   /** Open the connection (bounded retries on the first start). */
   connect(): Promise<void>;
   session<P = unknown>(): Promise<SessionResponse<P>>;
-  /** ONE round. Never retried by the transport — a repeat would be a new round. */
+  /** ONE round. Never retried by the transport: a repeat would be a new round. */
   spin<P = unknown>(req: SpinRequest): Promise<RoundResponse<P>>;
   balance(): Promise<BalanceResponse>;
   activateFreeRoundCampaign(campaignId: string): Promise<FreeRoundCampaign | null>;
