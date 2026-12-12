@@ -37,22 +37,21 @@ export default story({
   docs: `
 ## What it is
 
-The bar is one arrangement of open-slot-ui's **headless logic** (\`game.hud.ui\`): the spin control
-that knows when it may fire, the stepper that knows the bet ladder, the values that carry the
-currency. A control somewhere else on the canvas (a lever on the reels' frame, a bet pill in a
-corner) does not need the bar's layout. It needs that logic.
+The bar is one layout of open-slot-ui's **headless logic** (\`game.hud.ui\`): the spin control
+that knows when it may fire, the stepper that knows the bet ladder, the values with their currency.
+A control elsewhere on the canvas (a lever on the reel frame, a bet pill in a corner) needs that
+logic, not the bar's layout.
 
 Two helpers join a logic block to any Pixi display object:
 
 - **\`pressable(view, logic, options)\`** makes \`view\` a button for \`logic\`. Pointer states go
-  in; the block's own "may it be pressed now" comes out as the \`disabled\` state.
+  in; when the block may not be pressed, the state is \`disabled\`.
 - **\`watchSignal(signal, fn)\`** calls \`fn\` with the value now and on every change, and returns
   the unsubscribe.
 
 The three gold discs above are such controls: PLAY is \`ui.spin\`, − and + are \`ui.betMinus\` and
-\`ui.betPlus\`, and the line under them reads \`ui.balance\` and \`ui.bet\`. The stock bar is still
-there and both stay in step, because both are views of the same logic. Play a round: PLAY greys
-out with the bar's own button.
+\`ui.betPlus\`, and the line under them reads \`ui.balance\` and \`ui.bet\`. The stock bar stays in
+step, since both are views of the same logic. Play a round: PLAY greys out with the bar's button.
 
 ## How to use it
 
@@ -82,11 +81,11 @@ stop();
 
 ## Gotchas
 
-- **A control's \`interactable\` is a getter, not a signal.** \`pressable\` reads it again when the
-  control's \`state\` changes, when a signal in \`watch\` changes, and once more at the press. Pass
+- **A control's \`interactable\` is a getter, not a signal.** \`pressable\` reads it when the
+  control's \`state\` changes, when a signal in \`watch\` changes, and at the press. Pass
   \`watch: [ui.locked]\` so a locked HUD (a dialog is up, the session ended) greys your control
-  at once and not only when it is tapped.
-- \`onState\` is called once at once with the first state, then on every change.
+  at once, not only on tap.
+- \`onState\` is called right away with the first state, then on every change.
 - \`lever.press()\` fires the logic as a tap would and returns false while the control is disabled:
   use it in tests, with no renderer.
 - Do not hide the stock button with CSS \`display: none\` to replace it: it is also the keyboard

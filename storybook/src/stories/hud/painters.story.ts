@@ -43,13 +43,13 @@ Two hooks between the mirror (what the DOM laid out) and the paint.
 
 **\`filter\`** sees every shape before it is painted: a \`box\`, a \`text\` or an \`icon\`. Return it
 changed, or \`null\` to drop it. \`prim.source\` is the element it came from (\`BalanceValue\`,
-\`ActionPanel\`), \`prim.owner\` the button it belongs to. Use it for a recolour or to remove one
-thing; press **Log the sources** to see the names this bar has.
+\`ActionPanel\`), \`prim.owner\` its button. Use it to recolour or remove one thing; press
+**Log the sources** to see this bar's names.
 
-**\`painters\`** replaces one control's face. A painter draws into a \`SilkGraphics\` whose origin is
-the control's centre, and is told the control's \`state\` (\`idle\`, \`hover\`, \`pressed\`,
-\`disabled\`), its \`mode\` (\`play\`, \`stop\`, \`auto\` for the spin button) and its size. It is called
-only when the state or the mirrored look changed. Return \`false\` to fall back to the stock face.
+**\`painters\`** replaces one control's face. A painter draws into a \`SilkGraphics\` with its origin
+at the control's centre. It gets the \`state\` (\`idle\`, \`hover\`, \`pressed\`, \`disabled\`), the
+\`mode\` (\`play\`, \`stop\`, \`auto\` for the spin button) and the size, and runs only when the state
+or the mirrored look changes. Return \`false\` for the stock face.
 
 ## How to use them
 
@@ -77,19 +77,19 @@ createArtubeGame({
 });
 \`\`\`
 
-Controls have names, so a game does not deal in element ids: \`spin\`, \`buy\`, \`menu\`,
-\`autoplay\`, \`betUp\`, \`betDown\`. Any other button goes by its element id.
+Controls have names: \`spin\`, \`buy\`, \`menu\`, \`autoplay\`, \`betUp\`, \`betDown\`. Any other
+button goes by its element id.
 
 ## Gotchas
 
-- Both are **mount options**: they cannot be swapped on a running HUD (this story restarts the
-  game when you change one). For a look that changes at run time use a skin (next story).
-- A painter draws the face only. The press squash, the hover light and the glow still come from
-  the theme, on top of what you drew.
-- A painter must draw from the \`control\` it is given and nothing else. It is not called every
-  frame, so a clock or a counter inside it will not move.
-- \`filter\` runs for every shape on every repaint: keep it a few comparisons, no allocations
-  beyond the copy you return.
+- Both are **mount options** and cannot be swapped on a running HUD (this story restarts the
+  game on a change). For a look that changes at run time, use a skin (next story).
+- A painter draws the face only. The press squash, hover light and glow still come from the
+  theme, on top.
+- A painter draws from the \`control\` it gets and nothing else. It is not called every frame, so
+  a clock or counter inside it will not move.
+- \`filter\` runs for every shape on every repaint: a few comparisons, no allocations beyond the
+  copy you return.
 `,
   async mount(ctx) {
     let mini: MiniGame | null = null;

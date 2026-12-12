@@ -35,7 +35,7 @@ export default story({
   order: 2,
   group: 'Math',
   title: 'e-means: the clustering behind "types of round"',
-  summary: 'The analyzer groups a game’s rounds and sessions into types with e-means. Here it runs live on synthetic points, next to Lloyd’s k-means.',
+  summary: 'The analyzer groups rounds and sessions into types with e-means. Here it runs live on synthetic points, next to Lloyd’s k-means.',
   source: 'packages/core/src/analyze/cluster.ts',
   controls: {
     method: { type: 'select', value: 'emeans', options: ['emeans', 'lloyd'], label: 'method' },
@@ -49,21 +49,20 @@ export default story({
   docs: `
 ## What it is
 
-A weights table with a million books is a list of rounds. "What kinds of round does this game
-have, and how much of each?" is a clustering question, and so is "what kinds of session does a
-player get?". The analyzer answers both with **e-means**, a mini-batch k-means with a decaying
-step, and cross-checks it against Lloyd's k-means.
+A weights table with a million books is a list of rounds. "What kinds of round, and how many of
+each?" is a clustering question; so is "what kinds of session does a player get?". The analyzer
+answers both with **e-means**, a mini-batch k-means with a decaying step, cross-checked against
+Lloyd's k-means.
 
-The stage is that code on synthetic 2-D points (a real round has about eight numbers: payout,
-travel, letdown, delight, steps…). Dots are coloured by cluster; rings are the centres, sized
-by the cluster's weight. The log prints **J** (the weighted mean squared distance of a row to
-its centre: lower is tighter, comparable only at the same data and k), the silhouette and the
-time.
+The stage runs it on synthetic 2-D points (a real round has about eight numbers: payout, travel,
+letdown, delight, steps…). Dots are coloured by cluster; rings are centres, sized by weight. The
+log prints **J** (weighted mean squared distance to the centre: lower is tighter, comparable only
+at the same data and k), the silhouette and the time.
 
-Why not plain k-means: e-means reads the data in batches and stops after **two passes**, so a
-million rows cost seconds. Its "revival" removes a tiny cluster that sits next to a bigger one
-and gives the centre to the heaviest cluster instead, which matters for slot data: 80 % of
-rounds are dead spins, and the interesting types are a fraction of a percent.
+Why not plain k-means: e-means reads in batches and stops after **two passes**, so a million rows
+take seconds. Its "revival" drops a tiny cluster next to a bigger one and gives the centre to the
+heaviest cluster. That matters for slot data: 80 % of rounds are dead spins, and the interesting
+types are a fraction of a percent.
 
 ## How to use it
 
@@ -98,13 +97,12 @@ const k = selectK(scores);   // the largest k within 0.01 of the best
 ## Gotchas
 
 - **Scale first.** Distances mix every column: a payout in the thousands drowns a 0-to-1 flag.
-  The analyzer takes logs of the heavy-tailed numbers, then centres and divides by the SD
+  The analyzer logs the heavy-tailed numbers, then centres and divides by the SD
   (\`fitScale\` / \`applyScale\`). The demo's points are already in a unit square.
-- \`result.k\` can be **smaller** than what you asked for: the data had fewer distinct rows, or
-  the revival removed a cluster.
-- J always falls as k grows; it does not choose k. The silhouette does, roughly.
-- A cluster is not a category the game designed. Names in the report are a heuristic; read the
-  centres.
+- \`result.k\` can be **smaller** than asked: the data had fewer distinct rows, or revival removed
+  a cluster.
+- J always falls as k grows, so it cannot choose k. The silhouette roughly can.
+- A cluster is not a designed category. Report names are a heuristic; read the centres.
 `,
   async mount(ctx) {
     const stage = await ctx.pixi();

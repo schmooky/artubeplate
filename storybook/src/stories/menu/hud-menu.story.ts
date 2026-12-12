@@ -7,7 +7,7 @@ export default story({
   order: 2,
   group: 'Menu',
   title: 'The canvas menu on the HUD',
-  summary: 'mountSilkMenu binds the canvas menu to the HUD: the ☰ button opens it, its rows drive the HUD’s own sound, speed and spacebar settings.',
+  summary: 'mountSilkMenu binds the canvas menu to the HUD: ☰ opens it, and its rows drive the HUD’s sound, speed and spacebar settings.',
   source: 'packages/core/src/menu/bind.ts',
   viewport: 'desktop',
   controls: {
@@ -20,9 +20,9 @@ export default story({
   docs: `
 ## What it is
 
-The canvas menu, wired to the HUD in one call. \`mountSilkMenu(stage, hud)\` builds the sections
-the HTML menu shows today **from the HUD's own model** and binds every row to the control the
-HTML row drives, so nothing is stored twice:
+The canvas menu, wired to the HUD in one call. \`mountSilkMenu(stage, hud)\` builds the HTML
+menu's sections **from the HUD's own model** and binds each row to the same control the HTML
+row drives. Nothing is stored twice:
 
 | Section | Comes from |
 | --- | --- |
@@ -30,13 +30,12 @@ HTML row drives, so nothing is stored twice:
 | **Paytable** | \`spec.menu.paytable\`, block by block. |
 | **Rules** | \`spec.menu.rules\`, or the config's \`rules\`. |
 
-It opens when the HUD's menu button is pressed (the DOM one and the Silk-painted one end in the
-same place), and when the game info opens. What it replaces (the fly-up menu, the info window)
-is hidden by a small stylesheet scoped to the HUD's root and removed on unmount. Everything
-else stays as it was: history, dialogs, the buy sheet, the autoplay picker.
+It opens from the HUD's menu button (DOM or Silk-painted) and when the game info opens. A small
+stylesheet on the HUD's root hides what it replaces (the fly-up menu, the info window) and is
+removed on unmount. History, dialogs, the buy sheet and the autoplay picker stay as they are.
 
 Press **☰** in the bar, or the control here. Switch "mountSilkMenu" off to compare with the
-HTML menu the HUD ships.
+HUD's HTML menu.
 
 ## How to use it
 
@@ -69,22 +68,21 @@ menu.unmount();
 | \`hudTheme\` | true | Colours and font from the HUD's theme; \`theme\` still wins token by token. |
 | \`symbolImage\` | none | A picture for a paytable symbol named without an icon. |
 
-Every option of \`createSilkMenu\` (\`mode\`, \`dir\`, \`freeze\`, \`whenBusy\`, \`skin\`…) is accepted
-too.
+Every \`createSilkMenu\` option (\`mode\`, \`dir\`, \`freeze\`, \`whenBusy\`, \`skin\`…) works too.
 
 ## Gotchas
 
-- It is **opt-in**: not calling it leaves the HUD exactly as it was. \`createArtubeGame\` does
-  not mount it for you.
-- While a round runs the menu refuses to open, as the HTML menu's button is dead then. The busy
-  rule is read from the HUD; pass \`whenBusy: 'defer'\` to open when the round is over instead.
-- A row and its HUD control are the same value. Mute in the canvas menu and the HUD's own sound
-  state is muted: there is nothing to sync.
-- Call \`unmount()\` before the HUD is destroyed: it removes the stylesheet and the attribute on
-  the HUD's root. \`destroy()\` alone leaves the HTML menu hidden.
+- It is **opt-in**. Without the call the HUD is unchanged; \`createArtubeGame\` does not mount
+  it.
+- During a round the menu refuses to open, like the HTML menu's button. The busy rule comes from
+  the HUD; pass \`whenBusy: 'defer'\` to open when the round ends.
+- A row and its HUD control share one value. Mute in the canvas menu and the HUD is muted:
+  nothing to sync.
+- Call \`unmount()\` before destroying the HUD: it removes the stylesheet and the attribute on the
+  HUD's root. \`destroy()\` alone leaves the HTML menu hidden.
 - Opening an HTML panel (history, a dialog) closes the canvas menu first; they never stack.
 - The rules a regulator reads are the HUD's \`rules\` content. The canvas menu shows the same
-  blocks; do not write a second copy for it.
+  blocks; do not write a second copy.
 `,
   async mount(ctx) {
     // The game's rules, as every game writes them in its config: the menu's RULES tab is made of these.

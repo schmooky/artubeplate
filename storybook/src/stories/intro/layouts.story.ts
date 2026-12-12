@@ -24,7 +24,7 @@ export default story({
   order: 1,
   group: 'Intro',
   title: 'Intro cards: layouts',
-  summary: 'Where the feature cards go: row, carousel, column, stack, fan, grid, or a function of your own. One choice per orientation.',
+  summary: 'Where the feature cards go: row, carousel, column, stack, fan, grid, or your own function. One choice per orientation.',
   source: 'packages/core/src/scenes/intro-layout.ts',
   controls: {
     layout: { type: 'select', value: 'default', options: PRESETS, label: 'layout' },
@@ -37,23 +37,22 @@ export default story({
   docs: `
 ## What it is
 
-\`IntroScene\` is the screen between the loader and the game: feature cards (art, a title, a
-text), a prompt, an optional "don't show again". What is on a card is fixed; **where the cards
-sit** is the \`layout\` option.
+\`IntroScene\` is the screen between the loader and the game: feature cards (art, title, text),
+a prompt, an optional "don't show again". The \`layout\` option sets **where the cards sit**.
 
 | Preset | What it does |
 | --- | --- |
 | \`row\` | Side by side, shrunk to fit. The default in landscape. |
-| \`carousel\` | One card at a time, with pager dots; it turns by itself, on a swipe, or on a tap at a side. The default in portrait. |
+| \`carousel\` | One card at a time, with pager dots. Turns by itself, on a swipe, or on a tap at a side. The default in portrait. |
 | \`column\` | Stacked top to bottom. |
-| \`stack\` | A pile: one card in front, the rest behind it; pages turn through them. |
+| \`stack\` | A pile: one card in front, the rest behind; pages turn through them. |
 | \`fan\` | A hand of cards: overlapping, rotated, on an arc (\`spread\`, \`overlap\`, \`arc\`). |
 | \`grid\` | Rows and columns, paged when there are more (\`columns\`, \`rows\`). |
 
-Switch the viewport to a phone: the same option can differ per orientation.
+Switch the viewport to a phone: the option can differ per orientation.
 
-Left alone (\`default\` on the control) the page shows the **first three** cards and warns in the
-console about the rest. Name a layout and every card is shown.
+With no layout (\`default\` on the control) the page shows the **first three** cards and warns in
+the console about the rest. Name a layout to show every card.
 
 ## How to use it
 
@@ -74,9 +73,9 @@ await intro.done;                              // the player continued
 await director.go('game', { transition: morph() });
 \`\`\`
 
-A layout of your own is a function from the page to placements, in design units (1920×1080, or
-1080×1920 upright). Only \`cards\` is required; the title, the prompt and the rest keep their
-classic places unless you return them too:
+Your own layout is a function from the page to placements, in design units (1920×1080, or
+1080×1920 upright). Only \`cards\` is required. The title, prompt and the rest keep their classic
+places unless you return them too:
 
 \`\`\`ts
 import type { IntroLayoutFn } from '@artubeplate/core/scenes';
@@ -92,13 +91,13 @@ const arc: IntroLayoutFn = ({ design, count }) => ({
 
 ## Gotchas
 
-- A placement is the card's **centre**. Cards are scaled, never reflowed: a card looks the same
-  small.
+- A placement is the card's **centre**. Cards are scaled, never reflowed: a small card looks the
+  same.
 - A page turn is never a "continue": a tap at the side of a carousel turns, a tap in the middle
-  continues. Keep that if you write your own layout with \`pages\`.
-- \`fit: false\` on a preset stops it shrinking the cards; they may then leave the screen.
-- The intro adds a key listener while it is on screen and removes it in \`left()\`. Leave through
-  the director (\`director.go(…)\`), do not just destroy the scene.
+  continues. Keep that in your own layout with \`pages\`.
+- \`fit: false\` on a preset stops it shrinking cards; they may then leave the screen.
+- The intro adds a key listener while on screen and removes it in \`left()\`. Leave through the
+  director (\`director.go(…)\`); do not just destroy the scene.
 `,
   async mount(ctx) {
     const stage = await ctx.pixi();

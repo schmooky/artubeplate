@@ -28,32 +28,31 @@ export default story({
   order: 3,
   group: 'Effects',
   title: 'Win lines',
-  summary: 'LineShow draws a line slot’s wins: every line at once, then a snake racing each one. SilhouetteMask keeps the line behind symbols that have holes.',
+  summary: 'LineShow draws a line slot’s wins: all lines at once, then a snake along each. SilhouetteMask keeps lines behind symbols with holes.',
   source: 'packages/core/src/fx/line-show.ts',
   controls: {
     overview: { type: 'action', label: 'overview(lines)' },
-    run: { type: 'action', label: 'run(line): the snake, line after line' },
+    run: { type: 'action', label: 'run(line): the snake, line by line' },
     clear: { type: 'action', label: 'clear()' },
     trail: { type: 'boolean', value: true, label: 'run: leave a trail' },
-    mask: { type: 'boolean', value: true, label: 'SilhouetteMask: hide the line behind the symbols' },
+    mask: { type: 'boolean', value: true, label: 'SilhouetteMask: line behind symbols' },
     width: { type: 'number', value: LINE_STYLE.width, min: 4, max: 30, step: 1, label: 'style.width' },
     speed: { type: 'number', value: 1, min: 0.2, max: 3, step: 0.1, label: 'speed (turbo < 1)' },
   },
   docs: `
 ## What it is
 
-How a line slot shows what won, in two beats:
+How a line slot shows wins, in two beats:
 
-1. **\`overview(lines)\`**: every winning line at once, as bold lines **under** the symbols, while
-   each winning symbol is "woken" left to right (\`onCell\`). This is what plays right after the
-   reels stop.
-2. **\`run(cells)\`**: the idle cycle. A snake (thick head, thin tail) races one line from its
-   first cell to its last; \`onCell\` fires as the head reaches each symbol, and the promise
-   resolves at the last one. With \`trail\`, a thin line stays behind it.
+1. **\`overview(lines)\`**: every winning line at once, bold, **under** the symbols, while each
+   winning symbol is "woken" left to right (\`onCell\`). Plays right after the reels stop.
+2. **\`run(cells)\`**: the idle cycle. A snake (thick head, thin tail) races one line from first
+   cell to last. \`onCell\` fires as the head reaches each symbol; the promise resolves at the
+   last. With \`trail\`, a thin line stays behind.
 
-The lines draw in a layer **under** the symbols. The two ring symbols here have a hole through
-them: turn the mask off and the line shows through the hole. \`SilhouetteMask\` cuts the line
-with each covered symbol's outline, holes filled, and follows the symbol while it pulses.
+Lines draw in a layer **under** the symbols. The two ring symbols here have a hole: turn the mask
+off and the line shows through. \`SilhouetteMask\` cuts the line with each covered symbol's
+outline, holes filled, and follows the symbol while it pulses.
 
 ## How to use it
 
@@ -89,12 +88,12 @@ mask.clear();                               // after the lines' fade
 
 ## Gotchas
 
-- \`cover\` takes a **Sprite** with a texture: the mask reads the art's alpha once and caches the
+- \`cover\` takes a **Sprite** with a texture: the mask reads its alpha once and caches the
   silhouette per texture. A Spine symbol needs a sprite stand-in of its outline.
 - The mask costs one render texture the size of \`area\`. Call \`mask.clear()\` when the lines are
-  gone so it is freed; \`cover\` brings it back.
-- Fades go through one filter on purpose: fading a group of strokes by alpha makes every
-  crossing and join show brighter. Do not tween the layer's \`alpha\` yourself; use \`clear(ms)\`.
+  gone to free it; \`cover\` brings it back.
+- Fades go through one filter on purpose: fading strokes by alpha makes every crossing and join
+  brighter. Do not tween the layer's \`alpha\`; use \`clear(ms)\`.
 - \`overview\` returns nothing and its lines stay until \`clear\`. Only \`run\` returns a promise.
 `,
   async mount(ctx) {

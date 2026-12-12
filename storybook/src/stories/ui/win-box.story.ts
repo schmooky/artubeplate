@@ -9,7 +9,7 @@ export default story({
   order: 3,
   group: 'UI',
   title: 'Win box, line-win label, banner',
-  summary: 'The three small pieces that show money in the canvas: a box that counts up, the amount over a winning line, and a two-line banner.',
+  summary: 'Three pieces that show money in the canvas: a box that counts up, the amount over a winning line, a two-line banner.',
   source: 'packages/core/src/ui/components.ts',
   controls: {
     amount: { type: 'number', value: 12.5, min: 0, max: 100000, step: 0.5, label: 'amount' },
@@ -32,7 +32,7 @@ export default story({
 | \`BigWinBanner\` | Two lines of big type over a soft dark oval ("FREE SPINS" / "10 SPINS"). For tiered big wins use the announcers. |
 
 All three are **centred on their origin** and animate an inner body, never their own scale or
-position. So a layout can pin and scale them freely.
+position, so a layout can pin and scale them freely.
 
 ## How to use them
 
@@ -68,14 +68,14 @@ await banner.hide();
 
 ## Gotchas
 
-- **Never format money yourself.** A social-mode session shows coins, another currency has no
-  decimals: \`ctx.hud.format\` knows, \`toFixed(2)\` does not.
-- The box counts with an ease, so the amounts it passes through are not real values. That is
-  fine on screen; never read \`box.amount\` back as the win.
-- In turbo, pass \`speed\`; on a slam-stop call \`box.countTo(final, { duration: 0 })\` so the
-  final amount is on screen at once.
+- **Never format money yourself.** A social-mode session shows coins; some currencies have no
+  decimals. \`ctx.hud.format\` knows, \`toFixed(2)\` does not.
+- The count is eased, so the amounts in between are not real values. Never read \`box.amount\`
+  back as the win.
+- In turbo, pass \`speed\`. On a slam-stop call \`box.countTo(final, { duration: 0 })\` to show
+  the final amount at once.
 - The panel grows with the amount and never shrinks during a count, so it does not jitter. A
-  new, smaller win after a huge one keeps the wide panel until \`setCaption\` or a new box.
+  smaller win after a huge one keeps the wide panel until \`setCaption\` or a new box.
 - \`BigWinBanner.show\` returns nothing. Hold it with \`ctx.turbo.delay\`, which a slam shortens.
 `,
   async mount(ctx) {

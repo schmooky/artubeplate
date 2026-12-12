@@ -9,19 +9,19 @@ export default story({
   order: 4,
   group: 'Scenes',
   title: 'The play area and the HUD’s keep-out boxes',
-  summary: 'Where the game may draw: the room above the HUD bar, and the controls that stand over it on a phone held sideways.',
+  summary: 'Where the game may draw: the room above the HUD bar, minus the controls over it on a sideways phone.',
   source: 'packages/core/src/scenes/hud-area.ts',
   viewport: 'landscape',
   controls: {
     margin: { type: 'number', value: 8, min: 0, max: 40, step: 1, label: 'keep-out margin (px)' },
     messageGap: { type: 'number', value: 36, min: 0, max: 80, step: 2, label: 'messageGap (px)' },
-    side: { type: 'select', value: 'right', options: ['right', 'left', 'centre'], label: 'Where the badge is pinned' },
-    dodge: { type: 'boolean', value: true, label: 'clearOfHud: let the badge move out of the way' },
+    side: { type: 'select', value: 'right', options: ['right', 'left', 'centre'], label: 'Badge pinned at' },
+    dodge: { type: 'boolean', value: true, label: 'clearOfHud: move the badge clear' },
   },
   docs: `
 ## What it is
 
-The HUD is DOM over the canvas, and it does not sit in the same place on every screen:
+The HUD is DOM over the canvas, and its place depends on the screen:
 
 - **Desktop, upright phone**: a bar at the bottom. The game draws above it.
 - **Phone held sideways** (this story's default viewport): a thin strip at the bottom, the SPIN
@@ -35,8 +35,8 @@ Three functions tell a game where it may draw:
 | \`measureHudKeepOut(host)\` | The boxes of the controls standing over that room. Red here. Empty on a desktop. |
 | \`clearOfHud(box, keepOut, room)\` | Where a piece goes to stay clear: it moves the shortest way out, and shrinks (to 60 % at most) only when no move works. |
 
-The green badge is pinned at the side you choose; with the dodge on, it steps out of the SPIN
-lane. Switch the viewport to Desktop: the red boxes go, and the badge stays where it was pinned.
+The green badge is pinned at the side you choose. With the dodge on, it steps out of the SPIN
+lane. On Desktop the red boxes go and the badge stays pinned.
 
 ## How to use it
 
@@ -66,15 +66,15 @@ For a board, use \`slideClearOf\` (move across into the free middle, shrink last
 
 ## Gotchas
 
-- The HUD lays out after the game's first frame, and again when the bar changes (free spins
-  replace SPIN with a counter). \`hudPlayArea\` watches for both and lays its containers out
-  again, so measure the keep-out boxes in \`onLayout\`, never once at start-up.
-- Everything is in the **host's** CSS pixels. Use \`inCanvasUnits\` before you compare with
-  positions inside a fitted canvas.
-- A control the HUD hides for a moment (a bonus screen fades the bar) still counts, so the layout
-  does not jump when it returns.
-- \`messageGap\` (default 36 px) is the room for the "PRESS PLAY TO SPIN!" line. A game with no
-  message line can pass 0 and take the room.
+- The HUD lays out after the first frame, and again when the bar changes (free spins replace
+  SPIN with a counter). \`hudPlayArea\` lays its containers out again each time, so measure the
+  keep-out boxes in \`onLayout\`, not once at start-up.
+- Everything is in the **host's** CSS pixels. Use \`inCanvasUnits\` before comparing with
+  positions in a fitted canvas.
+- A control hidden for a moment (a bonus screen fades the bar) still counts, so the layout does
+  not jump when it returns.
+- \`messageGap\` (default 36 px) is the room for the "PRESS PLAY TO SPIN!" line. With no message
+  line, pass 0.
 - With no bar on screen at all, the play area is the top 84 % of the host.
 `,
   async mount(ctx) {

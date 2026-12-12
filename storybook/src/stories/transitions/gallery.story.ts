@@ -11,7 +11,7 @@ export default story({
   order: 1,
   group: 'Transitions',
   title: `Transitions: all ${NAMES.length} of them`,
-  summary: 'Every scene transition of the kit by name. Pick one and play it between two scenes; change its duration, its colour, the speed.',
+  summary: 'Every scene transition in the kit, by name. Play one between two scenes and change its duration, colour and speed.',
   source: 'packages/core/src/scenes/transition-registry.ts',
   controls: {
     name: { type: 'select', value: 'dissolve' in entries ? 'dissolve' : NAMES[0]!, options: NAMES, label: 'transition' },
@@ -26,8 +26,8 @@ export default story({
   docs: `
 ## What it is
 
-A **transition** drives the switch from one scene to the next and decides *when* the swap
-happens. The kit has ${NAMES.length}, all reachable by name through \`TRANSITIONS\`:
+A **transition** runs the switch between two scenes and decides *when* the swap happens. The
+kit has ${NAMES.length}, all by name in \`TRANSITIONS\`:
 
 | Kind | How many | How it works |
 | --- | --- | --- |
@@ -36,7 +36,7 @@ happens. The kit has ${NAMES.length}, all reachable by name through \`TRANSITION
 | \`shader\` | ${count('shader')} | Two snapshots blended on the GPU: dissolves, wipes, burns, glitches. WebGL; a fade elsewhere. |
 | \`cover\` | ${count('cover')} | A display object crosses the screen and the swap happens behind it. |
 
-Each entry has a one-line \`description\` (the log prints it) and a \`create(tuning)\`.
+Each entry has a one-line \`description\` (printed in the log) and a \`create(tuning)\`.
 
 ## How to use it
 
@@ -57,31 +57,30 @@ await director.go('bonus', { transition: shader('clock', { duration: 0.9, unifor
 await director.play(transition('flash'), () => board.setTheme('free'));
 \`\`\`
 
-\`TransitionTuning\`: \`duration\` (seconds; for a two-half transition, each half), \`ease\` (GSAP),
-\`color\` (the ones that have one: fades through a colour, flash, iris, curtain, fire, the swipe
-panel) and \`uniforms\` (a shader's parameters, listed in \`SHADER_UNIFORMS\`). A field an entry has
-no use for is ignored.
+\`TransitionTuning\`: \`duration\` (seconds; each half for a two-half transition), \`ease\` (GSAP),
+\`color\` (fades through a colour, flash, iris, curtain, fire, the swipe panel) and \`uniforms\` (a
+shader's parameters, listed in \`SHADER_UNIFORMS\`). Fields an entry does not use are ignored.
 
 ## Choosing one
 
 - **Into a bonus**: something with weight. \`burn\`, \`irisClose\`, \`curtain\`, \`zoomThrough\`.
 - **Back to the base game**: quieter and shorter. \`dissolve\`, \`fade\`, \`crossfade\`.
-- **Intro to game**: \`morph\`, so the background and the logo stay and only the pieces move.
+- **Intro to game**: \`morph\`, so the background and logo stay and only the pieces move.
 - **A theme change in place**: \`director.play(dim(), change)\` or \`flash\`.
-- Keep them under about 1.2 s. The player has just won something and wants to see it.
+- Keep them under about 1.2 s. The player just won something and wants to see it.
 
 ## Gotchas
 
 - A shader transition **snapshots** both scenes. The incoming scene's \`enter()\` runs first, so
-  build it completely there: what is not drawn at that moment pops in afterwards.
-- **Reduced motion**: a player whose system asks for it gets a plain short fade from every
-  entry. \`setReducedMotion(true | false)\` forces it; \`null\` follows the system again.
-- Where a shader cannot compile (WebGPU, Canvas, an old GPU) it falls back to a crossfade by
-  itself. Never design a round's timing around a transition's exact length.
-- The director's \`speed\` scales every transition. This story's control is a multiplier of how
-  fast it plays.
-- Naming \`TRANSITIONS\` ships every shader. A game that uses two transitions should import the
-  two factories instead: the table is tree-shaken away when not named.
+  build it fully there: anything not drawn yet pops in afterwards.
+- **Reduced motion**: if the system asks for it, every entry plays a short plain fade.
+  \`setReducedMotion(true | false)\` forces it; \`null\` follows the system again.
+- Where a shader cannot compile (WebGPU, Canvas, an old GPU) it falls back to a crossfade. Never
+  time a round around a transition's exact length.
+- The director's \`speed\` scales every transition. This story's control multiplies how fast it
+  plays.
+- Naming \`TRANSITIONS\` ships every shader. A game that uses two transitions should import those
+  two factories: the table is tree-shaken away when not named.
 `,
   async mount(ctx) {
     const stage = await ctx.pixi();

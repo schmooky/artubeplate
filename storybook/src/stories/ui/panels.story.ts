@@ -11,7 +11,7 @@ export default story({
   order: 2,
   group: 'UI',
   title: 'Panels and backdrops',
-  summary: 'drawPanel and drawBackdrop: the dark plates and the lit background every built-in screen is made of, drawn into a Graphics you own.',
+  summary: 'drawPanel and drawBackdrop: the dark plates and lit background of every built-in screen, drawn into your own Graphics.',
   source: 'packages/core/src/ui/components.ts',
   controls: {
     backdrop: { type: 'select', value: 'graphite', options: [...LOOKS, 'custom'], label: 'backdrop' },
@@ -26,8 +26,8 @@ export default story({
   docs: `
 ## What it is
 
-Two drawing functions. They do not create objects or own anything: you pass a \`Graphics\`, they
-draw into it, you redraw on resize.
+Two drawing functions that own nothing: pass a \`Graphics\`, they draw into it, you redraw on
+resize.
 
 - **\`drawPanel(g, x, y, w, h, style)\`**: a dark plate with a light border, a soft sheen at the
   top and a shadow under it. Four named styles, or your own fields over \`card\`.
@@ -41,8 +41,8 @@ draw into it, you redraw on resize.
 | \`inset\` | A recessed area inside a card, behind art. |
 | \`pill\` | Labels, strips, plaques (radius 999). |
 
-A game with painted backgrounds uses neither backdrop; they are what makes a prototype look
-finished on day one, and what the built-in screens fall back to.
+A game with painted backgrounds skips the backdrops. They make a prototype look finished on day
+one, and the built-in screens fall back to them.
 
 ## How to use it
 
@@ -67,19 +67,19 @@ drawPanel(plate, -200, 80, 400, 120, { border: 0xf2c94c, borderAlpha: 0.9, radiu
 \`\`\`
 
 \`PanelStyle\`: \`fill\`, \`fillAlpha\`, \`border\`, \`borderAlpha\`, \`borderWidth\`, \`radius\`,
-\`sheen\`, \`shadowAlpha\`, \`shadowOffset\`. The same object is accepted wherever the kit takes a
+\`sheen\`, \`shadowAlpha\`, \`shadowOffset\`. The kit takes the same object wherever it takes a
 panel: the intro's \`card.back\`, the win box's \`panel\`.
 
 ## Gotchas
 
-- \`drawBackdrop\` **clears** the Graphics; \`drawPanel\` does **not** (so several panels can share
-  one). Call \`g.clear()\` yourself before redrawing panels.
-- A partial panel style is merged over \`card\`, not over the style you may have had in mind.
-  Spread the base yourself for another: \`{ ...PANEL_STYLES.box, radius: 8 }\`.
-- The backdrop is drawn in screen pixels at the size you give: redraw it on every resize, or it
+- \`drawBackdrop\` **clears** the Graphics; \`drawPanel\` does **not**, so panels can share one.
+  Call \`g.clear()\` before redrawing panels.
+- A partial panel style is merged over \`card\`. For another base, spread it yourself:
+  \`{ ...PANEL_STYLES.box, radius: 8 }\`.
+- The backdrop is drawn in screen pixels at the given size. Redraw it on every resize, or it
   leaves bars.
-- The backdrop's gradients are cached per style object. Reuse one object rather than building a
-  new literal every frame.
+- Backdrop gradients are cached per style object. Reuse one object, not a new literal every
+  frame.
 `,
   async mount(ctx) {
     const stage = await ctx.pixi();

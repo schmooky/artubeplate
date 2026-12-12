@@ -23,7 +23,7 @@ export default story({
   order: 2,
   group: 'Intro',
   title: 'Intro cards: entrances and exits',
-  summary: 'How the page arrives and leaves: spin, rise, drop, deal, flip, fade, or your own choreography on a GSAP timeline.',
+  summary: 'How the page arrives and leaves: spin, rise, drop, deal, flip, fade, or your own GSAP timeline.',
   source: 'packages/core/src/scenes/intro-motion.ts',
   controls: {
     entrance: { type: 'select', value: 'spin', options: ENTRANCES, label: 'entrance' },
@@ -37,20 +37,19 @@ export default story({
   docs: `
 ## What it is
 
-The \`entrance\` is how the intro page arrives, the \`exit\` how it leaves when the player
-continues. Both are a preset name, a preset with its timing changed, or a function.
+\`entrance\` is how the intro page arrives, \`exit\` how it leaves when the player continues.
+Each is a preset name, a preset with new timing, or a function.
 
-The classic beat (\`spin\`) is the reference the others keep:
+The others follow the timing of the classic \`spin\`:
 
 - **0.15 s** the cards come in, 0.12 s apart;
 - **0.85 s** the extras and the logo drop in from above;
 - **1.5 s** the prompt fades up, and **only now** does a click, Space or Enter continue.
 
-That last rule is the reason an entrance is not just decoration: the click that closed the
-loader must not also skip the page.
+That last rule matters: the click that closed the loader must not also skip the page.
 
-The exit is what \`morph()\` plays on the way to the game (press **intro.finish()**): the intro's
-pieces leave while the backdrop and the logo stay, then the game scene's own \`intro\` runs.
+\`morph()\` plays the exit on the way to the game (press **intro.finish()**): the intro's pieces
+leave, the backdrop and logo stay, then the game scene's own \`intro\` runs.
 
 ## How to use it
 
@@ -82,21 +81,21 @@ const bounce: IntroEntranceFn = (tl, parts, ctx) => {
 
 \`parts\` has \`cards\`, \`allCards\`, \`logo\`, \`extras\`, \`title\`, \`subtitle\`, \`prompt\`,
 \`checkbox\`, \`pager\`. Use \`ctx.distance(designUnits, piece)\` for distances: the intro's pieces
-move in screen pixels, the logo in the units of the layer it lives in.
+move in screen pixels, the logo in its layer's units.
 
-A preset moves the cards as wholes. What moves **inside** a card (the picture popping, the shine
-running over it, the idle float) is the card's own: \`enter\`, \`idle\` and \`exit\` on
-\`IntroCard\`, which a card class can change (see "Intro cards: looks and card classes").
+A preset moves whole cards. Motion **inside** a card (the picture pop, the shine, the idle
+float) belongs to the card: \`enter\`, \`idle\` and \`exit\` on \`IntroCard\`, which a card class
+can override (see "Intro cards: looks and card classes").
 
 ## Gotchas
 
-- Tween **from** a pose **to** where the layout put the piece (\`tl.from\`), never to a position
-  of your own: a resize mid-entrance puts the pieces back where the layout says.
+- Tween **from** a pose to where the layout put the piece (\`tl.from\`), never to your own
+  position: a resize mid-entrance puts pieces back where the layout says.
 - With no \`ready\` label and no returned number, input counts when the timeline ends.
-- \`reducedMotion: 'auto'\` (the default) follows the player's system setting: every move becomes
-  a short fade. Test both; the control forces it on.
-- A slam (turbo, autoplay) shortens the director's transitions, not the entrance: an intro is
-  shown once, to a player who has not pressed anything yet.
+- \`reducedMotion: 'auto'\` (the default) follows the system setting: every move becomes a short
+  fade. Test both; the control forces it on.
+- A slam (turbo, autoplay) shortens the director's transitions, not the entrance: the intro
+  shows once, before the player has pressed anything.
 `,
   async mount(ctx) {
     const stage = await ctx.pixi();

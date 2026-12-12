@@ -13,7 +13,7 @@ export default story({
   order: 1,
   group: 'Dev tools',
   title: 'Cheats, built from the math',
-  summary: 'Force an outcome on the mock RGS: every cheat is a set of real book rows from the math folder the game ships with.',
+  summary: 'Force an outcome on the mock RGS. Each cheat is a set of real book rows from the game\'s math folder.',
   source: 'packages/core/src/dev/cheats.ts',
   viewport: 'desktop',
   controls: {
@@ -27,26 +27,25 @@ export default story({
   docs: `
 ## What it is
 
-A cheat is **a named set of book rows**. "Big win 20× to 100×" is every row of a mode whose payout
-falls in that range; pressing it makes the mock RGS draw the next round from those rows. Nothing
-is invented: the round that plays is a real book, with its real payout, so what you see is what
-a player can get.
+A cheat is **a named set of book rows**. "Big win 20× to 100×" is every row of a mode with a payout
+in that range. Press it and the mock RGS draws the next round from those rows. The round is a real
+book with its real payout, so a player can get exactly what you see.
 
-The catalogue is built from the math folder when the tools are first used:
+The catalogue is built from the math folder on first use:
 
-- **Wins**: no win, below the bet, then tiers at 1×, 5×, 20×, 100× and 1000× (\`tiers\`), and the
-  max win. Each row of the isle shows the odds of meeting that outcome in real play.
+- **Wins**: no win, below the bet, tiers at 1×, 5×, 20×, 100× and 1000× (\`tiers\`), and the max
+  win. Each isle row shows the odds of that outcome in real play.
 - **Events**: one cheat per event type found in the books (\`featureStart\`, \`scatterWin\`…).
 - **Game**: your own, declared as a predicate on the book (\`custom\`).
 
 Ids are \`<mode>:<group>:<key>\`: \`base:win:max\`, \`buyfs:win:x100\`, \`base:event:featureStart\`,
 \`base:custom:whole\`.
 
-The isle on the right edge (the key under Esc opens it) is the same catalogue with a mode switch.
+The isle on the right edge (the key under Esc) is the same catalogue with a mode switch.
 
 ## How to use it
 
-Nothing to set up: on the mock RGS \`createArtubeGame\` makes the tools (\`game.dev\`).
+No setup: on the mock RGS, \`createArtubeGame\` makes the tools (\`game.dev\`).
 
 \`\`\`ts
 import { createArtubeGame } from '@artubeplate/core';
@@ -67,7 +66,7 @@ await game.dev?.play('base:win:max');     // arm it and start the round, as the 
 await game.dev?.arm('buyfs:win:x100');    // the next round of that mode, whoever starts it
 \`\`\`
 
-From a URL, for a link in a bug report or an end-to-end test:
+From a URL, for a bug report link or an end-to-end test:
 
 \`\`\`
 http://localhost:5173/?cheat=base:win:max
@@ -78,12 +77,12 @@ http://localhost:5173/?cheat=base:event:featureStart,base:win:none
 
 - **Mock only.** \`game.dev\` is \`null\` on a real launch, and a build for Artube contains neither
   the mock nor the math.
-- \`play\` returns \`{ cheat, row, started }\`. \`started: false\` means a round was running: the row
-  stays armed for the next one.
-- A cheat for a bought mode (\`buyfs:…\`) plays that mode: the price is charged like a real buy.
-- Books of a big mode are sampled for events and custom cheats (\`maxRows\`, default 60 000); the
-  catalogue is then marked \`partial\`. Win tiers always cover every row.
-- \`where\` runs once per row while the catalogue is built. Keep it pure and cheap.
+- \`play\` returns \`{ cheat, row, started }\`. \`started: false\` means a round was running; the
+  row stays armed for the next one.
+- A cheat for a bought mode (\`buyfs:…\`) charges the price like a real buy.
+- Big modes are sampled for events and custom cheats (\`maxRows\`, default 60 000) and the
+  catalogue is marked \`partial\`. Win tiers always cover every row.
+- \`where\` runs once per row while the catalogue builds. Keep it pure and cheap.
 `,
   async mount(ctx) {
     let mini: MiniGame | null = null;

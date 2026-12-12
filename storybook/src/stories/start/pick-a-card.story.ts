@@ -267,13 +267,12 @@ export default story({
 ## What you are looking at
 
 A complete game: press PLAY, three cards are dealt, pick one, it shows what the round pays. The
-bar at the bottom is the kit's HUD (bet, balance, autoplay, turbo, the menu). The tab on the right
-edge is the **cheats isle**: it lists outcomes from the math the game ships with (no win, a 20× win,
-the max win) and plays the one you click. All of it runs on the **mock RGS**, a local stand-in for
-the Artube server that draws real books from the math folder.
+bar at the bottom is the kit's HUD (bet, balance, autoplay, turbo, menu). The tab on the right is
+the **cheats isle**: it lists outcomes from the game's math (no win, a 20× win, the max win) and
+plays the one you click. It all runs on the **mock RGS**, a local stand-in for the Artube server
+that draws real books from the math folder.
 
-There are no reels anywhere. The kit does not need them: a game is a config, a function that
-reads a book, a view and one phase.
+No reels. A game is a config, a function that reads a book, a view and one phase.
 
 ## What a non-slot game sets
 
@@ -307,12 +306,12 @@ await game.start();
 
 - **\`freeSpins: false\`** tells the rules audit and the HUD there is no feature counter.
 - **\`messages\`** replaces the HUD's copy key by key; \`press_play\` is the line over the bar.
-- **No buy button**: the HUD shows one only when the session lists a mode of type
-  \`BuyFeature\` or \`LuckyBet\`. A math folder with one base mode has none. Nothing to switch off.
+- **No buy button**: the HUD shows one only for a mode of type \`BuyFeature\` or \`LuckyBet\`.
+  A math folder with one base mode has none, so there is nothing to switch off.
 - **\`interpretBook\`** is pure. The win is \`info.multiplier\` (in bets) and \`round.totalWin\`
   (the credited money): show those, never your own arithmetic.
-- **The view's hooks** (\`onSpinStart\`, \`onSpinAbort\`, \`slamStop\`) are optional. The core calls
-  \`onSpinStart\` the moment PLAY is pressed, before the server answers: start moving then.
+- **The view's hooks** (\`onSpinStart\`, \`onSpinAbort\`, \`slamStop\`) are optional. \`onSpinStart\`
+  runs the moment PLAY is pressed, before the server answers: start moving then.
 
 ## Gotchas
 
@@ -323,9 +322,9 @@ await game.start();
   ends it; a plain \`setTimeout\` ignores both.
 - The view keeps clear of the bar with \`hudPlayArea(host)\`; dispose it with the view.
 - This story cuts the showcase slot's math down to its base mode. Your game ships its own math
-  folder; see [the math contract](https://artubeplate.schmooky.dev/#math-contract).
-- The long form of all of this, with the list of what changes for a game without reels, is
-  [Games that are not slots](https://artubeplate.schmooky.dev/#non-slot).
+  folder; see [the math contract](https://artubeplate.schmooky.dev/docs/#math-contract).
+- The long form, with what changes for a game without reels:
+  [Games that are not slots](https://artubeplate.schmooky.dev/docs/#non-slot).
 `,
   async mount(ctx) {
     // The page of a game: a box for the scene and a box for the HUD (see the template's index.html).

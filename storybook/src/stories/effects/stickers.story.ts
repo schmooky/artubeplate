@@ -10,7 +10,7 @@ export default story({
   order: 4,
   group: 'Effects',
   title: 'Stickers: the baked outline and the slap',
-  summary: 'StickerBakery gives flat art an ink line and a die-cut border at load; stickerSlap presses a piece of the scene on like a sticker.',
+  summary: 'StickerBakery adds an ink line and a die-cut border to flat art at load. stickerSlap presses a piece of the scene on like a sticker.',
   source: 'packages/core/src/fx/sticker-bake.ts',
   controls: {
     baked: { type: 'boolean', value: true, label: 'Baked (off: the art as delivered)' },
@@ -26,16 +26,16 @@ export default story({
   docs: `
 ## What they are
 
-Two halves of the kit's sticker look.
+The two halves of the kit's sticker look.
 
-**\`StickerBakery\`** takes flat art (no contour, no border) and adds both when the game loads:
-an ink line hugging the shape and a white die-cut border around it, each a share of the piece's
-size. Every symbol gets the same line weight, including pieces drawn in code, and a change of
-style is one number instead of a re-export of forty PNGs.
+**\`StickerBakery\`** takes flat art (no contour, no border) and adds both at load: an ink line
+hugging the shape and a white die-cut border, each a share of the piece's size. Every symbol
+gets the same line weight, code-drawn pieces too, and a style change is one number, not a
+re-export of forty PNGs.
 
-**\`stickerSlap\`** makes a piece of the scene arrive like a sticker pressed onto a wall: it
-comes in large and tilted, hits, presses flat with a short overshoot and settles with a wobble.
-The piece is snapshotted onto a flexible sheet for the move and shown again at the end.
+**\`stickerSlap\`** makes a piece of the scene arrive like a sticker pressed onto a wall: in large
+and tilted, it hits, presses flat with a short overshoot and settles with a wobble. The piece is
+snapshotted onto a flexible sheet for the move and shown again at the end.
 
 ## How to use them
 
@@ -69,21 +69,21 @@ bakery.clear();          // frees every baked texture
 ## What the artist delivers
 
 - **Flat art on transparency**: no outline, no white border, no drop shadow. Those are baked.
-- A clean alpha edge. The shape is the art's alpha at 50 %: soft glows and feathered edges
-  become part of the outline, so leave them out.
-- **Margin is not needed**: the baked texture grows by its own padding.
-- All symbols at the same scale relative to their cell: the line weight is a share of each
-  piece's longest side, so a piece drawn half as big gets a line half as thick.
+- A clean alpha edge. The shape is the art's alpha at 50 %, so soft glows and feathered edges
+  become part of the outline. Leave them out.
+- **No margin needed**: the baked texture adds its own padding.
+- All symbols at the same scale for their cell. Line weight is a share of each piece's longest
+  side, so a piece drawn half as big gets a line half as thick.
 
 ## Gotchas
 
 - Baking is CPU work (an exact distance transform): a few milliseconds for a 512 px piece. Bake
   at load, not during a spin.
-- The baked texture is larger than the source by twice the padding. Fit it into its cell by
-  size, not by the source's dimensions.
-- \`stickerSlap\` needs the target **in the scene graph and with a size**. It hides the target
-  while the sheet plays; do not tween the target meanwhile.
-- The impact and the settle keep their length in turbo; only the approach shortens.
+- The baked texture is larger than the source by twice the padding. Fit it to its cell by size,
+  not by the source's dimensions.
+- \`stickerSlap\` needs the target **in the scene graph, with a size**. It hides the target while
+  the sheet plays; do not tween the target meanwhile.
+- In turbo only the approach shortens; the impact and settle keep their length.
 `,
   async mount(ctx) {
     const stage = await ctx.pixi();

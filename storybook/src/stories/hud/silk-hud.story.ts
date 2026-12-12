@@ -22,13 +22,13 @@ From v3 the bar at the bottom is drawn on the game's own canvas. Three layers do
 
 1. **open-slot-ui's HTML bar stays mounted.** It is the layout (desktop ribbon, phone upright,
    phone sideways), the input (pointer, keyboard, hold to spin) and the accessibility tree. A
-   stylesheet makes it invisible without taking it out of layout or hit-testing.
+   stylesheet hides it but keeps it in layout and hit-testing.
 2. **A mirror reads what the browser laid out** into a flat list of boxes, texts and glyphs.
 3. **pixi-silk paints that list** on the stage's HUD layer.
 
-So nothing about using the bar changes: CSS variables still theme it, \`config.hud\` still shows
-and hides parts, tests still click \`#PlaceBetBtn\`. Switch the viewport above: the bar lays itself
-out for a desktop, a phone upright and a phone sideways, and the painting follows.
+Using the bar does not change: CSS variables theme it, \`config.hud\` shows and hides parts, tests
+click \`#PlaceBetBtn\`. Switch the viewport: the bar lays out for desktop, phone upright and phone
+sideways, and the painting follows.
 
 Turn on **Show the HTML bar under it** to see layer 1 in red outlines under the painted bar.
 
@@ -49,8 +49,8 @@ await game.start();
 game.silkHud?.snapshot(); // { controls, texts, prims, syncs, repaints }
 \`\`\`
 
-\`?hud=dom\` in the URL forces the HTML bar for one launch. That is the quick way to tell a layout
-bug (both wrong) from a paint bug (only Silk wrong).
+\`?hud=dom\` in the URL forces the HTML bar for one launch. Use it to tell a layout bug (both
+wrong) from a paint bug (only Silk wrong).
 
 ## What it costs
 
@@ -65,8 +65,7 @@ bug (both wrong) from a paint bug (only Silk wrong).
 - The mirror reads flat colours, radii, borders, shadows, transforms and text. It does **not**
   read gradients, images, pseudo-elements or filters: keep such an element HTML with
   \`data-silk-keep\`, or paint it yourself (see the Painters story).
-- The HUD lays out from the **window**, not from a box. That is why every story here runs in a
-  page of its own.
+- The HUD lays out from the **window**, not a box. That is why every story runs in its own page.
 `,
   async mount(ctx) {
     let mini: MiniGame | null = null;

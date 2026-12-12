@@ -11,7 +11,7 @@ export default story({
   order: 1,
   group: 'Menu',
   title: 'The canvas menu: sections as data',
-  summary: 'Settings, paytable and rules drawn on the game’s own canvas with pixi-silk: rich text, right-to-left scripts, and the game frozen behind it.',
+  summary: 'Settings, paytable and rules drawn on the game’s canvas with pixi-silk: rich text, right-to-left scripts, the game frozen behind it.',
   source: 'packages/core/src/menu/menu.ts',
   controls: {
     open: { type: 'action', label: 'menu.open()' },
@@ -27,9 +27,8 @@ export default story({
   docs: `
 ## What it is
 
-The game's menu as part of the game: a panel on the kit's stage, drawn with pixi-silk, in place
-of the HTML fly-up. It is **described as data**. A menu is a list of sections; a section is a
-list of blocks:
+The game's menu on the kit's stage, drawn with pixi-silk, in place of the HTML fly-up. It is
+**described as data**: a menu is a list of sections, a section is a list of blocks:
 
 | Block | |
 | --- | --- |
@@ -39,13 +38,13 @@ list of blocks:
 | \`toggle\`, \`slider\`, \`choice\`, \`action\` | Controls, **bound to a value**, not to a callback. |
 | \`group\`, \`divider\`, \`spacer\`, \`custom\` | Structure, and a block you paint yourself. |
 
-The same description gives three things: the picture, the keyboard path, and a hidden HTML
-dialog that a screen reader reads.
+One description gives the picture, the keyboard path, and a hidden HTML dialog for screen
+readers.
 
-While it is open **the game is frozen**: one snapshot, blurred and dimmed, stands in for the
-scene, and the game's layers stop rendering. The symbols here turn until you open the menu.
+While it is open **the game is frozen**: a blurred, dimmed snapshot replaces the scene and the
+game's layers stop rendering. The symbols here turn until you open the menu.
 
-It is full screen on a phone and a centred sheet elsewhere: try the phone viewports.
+Full screen on a phone, a centred sheet elsewhere: try the phone viewports.
 
 ## How to use it
 
@@ -77,25 +76,25 @@ await menu.close();
 sound.subscribe((on) => audio.mute(!on));
 \`\`\`
 
-In a game with the kit's HUD, \`mountSilkMenu(stage, hud)\` builds these sections from the HUD
-itself: see the next story.
+With the kit's HUD, \`mountSilkMenu(stage, hud)\` builds these sections from the HUD: see the
+next story.
 
 ## Right to left
 
-\`dir: 'auto'\` (the default) reads the content: Arabic or Hebrew text mirrors the whole layout
-(tabs, rows, switches, table columns) and is shaped and reordered by pixi-silk's text engine.
-Numbers and Latin words inside it keep their own direction. Pick the Arabic content to see it;
-a language switch is \`menu.setSections(...)\` plus \`menu.configure({ title })\`.
+\`dir: 'auto'\` (the default) reads the content. Arabic or Hebrew text mirrors the whole layout
+(tabs, rows, switches, table columns), and pixi-silk's text engine shapes and reorders it.
+Numbers and Latin words keep their own direction. Pick the Arabic content to see it. To switch
+language, call \`menu.setSections(...)\` and \`menu.configure({ title })\`.
 
 ## Gotchas
 
-- A closed menu costs nothing: no display object, no ticker callback, no listener. Create it at
+- A closed menu costs nothing: no display object, ticker callback or listener. Create it at
   boot.
-- \`open()\` returns **false** when the busy rule refused or deferred it. Do not assume it opened.
-- The freeze stops the game's **rendering**, not its logic. Pause idle loops in \`onFreeze\`; do
-  not pause the round's own timers.
-- Controls hold no copy of a setting. Bind them to the value the game already has, or two
-  places disagree after the first tap.
+- \`open()\` returns **false** when the busy rule refused or deferred it. Check it.
+- The freeze stops **rendering**, not logic. Pause idle loops in \`onFreeze\`, not the round's
+  own timers.
+- Controls keep no copy of a setting. Bind them to the value the game already has, or the two
+  disagree after the first tap.
 - It needs the kit's stage (\`createStage\`): pixi-silk's renderer plug-in and the \`modal\` layer.
 `,
   async mount(ctx) {

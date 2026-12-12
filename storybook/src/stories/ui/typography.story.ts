@@ -26,7 +26,7 @@ export default story({
   order: 1,
   group: 'UI',
   title: 'Typography: text roles',
-  summary: 'Every piece of text in the canvas is a role (title, body, winAmount…). One configuration sets the font and the colours for all of them.',
+  summary: 'All canvas text is a role (title, body, winAmount…). One call sets the font and colours for all of them.',
   source: 'packages/core/src/ui/typography.ts',
   controls: {
     font: { type: 'select', value: 'Montserrat', options: ['Montserrat', 'Georgia', 'Impact', 'Courier New'], label: 'fontFamily' },
@@ -39,19 +39,19 @@ export default story({
   docs: `
 ## What it is
 
-The kit never asks for a font size. Text in the canvas is created with a **role**, and the role
-decides size, weight, case, outline and shadow:
+The kit never asks for a font size. Canvas text is created with a **role**, and the role sets
+size, weight, case, outline and shadow:
 
 \`\`\`ts
 const title = label('title', 'Free spins');
 \`\`\`
 
-The stage lists every role at its design size with its name. All of them are white with a dark
-outline by default, because a slot's text sits over art you do not control: turn on "Over a
-light picture" and it still reads.
+The stage lists every role at its design size. All are white with a dark outline by default,
+because slot text sits over art you do not control. Turn on "Over a light picture": it still
+reads.
 
-\`configureTypography\` changes the font and the colours for **everything created afterwards**:
-the kit's own screens (intro, bonus screens, announcers, the win box) and yours.
+\`configureTypography\` sets the font and colours for **everything created afterwards**: the
+kit's screens (intro, bonus screens, announcers, the win box) and yours.
 
 ## How to use it
 
@@ -82,15 +82,15 @@ const style = textStyle('winAmount', { fill: 0xffd23f });       // the raw style
 
 ## Gotchas
 
-- **Load the font first.** Canvas text is rasterized once: created before the font is in, it is
-  measured in the fallback font and comes out cut or mis-sized. \`await ensureFonts([...])\`
-  before building any scene.
-- A change of configuration does not touch text that already exists. Configure once at boot; for
-  a theme switch, rebuild the texts (this story does).
+- **Load the font first.** Canvas text is rasterized once. Created before the font loads, it is
+  measured in the fallback and comes out cut or mis-sized. \`await ensureFonts([...])\` before
+  building any scene.
+- Configuration does not touch existing text. Configure once at boot; for a theme switch,
+  rebuild the texts (this story does).
 - Sizes are **design units**: put the text in a scene or a \`SmartContainer\` and let the layout
   scale it. Do not set \`fontSize\` to fit a phone.
-- Some roles are upper case by design (\`title\`, \`prompt\`, \`bigWin\`…). Use \`setLabel\`, which
-  applies the role's case; assigning \`text\` directly skips it.
+- Some roles are upper case (\`title\`, \`prompt\`, \`bigWin\`…). \`setLabel\` applies the role's
+  case; assigning \`text\` directly skips it.
 `,
   async mount(ctx) {
     const stage = await ctx.pixi();

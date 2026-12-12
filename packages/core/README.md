@@ -5,7 +5,8 @@ The batteries-included game core for the **Artube RGS**. A game supplies a confi
 SignalR connection, `session`, the HUD, the round loop, free rounds, max win, reconnects, errors,
 autoplay, turbo, buy features, lucky bets, audio and gamification.
 
-Docs: [artubeplate.schmooky.dev](https://artubeplate.schmooky.dev).
+Docs: [artubeplate.schmooky.dev/docs](https://artubeplate.schmooky.dev/docs/). Storybook:
+[artubeplate.schmooky.dev/storybook](https://artubeplate.schmooky.dev/storybook/).
 
 Built on [open-slot-ui](https://github.com/schmooky/open-slot-ui) (`@open-slot-ui/dom` ≥ 0.18.12, the DOM HUD),
 [`@microsoft/signalr`](https://www.npmjs.com/package/@microsoft/signalr),

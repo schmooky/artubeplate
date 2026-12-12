@@ -16,7 +16,7 @@ export default story({
   order: 2,
   group: 'Announcers',
   title: 'Big wins: tiers, themes, the count',
-  summary: 'BIG → MEGA → EPIC with the amount counting up through them. Three looks, five themes, your own tier names and thresholds.',
+  summary: 'BIG, MEGA, EPIC while the amount counts up. Three looks, five themes, your own tier names and thresholds.',
   source: 'packages/core/src/ui/announcers/big-win.ts',
   controls: {
     play: { type: 'action', label: 'Play' },
@@ -32,10 +32,9 @@ export default story({
   docs: `
 ## What it is
 
-The celebration of a win worth celebrating. The amount counts up; each time it crosses a tier's
-threshold the title slams in again with the next name and colours, and \`onTier\` fires (your
-stinger, your coin burst). The count speeds up tier by tier, so an epic win does not take three
-times as long as a big one.
+The big win screen. The amount counts up. At each tier threshold the title slams in with the
+next name and colours, and \`onTier\` fires (your stinger, your coin burst). Each tier counts
+faster, so an epic win does not take three times as long as a big one.
 
 | Preset | Look |
 | --- | --- |
@@ -43,7 +42,7 @@ times as long as a big one.
 | \`minimalWin\` | A small caption, a hairline, a large amount. Typography only. |
 | \`neonWin\` | A neon sign that flickers on: tube frame, chasing bulbs. |
 
-All three take the same options, so a game can swap one for another.
+All three take the same options, so they swap freely.
 
 ## How to use it
 
@@ -80,27 +79,26 @@ if (x >= 15) {
 | \`plainTitle\` | none | A title for a win under the first tier (else the amount alone). |
 | \`hold\`, \`veil\` | 1.4 s, on | As for any announcement. |
 
-\`tierPlan(amount, x, tiers)\` is the timing as data (\`legs\` with \`tier\`, \`from\`, \`to\`, \`seconds\`, \`ease\`):
-use it to drive a presentation of your own on the same beat.
+\`tierPlan(amount, x, tiers)\` returns the timing as data (\`legs\` with \`tier\`, \`from\`, \`to\`, \`seconds\`, \`ease\`).
+Use it to time your own presentation to the same beat.
 
 ## What the artist delivers
 
-Nothing for the three presets: they are drawn in code and themed with colours.
+Nothing for the presets: they are drawn in code and themed with colours.
 
 For **word art per tier**: one image (or a Spine) per title, centred on its origin, about 900
-design units wide, on transparency. It replaces the text title of that tier (\`art\`); the
-amount, the light and the count stay the kit's. For a fully animated big win, see the Spine
-announcer story.
+design units wide, on transparency. It replaces that tier's text title (\`art\`). The amount,
+the light and the count stay the kit's. For a fully animated big win, see the Spine announcer
+story.
 
 ## Gotchas
 
-- \`x\` picks the tier, \`amount\` is what is shown. Pass \`round.win / bet\` with the bet the
-  round was **played** at, not the HUD's current bet after the player changed it.
+- \`x\` picks the tier, \`amount\` is shown. Use the bet the round was **played** at, not the
+  HUD's current bet.
 - Show the platform's amount (\`round.win\`). Never add up line wins yourself: a win cap may
   have cut the total.
-- The older \`WinAnnouncer\` class (2.x) still works and has the same tier format. It is a
-  container you pin and \`play()\`; it has no veil, no queue and no skip-hold. New games use the
-  stage.
+- The older \`WinAnnouncer\` class (2.x) still works, with the same tier format. It is a
+  container you pin and \`play()\`, with no veil, queue or skip-hold. New games use the stage.
 `,
   async mount(ctx) {
     const stage = await ctx.pixi();

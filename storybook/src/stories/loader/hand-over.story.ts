@@ -40,7 +40,7 @@ export default story({
   order: 2,
   group: 'Loader',
   title: 'Two screens: the hand-over',
-  summary: 'The platform’s screen first, then the studio’s, then the game. Each owns a stretch of the boot; no bare page between them.',
+  summary: 'The platform’s screen, then the studio’s, then the game. Each owns a stretch of the boot, with no bare page between.',
   source: 'packages/core/src/game/loader.ts',
   controls: {
     replay: { type: 'action', label: 'Replay the boot' },
@@ -61,20 +61,19 @@ new GameLoader([
 ]);
 \`\`\`
 
-Where one stretch ends, **the next screen is shown under the one that leaves**, and only then
-does the earlier one fade: there is never a frame of bare page. Each screen is told its *own*
-progress, 0..1 over its stretch, so both bars run from empty to full.
+Where one stretch ends, **the next screen is shown under the one that leaves**, then the earlier
+one fades: never a frame of bare page. Each screen gets its *own* progress, 0..1 over its
+stretch, so both bars run from empty to full.
 
-Three settings of \`from\` for the studio screen, on the control:
+Three values of \`from\` for the studio screen:
 
 - **0.6** (the default next to the Artube loader): Artube covers connecting, the studio the art.
 - **0.3**: the studio screen takes over earlier.
-- **1**: a **logo beat**. The studio screen shows only once everything is loaded, stays for
-  \`minMs\`, and leaves. Nothing is delayed by it except that beat.
+- **1**: a **logo beat**. The studio screen shows once everything is loaded, stays for
+  \`minMs\`, and leaves. It delays nothing but that beat.
 
-The first screen on this page is a stand-in written in the story (a plain object with \`show\`,
-\`setProgress\`, \`hide\`). The real Artube screen is injected into index.html by
-\`@artube/loader\`'s Vite plugin.
+The first screen here is a stand-in (a plain object with \`show\`, \`setProgress\`, \`hide\`).
+The real Artube screen is injected into index.html by \`@artube/loader\`'s Vite plugin.
 
 ## In a game
 
@@ -93,20 +92,20 @@ createArtubeGame({
 await ctx.loader.done();   // resolves as the last screen starts to show what is under it
 \`\`\`
 
-\`studio\` also takes a screen of your own (Pixi, Spine, Lottie): any object with
+\`studio\` also takes your own screen (Pixi, Spine, Lottie): any object with
 \`show()\`, \`setProgress(p)\`, \`hide()\`, and optionally \`remove()\`, \`minMs\`, \`revealAfterMs\`
 and \`from\`.
 
 ## Rules
 
 - **Artube's loading screen is mandatory on Artube.** \`loader: { artube: false }\` removes it,
-  and is for a deployment where the platform has agreed in writing that the game shows its own.
-  Do not ship it otherwise: the build fails the platform's checklist.
+  only for a deployment where the platform agreed in writing. Otherwise the build fails the
+  platform's checklist.
 - Without the Artube plugin in vite.config the boot still runs and warns in the console. That
-  warning is expected in this storybook.
+  warning is expected here.
 - Progress never moves backwards: a late milestone with a smaller number is ignored.
-- A boot error calls \`remove()\` on the active screen, at once, so the error dialog is not hidden
-  behind a loader. Implement \`remove\` if your \`hide\` takes time.
+- A boot error calls \`remove()\` on the active screen at once, so no loader hides the error
+  dialog. Implement \`remove\` if your \`hide\` takes time.
 `,
   async mount(ctx) {
     const stage = await ctx.pixi();

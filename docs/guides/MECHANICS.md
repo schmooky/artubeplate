@@ -14,7 +14,7 @@ in each. Choose a mechanic for the round you want: every gain in one number cost
 
 The library describes each mechanic as a recipe: the steps of a round, what chance decides at
 each, what the player sees, what the math must report. It is a design reference, published with playable rounds in the
-[mechanics library](https://artubeplate.schmooky.dev/#mechanics), with no simulator, no reel strips, no random generator and no command line. Do not
+[mechanics library](https://artubeplate.schmooky.dev/docs/#mechanics), with no simulator, no reel strips, no random generator and no command line. Do not
 add it as a dependency. Its books are another format and no converter exists. It files a mechanic
 by the part of the round's state it changes most, in eight umbrellas: Reels (17), Frame (17),
 Symbols (43), Values (15), Multipliers (20), Meters (25), Wins (40), Flow (40). Every id with its

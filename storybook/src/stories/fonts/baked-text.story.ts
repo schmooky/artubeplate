@@ -29,7 +29,7 @@ export default story({
   order: 4,
   group: 'Fonts',
   title: 'Baked localized text',
-  summary: 'Translated text compiled at build time into .silk bundles: no font download, no shaping in the browser, Arabic included. English and Arabic from the same six keys.',
+  summary: 'Translated text compiled at build time into .silk bundles. No font download, no shaping in the browser, Arabic included. English and Arabic from six keys.',
   source: 'docs/FONTS.md',
   controls: {
     locale: { type: 'select', value: 'en', options: ['en', 'ar'], label: 'Locale' },
@@ -41,16 +41,15 @@ export default story({
   docs: `
 ## What it shows
 
-Six messages, in English and in Arabic, drawn from files that \`@pixi-silk/compiler\` made at build
-time. The browser downloads **no font** for them and does **no shaping**: the letters, the line
-breaks, the right-to-left order and the plural forms are already in the bundle. All six are one
-draw call.
+Six messages in English and Arabic, from files \`@pixi-silk/compiler\` made at build time. The
+browser loads **no font** and does **no shaping**: letters, line breaks, right-to-left order and
+plural forms are in the bundle. All six are one draw call.
 
-- Switch **Locale** to \`ar\`: the text reads right to left and the letters join. No Arabic font is
-  loaded in this page.
-- Move **Free spins left**: the digits change in place. At 1 the English sentence changes to the
-  singular; Arabic has six plural forms and picks the right one.
-- Move **Width of the rules line**: the lines break again, without shaping.
+- Set **Locale** to \`ar\`: the text reads right to left and the letters join. No Arabic font is
+  loaded.
+- Move **Free spins left**: the digits change in place. At 1 English goes singular; Arabic picks
+  one of its six plural forms.
+- Move **Width of the rules line**: the lines rebreak, without shaping.
 - Change the **gold** colour: one style row is rewritten. No glyph moves.
 
 The log names the update tier of every change: \`value-fast\` (digits rewritten in place),
@@ -64,8 +63,8 @@ The log names the update tier of every change: \`value-fast\` (digits rewritten 
 | Arabic, Hebrew, Thai, Hindi: scripts the browser would need a font and a shaper for | The HUD's own \`messages\` for the bar: it is HTML and has its own translations |
 | A brand font in 30 languages without shipping the font files | A formatted money amount (see below) |
 
-It does not replace the HUD's translations. The bar, its menus and its dialogs are open-slot-ui:
-they take \`config.messages\`. Baked text is for the words your scene draws.
+It does not replace the HUD's translations. The bar, menus and dialogs are open-slot-ui and take
+\`config.messages\`. Baked text is for the words your scene draws.
 
 ## The files
 
@@ -96,9 +95,9 @@ The sheet of this story:
 
 ## Loading it in a game
 
-Put the compiler's output under \`src/\`, not under \`public/\`. Imported as URLs, the files get
-content-hashed names from the bundler, which is what the Artube CDN needs. The bundle refers to
-its pages by their plain names, so hand \`addBundle\` a function that maps them:
+Put the compiler's output under \`src/\`, not \`public/\`. Imported as URLs, the files get
+content-hashed names, which the Artube CDN needs. The bundle names its pages plainly, so give
+\`addBundle\` a function that maps them:
 
 \`\`\`ts
 import { Assets, extensions } from 'pixi.js';
@@ -130,34 +129,34 @@ const left = new SilkMessage(set.get('left'));
 left.set({ count: 9 });                                          // only the digits are rewritten
 \`\`\`
 
-\`ctx.hud.ui.locale\` is the language the session asked for (\`?lng=\`), the same one the HUD uses.
-Only that locale's bundle and pages are downloaded.
+\`ctx.hud.ui.locale\` is the session's language (\`?lng=\`), the same as the HUD's. Only that
+locale's bundle and pages download.
 
 ## Money
 
-A number slot bakes digits, separators, a minus and a percent sign: \`0123456789,.-−%+\`. It does
-not bake currency signs, and it does not know the session's currency format. For an amount, put
-the baked caption next to a \`SilkText\` (or a win box) that shows the string the game already
-formats (\`ctx.hud.format(amount)\` in a phase).
+A number slot bakes digits, separators, a minus and a percent sign: \`0123456789,.-−%+\`. No
+currency signs, and no session currency format. For an amount, put the baked caption next to a
+\`SilkText\` (or a win box) showing the game's formatted string (\`ctx.hud.format(amount)\` in a
+phase).
 
 ## Gotchas
 
 - \`extensions.add(silkBundleLoader)\` before the first \`Assets.load\` of a \`.silk\` file. Nothing
   registers itself.
-- Keep \`no-inline\` in the query. Without it Vite turns a file under 4 KB into a \`data:\` URL, and
-  the loader only knows a URL that ends in \`.silk\`. A locale with a few strings is that small.
-- Baked text needs WebGL2 or WebGPU. Pass the renderer to \`Silk.create\` and it tells you.
-- Do not put the atlas pages in \`raw-assets/\`. AssetPack would resize and recompress them, and
-  they hold distances, not a picture.
+- Keep \`no-inline\` in the query. Without it Vite inlines a file under 4 KB as a \`data:\` URL,
+  and the loader only knows URLs ending in \`.silk\`. A small locale is that small.
+- Baked text needs WebGL2 or WebGPU. \`Silk.create\` tells you, given the renderer.
+- Keep atlas pages out of \`raw-assets/\`. AssetPack would resize and recompress them, and they
+  hold distances, not a picture.
 - Family and weight are baked. \`theme.set\` changes paint (fill, outline, shadow, glow) only. A
   new font is a new compile.
 - A message's origin is its top left corner. Its size is \`message.layout.width\` and \`.height\`.
-- Look at big text closely after the first compile. A font whose outlines overlap (many static
-  files cut from a variable font do, this Montserrat included) shows thin seams in the default
-  \`msdf\` pages. \`"atlas": { "kind": "sdf", "emSize": 56 }\` in \`silk.config.json\` is what this
-  story uses: fewer seams, smaller pages, slightly rounder corners.
-- The fonts you bake from need a licence that allows it. This story's bundle is baked from
-  Montserrat and Noto Sans Arabic (both SIL Open Font License).
+- Check big text after the first compile. A font with overlapping outlines (many static cuts of
+  a variable font, this Montserrat included) shows thin seams in the default \`msdf\` pages. This
+  story uses \`"atlas": { "kind": "sdf", "emSize": 56 }\` in \`silk.config.json\`: fewer seams,
+  smaller pages, slightly rounder corners.
+- The font licence must allow baking. This story bakes Montserrat and Noto Sans Arabic (both SIL
+  Open Font License).
 `,
   async mount(ctx) {
     const stage = await ctx.pixi();

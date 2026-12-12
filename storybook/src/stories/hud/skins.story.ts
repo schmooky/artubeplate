@@ -46,7 +46,7 @@ export default story({
   order: 4,
   group: 'HUD',
   title: 'Skins: any display object as a button',
-  summary: 'Replace a button of the bar with your own Pixi object. The HUD keeps the layout and the input; the skin shows the state it is told.',
+  summary: 'Swap a bar button for your own Pixi object. The HUD keeps layout and input; the skin shows the state it is given.',
   source: 'packages/core/src/hud/silk-hud.ts',
   viewport: 'desktop',
   controls: {
@@ -56,8 +56,8 @@ export default story({
   docs: `
 ## What it is
 
-A skin is a display object behind a four-member contract. The HUD positions and scales it into
-the button's slot, and calls \`update\` whenever the pointer state or the control's face changes:
+A skin is a display object with a four-member contract. The HUD fits it into the button's slot
+and calls \`update\` when the pointer state or the control's face changes:
 
 \`\`\`ts
 interface HudButtonSkin {
@@ -74,7 +74,7 @@ interface HudButtonSkin {
 - \`busy\` is true while a round runs; \`active\` while the control's panel is open.
 
 Use a skin when the button is **art that moves by itself**: a Spine lever, a sprite sheet, a
-particle ring. For a different static face, a painter is less code (previous story).
+particle ring. For a static face, a painter is less code (previous story).
 
 Hover, press and play a round: the log shows every call the HUD makes into the skin.
 
@@ -101,13 +101,13 @@ For a Spine skeleton there is a ready adapter, \`spineButtonSkin(button)\`: see 
 
 ## Gotchas
 
-- The skin never listens to the pointer. The invisible HTML button under it does, so the keyboard,
+- The skin never listens to the pointer. The invisible HTML button under it does, so keyboard,
   hold-to-spin and screen readers keep working.
-- Draw the view **centred on (0, 0)** and tell the truth in \`size\`: the HUD fits that size into
-  the slot. A skin larger than its \`size\` overlaps its neighbours.
+- Draw the view **centred on (0, 0)** and give its real \`size\`: the HUD fits that size into the
+  slot. A skin larger than its \`size\` overlaps its neighbours.
 - \`setSkin(name, null)\` gives the stock face back and calls the old skin's \`destroy()\`.
-- With \`pixi: { renderOnDemand: true }\` a skin that animates by itself must hold the frame gate
-  (\`stage.hold()\`) while it moves, or it only moves when something else draws a frame.
+- With \`pixi: { renderOnDemand: true }\` a skin that animates must hold the frame gate
+  (\`stage.hold()\`) while it moves, or it moves only when something else draws a frame.
 `,
   async mount(ctx) {
     const mini = await startMiniGame(ctx);

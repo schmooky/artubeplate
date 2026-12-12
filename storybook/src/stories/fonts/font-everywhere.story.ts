@@ -9,7 +9,7 @@ export default story({
   order: 2,
   group: 'Fonts',
   title: 'Changing the font everywhere',
-  summary: 'A game has text in three places: the HUD, the canvas, and the painted bar. One family, set in the right two places, covers all of them.',
+  summary: 'Text lives in three places: the HUD, the canvas and the painted bar. Set one family in two places to cover all three.',
   source: 'docs/FONTS.md',
   viewport: 'desktop',
   controls: {
@@ -22,7 +22,7 @@ export default story({
   docs: `
 ## What it shows
 
-The mini game above has text in the three places every game on the kit has:
+Every game on the kit has text in three places:
 
 | Where | What draws it | What sets its font |
 | --- | --- | --- |
@@ -30,11 +30,11 @@ The mini game above has text in the three places every game on the kit has:
 | The picture of the bar on the canvas | The Silk HUD, with pixi-silk | Nothing: it takes each text's family from the HTML it mirrors. \`paint.theme.font\` overrides it. |
 | Text in the scene (the readout here; in a game the intro, the win box, announcers) | Pixi \`Text\` in typography roles | \`configureTypography({ fontFamily })\` |
 
-Pick a family and turn the switches. With the first two on, every piece of text changes. The story
-restarts the game on each change, because all three are boot settings.
+Pick a family and flip the switches. With the first two on, all text changes. The game restarts
+on each change, since all three are boot settings.
 
-The storybook only bundles Montserrat. The other families in the list are system fonts, so they
-need no loading; on a machine without one the browser falls back to the next name in the stack.
+Only Montserrat is bundled. The others are system fonts; if one is missing, the browser falls back
+to the next name in the stack.
 
 ## How to use it
 
@@ -66,26 +66,25 @@ createArtubeGame({
 });
 \`\`\`
 
-The boot error screen and the canvas menu (\`mountSilkMenu\`) read the HUD theme's family too, so
-they follow without a setting of their own.
+The boot error screen and the canvas menu (\`mountSilkMenu\`) follow the HUD theme's family too.
 
 ## The third switch, and why it is off
 
 \`paint: { theme: { font } }\` replaces the family of every text **the Silk HUD paints**. The
-layout still comes from the HTML bar, which measured its boxes in the HTML font. Turn the HUD
-theme off and the third switch on: the painted words no longer fit the boxes they were measured
-for. Use it only for a family with the same metrics as the HTML one, or to compare.
+layout still comes from the HTML bar, measured in the HTML font. Turn the HUD theme off and the
+third switch on: the painted words no longer fit their boxes. Use it only for a family with the
+same metrics, or to compare.
 
 ## Gotchas
 
 - \`configureTypography\` changes text created **afterwards**. Call it once, at boot.
-- The HUD's default family is \`system-ui, sans-serif\`: a different font on every platform. Set
-  the theme's family if the bar must look the same everywhere.
+- The HUD's default family is \`system-ui, sans-serif\`, which differs per platform. Set the
+  theme's family if the bar must look the same everywhere.
 - Load every weight you use. The bar uses 400 and 700, the typography roles 600, 700 (\`caption\`),
-  800 and 900. A weight that is not loaded is replaced by the nearest one that is.
+  800 and 900. A missing weight falls back to the nearest loaded one.
 - \`ensureFonts\` loads the basic Latin file of a split font. For Polish, Czech, Turkish or
   Cyrillic text load the subset by text: \`document.fonts.load('800 1em Montserrat', 'ąęł zł')\`
-  (see [Fonts and text](https://artubeplate.schmooky.dev/#fonts)).
+  (see [Fonts and text](https://artubeplate.schmooky.dev/docs/#fonts)).
 - A family name with a space needs quotes inside the string: \`'"Noto Sans", sans-serif'\`.
 `,
   async mount(ctx) {

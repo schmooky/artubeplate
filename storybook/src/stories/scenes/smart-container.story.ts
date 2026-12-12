@@ -20,7 +20,7 @@ export default story({
   order: 3,
   group: 'Scenes',
   title: 'SmartContainer: one layout, both orientations',
-  summary: 'A container that fits a design canvas into an area of the screen and keeps its pinned children in place as the screen turns and resizes.',
+  summary: 'Fits a design canvas into an area of the screen and keeps pinned children in place as the screen turns and resizes.',
   source: 'packages/core/src/scenes/SmartContainer.ts',
   controls: {
     bar: { type: 'number', value: 90, min: 0, max: 300, step: 10, label: 'Room kept at the bottom (px)' },
@@ -33,18 +33,17 @@ export default story({
   docs: `
 ## What it is
 
-A slot is drawn once and shown on a wide desktop, an upright phone and a phone on its side.
-\`SmartContainer\` is how the kit does that without layout code per screen:
+A slot is drawn once and shown on desktop, an upright phone and a sideways phone.
+\`SmartContainer\` does that with no layout code per screen:
 
-1. You name a **design canvas** per orientation, in your art's units (here 1920×1000 landscape,
+1. Name a **design canvas** per orientation, in your art's units (here 1920×1000 landscape,
    1080×1500 portrait).
 2. The container **fits** that canvas into a **viewport**: the window, or any area, such as "the
    screen above the HUD bar".
 3. Children are **pinned** in design units, with overrides per orientation.
 
-Switch the viewport picker between Desktop and the two phones, and change the room at the
-bottom: the dashed line is the viewport, the tinted box the design canvas, and nothing in the
-story computes a position.
+Switch the viewport and change the room at the bottom. The dashed line is the viewport, the
+tinted box the design canvas. The story computes no positions.
 
 ## How to use it
 
@@ -75,16 +74,14 @@ correctionOffsetY: -120 } })\` puts its origin 120 design units above the centre
 
 ## Gotchas
 
-- \`onLayout\` is called from **inside the constructor**. Use its argument, not a field you assign
-  from the constructor's result: that field is still undefined on the first call.
-- A viewport measures on demand. \`windowViewport()\` and \`hudPlayArea()\` keep themselves
-  current; one of your own (\`new SmartViewport(() => rect)\`) needs \`refresh()\` when its area
-  moves.
-- "Portrait" is the **viewport** being taller than wide, not the device. A square counts as
-  landscape.
+- \`onLayout\` is called **inside the constructor**. Use its argument, not a field set from the
+  constructor's result: that field is undefined on the first call.
+- \`windowViewport()\` and \`hudPlayArea()\` keep themselves current. Your own
+  (\`new SmartViewport(() => rect)\`) needs \`refresh()\` when its area moves.
+- "Portrait" means the **viewport** is taller than wide, not the device. A square is landscape.
 - Pins scale with the canvas. A piece that must keep its pixel size (a 1 px hairline) does not
   belong in one.
-- \`destroy()\` unsubscribes from the viewport. A container you only remove from its parent keeps
+- \`destroy()\` unsubscribes from the viewport. A container only removed from its parent keeps
   laying out.
 `,
   async mount(ctx) {

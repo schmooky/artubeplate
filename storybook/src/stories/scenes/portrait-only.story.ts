@@ -13,14 +13,14 @@ export default story({
   order: 5,
   group: 'Scenes',
   title: 'A portrait-only game',
-  summary: 'An upright game on any screen: a column on a desktop with the game’s art blurred at the sides, and a prompt to turn a phone held sideways.',
+  summary: 'An upright game on any screen: a column on desktop with blurred art at the sides, and a turn prompt on a sideways phone.',
   source: 'packages/core/src/game/portrait.ts',
   viewport: 'desktop',
   controls: {
     blur: { type: 'number', value: 32, min: 0, max: 80, step: 2, label: 'Side blur (px)' },
     dim: { type: 'number', value: 0.35, min: 0, max: 0.9, step: 0.05, label: 'Side dim' },
-    picture: { type: 'boolean', value: true, label: 'Game art at the sides (off: the colour alone)' },
-    aspect: { type: 'select', value: '9:16', options: Object.keys(ASPECTS), label: 'Column aspect on a wide screen' },
+    picture: { type: 'boolean', value: true, label: 'Game art at the sides (off: colour only)' },
+    aspect: { type: 'select', value: '9:16', options: Object.keys(ASPECTS), label: 'Column aspect, wide screen' },
     turn: { type: 'boolean', value: false, label: 'Preview the turn prompt' },
   },
   docs: `
@@ -42,30 +42,30 @@ createArtubeGame({
 | Upright phone, tablet held upright | The game fills the screen. |
 | Phone held sideways | A prompt: a turning phone and "Turn your phone upright". The game waits under it. |
 
-Everything of the game is in the column: the canvas, the bar (the upright phone bar on every
-device), its dialogs, the canvas menu, the loading screens. Switch the viewport to Portrait to see
-it fill the screen. Open this story on a phone and turn it to see the prompt, or use the control.
+The whole game is in the column: the canvas, the bar (the upright phone bar on every device),
+its dialogs, the canvas menu, the loading screens. Switch the viewport to Portrait to see it fill
+the screen. Turn a phone, or use the control, to see the prompt.
 
 ## The backdrop
 
 CSS only: one layer behind the column with \`background-size: cover\` and \`filter: blur()\`. No
-second renderer. Without \`backdrop\` the studio loading screen's \`background\` is used, and
-without either the sides are \`color\`. Change it at run time (a bonus with its own art):
+second renderer. Without \`backdrop\` the studio loading screen's \`background\` is used; without
+either, the sides are \`color\`. To change it at run time (a bonus with its own art):
 \`ctx.portrait.update({ backdrop: bonusArt })\`.
 
 ## The prompt
 
-On a touch screen held sideways and at most 600 px tall (\`turn.phoneMax\`). While it is up no
-tap or key reaches the game, autoplay and free rounds wait, and the sound is off. The game keeps
-its upright size under it, so turning back is no relayout. Its copy comes from
-\`config.messages\`: \`portrait_turn_title\`, \`portrait_turn_note\`.
+Shows on a touch screen held sideways and at most 600 px tall (\`turn.phoneMax\`). While it is up
+no tap or key reaches the game, autoplay and free rounds wait, and sound is off. The game keeps
+its upright size, so turning back needs no relayout. Copy comes from \`config.messages\`:
+\`portrait_turn_title\`, \`portrait_turn_note\`.
 
 ## What the game does
 
-Lay out for portrait only, in the play area: \`hudPlayArea(host)\`. Never \`windowViewport()\`,
-the default viewport of a \`SmartContainer\`: it reads the window, which on a desktop is wide.
+Lay out for portrait only, in the play area: \`hudPlayArea(host)\`. Never \`windowViewport()\`
+(the default viewport of a \`SmartContainer\`): it reads the window, which is wide on desktop.
 
-See [Portrait-only games](https://artubeplate.schmooky.dev/#portrait).
+See [Portrait-only games](https://artubeplate.schmooky.dev/docs/#portrait).
 `,
   async mount(ctx) {
     const look = (): { blur: number; dim: number; backdrop: string | false; aspect: number } => ({

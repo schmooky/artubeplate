@@ -8,7 +8,7 @@ export default story({
   order: 3,
   group: 'Dev tools',
   title: 'The dev isles: stats and your own meters',
-  summary: 'Islands that grow out of the canvas edge: frames per second, CPU per frame, draw calls, and any live number you hand in.',
+  summary: 'Islands on the canvas edge: frames per second, CPU per frame, draw calls, and any live number you pass in.',
   source: 'packages/core/src/dev/isles.ts',
   controls: {
     edge: { type: 'select', value: 'left', options: ['left', 'right', 'top', 'bottom'], label: 'stats.edge' },
@@ -19,22 +19,21 @@ export default story({
   docs: `
 ## What it is
 
-The dev tools on screen are two **isles**: pixi-silk islands that rest as a lip on an edge of the
-canvas and open on a tap or a drag.
+Two **isles**: pixi-silk islands that rest as a lip on a canvas edge and open on a tap or drag.
 
-- **Stats** (left edge): frames per second, CPU time per render, draw calls per frame, plus any
-  meter you add. It holds no mock code, so it can be shown on a real launch too.
-- **Cheats** (right edge): the cheat catalogue. It needs the mock RGS; see the Cheats story.
+- **Stats** (left edge): frames per second, CPU time per render, draw calls per frame, plus your
+  own meters. No mock code, so it works on a real launch too.
+- **Cheats** (right edge): the cheat catalogue. Needs the mock RGS; see the Cheats story.
 
-They draw on the stage's overlay layer, above the HUD, and redraw only while they move or a
-number changes, so an idle isle costs nothing.
+They draw on the stage's overlay layer, above the HUD, and redraw only when they move or a number
+changes. An idle isle costs nothing.
 
-This page mounts the stats isle alone on a bare stage. Raise **Moving sprites** until the frame
-rate drops and watch the meters: that is the use of it, on a phone, with your real scene.
+Here the stats isle runs alone on a bare stage. Raise **Moving sprites** until the frame rate
+drops and watch the meters. In practice, do this on a phone with your real scene.
 
 ## In a game
 
-You do not mount anything. \`createArtubeGame\` does, on the mock RGS:
+\`createArtubeGame\` mounts them on the mock RGS:
 
 \`\`\`ts
 createArtubeGame({
@@ -78,10 +77,9 @@ A meter is \`{ title, value, format? }\` where \`value\` is a pixi-silk signal o
 
 - The third argument is the dev tools. Pass \`null\` and there is no cheats isle, whatever the
   options say.
-- Import from \`@artubeplate/core/dev/isles\`, not \`/dev\`: the isles pull in pixi-silk's island
-  code, and the headless tools must stay importable in a test with no renderer.
-- A tab in the background is throttled by the browser: the FPS you read there is the browser's,
-  not your game's.
+- Import from \`@artubeplate/core/dev/isles\`, not \`/dev\`. The isles pull in pixi-silk's island
+  code; the headless tools must stay importable in a test with no renderer.
+- The browser throttles background tabs. The FPS there is the browser's, not your game's.
 `,
   async mount(ctx) {
     const stage = await ctx.pixi();

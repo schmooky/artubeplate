@@ -22,9 +22,9 @@ export default story({
   docs: `
 ## What it is
 
-\`CartoonFx\` is the kit's particle bursts: the pop when a symbol wins, the dust when a reel
-lands, the confetti over a big win. It runs on **pylinka** (GPU particles for Pixi 8), so a
-hundred particles cost the same as ten.
+\`CartoonFx\` is the kit's particle bursts: the pop on a winning symbol, the dust when a reel
+lands, confetti over a big win. It runs on **pylinka** (GPU particles for Pixi 8), so a hundred
+particles cost the same as ten.
 
 **Click anywhere on the stage** to burst there.
 
@@ -56,24 +56,23 @@ fx.destroy();
 
 ## What the artist delivers
 
-Nothing is required: every kind has a texture drawn in code (white, tinted by the preset). For
-your own look, one small PNG per kind (or several: each particle picks one), **white or light on
-transparent, about 64 to 128 px, centred**. Colour comes from the art itself, so deliver each
-colour you want as its own image.
+Nothing: every kind has a texture drawn in code (white, tinted by the preset). For your own
+look, one small PNG per kind (or several: each particle picks one), **white or light on
+transparent, about 64 to 128 px, centred**. Colour comes from the art, so deliver each colour as
+its own image.
 
 ## Gotchas
 
-- \`create\` is async (it loads pylinka) and needs **WebGL2 or WebGPU**. Where it cannot start it
-  still resolves, \`fx.enabled\` is false and every burst is a no-op: never wait on a burst for
+- \`create\` is async (it loads pylinka) and needs **WebGL2 or WebGPU**. If it cannot start it
+  still resolves, \`fx.enabled\` is false and every burst does nothing. Never wait on a burst for
   game logic.
-- A burst pops **one frame after** the call. That is by design (the emitter moves first, then
-  spawns from a standstill), not lag.
-- The \`layer\` must be static. Sizes and speeds are in its units, so a layer inside a
+- A burst pops **one frame after** the call, by design (the emitter moves first, then spawns
+  from a standstill). It is not lag.
+- The \`layer\` must not move. Sizes and speeds are in its units, so a layer inside a
   \`SmartContainer\` scales its bursts with the board.
 - With \`renderOnDemand\`, hold the stage while a burst plays (\`const release = stage.hold()\`),
   or the particles freeze when nothing else asks for a frame.
-- pylinka is an optional peer dependency: a game that never calls \`CartoonFx.create\` does not
-  ship it.
+- pylinka is an optional peer: a game that never calls \`CartoonFx.create\` does not ship it.
 `,
   async mount(ctx) {
     const stage = await ctx.pixi();

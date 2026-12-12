@@ -10,7 +10,7 @@ export default story({
   order: 1,
   group: 'Announcers',
   title: 'Announcers: every preset',
-  summary: 'The announcer stage and the presets the kit ships: big wins, the feature trigger, the total, the max win, toasts. Pick one and play it.',
+  summary: 'The announcer stage and its presets: big wins, feature trigger, total, max win, toasts. Pick one and play it.',
   source: 'packages/core/src/ui/announce-stage.ts',
   controls: {
     preset: { type: 'select', value: 'tieredBigWin', options: NAMES, label: 'preset' },
@@ -25,23 +25,23 @@ export default story({
 ## What it is
 
 An **announcer** is anything shown over the game to say something happened: a big win, "FREE
-SPINS", the feature's total, "+5 SPINS". The **\`AnnouncerStage\`** is the one place they all go
-through, so what they share is written once:
+SPINS", the feature's total, "+5 SPINS". They all go through the **\`AnnouncerStage\`**, which
+runs the shared steps:
 
 \`\`\`
 veil in → show → run (a count-up) → settle → hold → hide → veil out
 \`\`\`
 
-\`announce()\` resolves when all of it is gone, with how it ended (\`'done'\`, \`'skipped'\`,
-\`'replaced'\`, \`'failed'\`…). It **never rejects**: an announcer that throws is taken off, the
-veil with it. A broken celebration must not hold a paid round.
+\`announce()\` resolves when it is all gone, with how it ended (\`'done'\`, \`'skipped'\`,
+\`'replaced'\`, \`'failed'\`…). It **never rejects**: an announcer that throws is removed with its
+veil. A broken celebration must not hold a paid round.
 
 | Preset | Lane | |
 | --- | --- | --- |
 ${table}
 
-\`announce\` stops the round until it is gone. \`toast\` has a lane of its own: it does not wait
-for a big win, does not dim the game and takes no taps.
+\`announce\` holds the round until it is gone. \`toast\` has its own lane: it does not wait for a
+big win, does not dim the game and takes no taps.
 
 ## How to use it
 
@@ -70,13 +70,12 @@ Per call: \`veil\` (\`true\`, \`false\` or its options), \`hold\` (seconds, \`'t
 
 ## Gotchas
 
-- **Skip is not cancel.** A skip jumps the announcer to its end state (the exact amount, the
-  final tier), shortens the hold to \`skipHold\` (0.8 s) and plays the exit faster. The player
-  always sees the final number.
-- A hold the game owns (a promise, \`open()\`) is **not** ended by a skip. Its owner decides.
-- \`hold: 'tap'\` waits for ever. Under autoplay or in a replay pass seconds instead.
-- \`speed()\` is read when the announcement starts. A slam that arrives later is a \`skip()\`.
-- With \`renderOnDemand\`, pass \`awake: () => stage.hold()\` so frames keep coming while
+- **Skip is not cancel.** A skip jumps to the end state (exact amount, final tier), cuts the
+  hold to \`skipHold\` (0.8 s) and plays the exit faster. The player always sees the final number.
+- A skip does **not** end a hold the game owns (a promise, \`open()\`). Its owner decides.
+- \`hold: 'tap'\` waits for ever. Under autoplay or in a replay, pass seconds.
+- \`speed()\` is read when the announcement starts. A later slam is a \`skip()\`.
+- With \`renderOnDemand\`, pass \`awake: () => stage.hold()\` to keep frames coming while
   something is on.
 - The presets draw with pixi-silk: they need the kit's stage (\`createStage\`).
 `,

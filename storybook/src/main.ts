@@ -53,13 +53,15 @@ sidebar.id = 'sb-stories';
 sidebar.setAttribute('aria-label', 'Stories');
 const main = h('main', 'sb-main');
 
-const DOCS = 'https://artubeplate.schmooky.dev/';
+// The brand goes home to the landing; the site is landing, docs/ and storybook/.
+const HOME = 'https://artubeplate.schmooky.dev/';
+const BRAND = '<span class="sb-mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><strong>artubeplate</strong><span>storybook</span>';
 
 // ── the bar on a phone: the brand and a button that slides the stories in ─────
 const topbar = h('header', 'sb-topbar');
 const topBrand = h('a', 'sb-brand');
-topBrand.href = DOCS;
-topBrand.innerHTML = '<strong>artubeplate</strong><span>storybook</span>';
+topBrand.href = HOME;
+topBrand.innerHTML = BRAND;
 const navButton = h('button', 'sb-button sb-nav-toggle', 'Stories');
 navButton.type = 'button';
 navButton.setAttribute('aria-controls', sidebar.id);
@@ -79,9 +81,9 @@ app.append(topbar, sidebar, scrim, main);
 
 // ── sidebar ──────────────────────────────────────────────────────────────────
 const brand = h('a', 'sb-brand');
-brand.href = DOCS;
-brand.title = 'artubeplate docs';
-brand.innerHTML = '<strong>artubeplate</strong><span>storybook</span>';
+brand.href = HOME;
+brand.title = 'artubeplate home';
+brand.innerHTML = BRAND;
 const filter = h('input', 'sb-filter');
 filter.type = 'search';
 filter.placeholder = 'Filter stories';

@@ -69,7 +69,7 @@ export default story({
   order: 3,
   group: 'Announcers',
   title: 'Your own announcer, and the veil',
-  summary: 'Any display object can be announced; a hand-written announcer is one object with five small methods. Plus the veil’s shapes and the three kinds of hold.',
+  summary: 'Announce any display object, or write an announcer as one object with five small methods. Plus the veil’s shapes and the three kinds of hold.',
   source: 'packages/core/src/ui/announce-stage.ts',
   controls: {
     container: { type: 'action', label: 'announce(aContainer)' },
@@ -85,13 +85,13 @@ export default story({
   docs: `
 ## What it is
 
-The presets are one way to fill the announcer stage. The stage also takes:
+Besides the presets, the announcer stage takes:
 
-1. **Any display object.** A sprite of word art, a container you built, a Spine skeleton:
-   \`announce(thing)\` pops it in, holds, fades it out and hands it back as it was (parent,
-   position, scale, alpha). \`containerAnnouncer(thing, { enter, exit, size })\` picks the moves.
-2. **An \`Announcement\` you write.** A plain object: a \`view\` and up to five methods. The story
-   has one (\`coinCount\`, about 40 lines): open its source.
+1. **Any display object.** Word art, a container, a Spine skeleton. \`announce(thing)\` pops it
+   in, holds, fades it out and hands it back as it was (parent, position, scale, alpha).
+   \`containerAnnouncer(thing, { enter, exit, size })\` picks the moves.
+2. **An \`Announcement\` you write.** A plain object: a \`view\` and up to five methods. See
+   \`coinCount\` in this story's source (about 40 lines).
 
 | Method | When | Returns |
 | --- | --- | --- |
@@ -101,14 +101,14 @@ The presets are one way to fill the announcer stage. The stage also takes:
 | \`hide(ctx)\` | The exit. Default: a short fade. | The same. |
 | \`dispose()\` | Off stage for good. | Destroy what you made. |
 
-Hand back **GSAP animations** where you can: the stage plays them at the round's speed and, on
-a skip, puts them on their last frame for you. Then \`settle\` is where you write the final
-amount, so a skip can never leave "€173.40" on screen for a €250 win.
+Return **GSAP animations** where you can: the stage plays them at the round's speed and jumps
+them to their last frame on a skip. Write the final amount in \`settle\`, so a skip never leaves
+"€173.40" on screen for a €250 win.
 
 ## The veil
 
-"Just make it dark." One sheet under the announcer dims the game, so the same announcer reads
-over any scene. \`veil: true\`, or options:
+A sheet under the announcer dims the game, so the announcer reads over any scene.
+\`veil: true\`, or options:
 
 \`\`\`ts
 await announcer.announce(wordArt, {
@@ -118,8 +118,8 @@ await announcer.announce(wordArt, {
 \`\`\`
 
 \`shape\`: \`flat\` (default, black at 0.72), \`vignette\` (darker at the edges), \`spotlight\` (a lit
-circle). \`blockInput\` (default true) swallows taps on the game underneath; \`hideHud\` takes the
-HUD away while it is up (the stage needs its \`hud: { hide, show }\` hooks for that).
+circle). \`blockInput\` (default true) swallows taps on the game below. \`hideHud\` hides the HUD
+while the veil is up (the stage needs its \`hud: { hide, show }\` hooks).
 
 ## Three kinds of hold
 
@@ -137,15 +137,15 @@ await banner.done;
 ## What the artist delivers
 
 For a static announcer: the art **centred on its origin**, on transparency, sized for a
-1920×1080 frame (landscape) and readable when the stage scales it into a 1080×1920 one. Say how
-big the box that must stay on screen is (\`size\`): the stage fits that, not the art's glow.
+1920×1080 frame and readable when scaled into 1080×1920. Give the box that must stay on screen
+(\`size\`): the stage fits that, not the art's glow.
 
 ## Gotchas
 
-- The stage puts the view under its own layer while it shows. A container you pass is given
-  back afterwards unless \`destroy: true\`.
-- A promise-returning phase cannot be fast-forwarded by the stage: implement \`skip(phase)\` to
-  stop what you started.
+- The stage moves the view into its own layer while it shows, then gives it back unless
+  \`destroy: true\`.
+- The stage cannot fast-forward a phase that returns a promise: implement \`skip(phase)\` to stop
+  what you started.
 - An announcer that throws resolves \`'failed'\` and is logged; the round goes on. Check the
   console when something "does not show".
 `,

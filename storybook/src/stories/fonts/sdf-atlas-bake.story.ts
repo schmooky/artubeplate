@@ -34,7 +34,7 @@ export default story({
   order: 3,
   group: 'Fonts',
   title: 'The SDF atlas: baking glyphs',
-  summary: 'pixi-silk text bakes each glyph once, the first time it is drawn. See the atlas fill, measure the cost, and pay it under the loader instead of in front of the player.',
+  summary: 'pixi-silk text bakes each glyph once, on first draw. Watch the atlas fill, measure the cost, and pay it under the loader, not in front of the player.',
   source: 'docs/FONTS.md',
   controls: {
     set: { type: 'select', value: 'Latin', options: Object.keys(SETS), label: 'Characters' },
@@ -46,29 +46,28 @@ export default story({
   docs: `
 ## What it shows
 
-Every piece of pixi-silk text (\`SilkText\`, \`drawText\`, so the Silk HUD and the canvas menu too)
-takes its glyphs from one texture: \`SdfAtlas.shared\`. The picture at the top is that texture.
+All pixi-silk text (\`SilkText\`, \`drawText\`, so also the Silk HUD and the canvas menu) takes its
+glyphs from one texture, \`SdfAtlas.shared\`. The picture at the top is that texture.
 
-A glyph is not in it until some text needs it. The first time it does, the glyph is drawn on a 2D
-canvas at 48 px, turned into a distance field, and written into the atlas. That is **the bake**.
-It costs CPU time, once per glyph and font. After it the glyph is free at any size.
+A glyph enters it the first time some text needs it: drawn on a 2D canvas at 48 px, turned into a
+distance field, written into the atlas. That is **the bake**. It costs CPU once per glyph and
+font. After that the glyph is free at any size.
 
 Try it:
 
-1. Press **Show the text**. The log says how long the text took to build, and how many glyphs
-   were baked for it. This is what a player gets when a scene shows new text for the first time.
-2. Press **Start over**, then **Pre-bake**, then **Show the text**. The same text now builds in
-   a fraction of the time, because its glyphs were already there.
+1. Press **Show the text**. The log shows the build time and how many glyphs were baked. A player
+   gets this when a scene shows new text for the first time.
+2. Press **Start over**, **Pre-bake**, then **Show the text**. The same text builds in a fraction
+   of the time.
 
-The bar under the atlas is the main-thread time of the last button, against one frame at 60 Hz
-(the white mark). The bake of a whole alphabet is longer than one frame on a phone. One new digit
-is not.
+The bar under the atlas is the main-thread time of the last button. The white mark is one frame
+at 60 Hz. A whole alphabet takes longer than a frame on a phone. One new digit does not.
 
 ## When the kit bakes
 
 | Text | Bakes |
 | --- | --- |
-| The Silk HUD | In the first frame of the bar's fade-in, after the loader has gone. The bar paints nothing while it is hidden. A character it has not shown yet (a digit that was not in the balance) bakes when it first appears. |
+| The Silk HUD | In the first frame of the bar's fade-in, after the loader. Nothing is painted while hidden. A new character (a digit not yet in the balance) bakes when it first appears. |
 | The canvas menu | When a page is first opened. |
 | Your own \`SilkText\` and \`drawText\` | When first drawn. A counter or a title that appears mid round bakes mid round. |
 
@@ -95,24 +94,22 @@ prebakeGlyphs('0123456789.,:-+×%€$£ ABCDEFGHIJKLMNOPQRSTUVWXYZ', [
 ]);
 \`\`\`
 
-The bar needs no call: the kit paints it while it is still hidden under the loader, so its
-glyphs are in the atlas before it shows.
+The bar needs no call: the kit paints it under the loader, so its glyphs are baked before it
+shows.
 
 Two rules:
 
-- **The same family string and weight.** A glyph is stored under the CSS font it was drawn with.
+- **Same family string and weight.** A glyph is stored under the CSS font it was drawn with.
   \`'Montserrat'\` and \`'Montserrat, sans-serif'\` are two fonts to the atlas. Pass the exact
   string your texts use.
-- **The font is loaded first.** Glyphs baked before the web font arrived are baked in the
-  fallback. When the font arrives pixi-silk bakes everything again: you pay twice and the text
-  changes shape in front of the player.
+- **Load the font first.** Glyphs baked before the web font arrives use the fallback. When it
+  arrives, pixi-silk bakes everything again: you pay twice and the text changes shape on screen.
 
 ## Arabic and other joined scripts
 
 Latin, Cyrillic, Greek and CJK bake one glyph per character, so an alphabet covers every word.
-Arabic letters join, so the atlas bakes each **run of joined letters** as one glyph. Pre-bake the
-actual words you will show, not the alphabet. Pick **Arabic (whole words)** above: the atlas holds
-words, not letters.
+Arabic letters join, so each **run of joined letters** bakes as one glyph. Pre-bake the words you
+will show, not the alphabet. Pick **Arabic (whole words)** to see words, not letters, in the atlas.
 
 ## Reading the atlas
 
@@ -125,8 +122,8 @@ SdfAtlas.shared.version;      // +1 each time the atlas starts over
 SdfAtlas.shared.size;         // 48: the font size glyphs are baked at
 \`\`\`
 
-At 4096 high and full, the atlas forgets everything and starts over: \`version\` goes up and every
-text on screen bakes again in one frame. Count your glyphs:
+At 4096 high and full, the atlas starts over: \`version\` goes up and all text on screen bakes
+again in one frame. Count your glyphs:
 
 | Set | Fills |
 | --- | --- |
@@ -134,19 +131,19 @@ text on screen bakes again in one frame. Count your glyphs:
 | Latin and Cyrillic (126 characters), three weights | 42% |
 | The bar of the mini game at start | 5.6% |
 
-A CJK game with many hundred distinct characters does not fit: use one weight, or baked text
-(see [Fonts and text](https://artubeplate.schmooky.dev/#fonts)).
+A CJK game with hundreds of distinct characters does not fit: use one weight, or baked text
+(see [Fonts and text](https://artubeplate.schmooky.dev/docs/#fonts)).
 
 ## Gotchas
 
 - The atlas is one byte per texel: 1024 × 256 is 256 KB of GPU memory, 1024 × 4096 is 4 MB.
 - Outline, shadow, glow and size bake nothing. They are drawn from the same field.
-- When the atlas starts over, \`SilkText\`, the Silk HUD and the menu draw themselves again. A
-  \`drawText\` graphic of yours does not: draw it again when \`SdfAtlas.shared.version\` changes.
-- When the atlas grows it moves to a new texture. The core runs a guard for its own stage
-  (\`guardSilkGlyphs\`). With a Pixi application of your own (\`pixi: false\`) that draws
-  \`SilkGraphics\`, call \`guardSilkGlyphs(app)\` from \`@artubeplate/core/silk\`.
-- \`SdfAtlas.shared.clear()\` is for this story. A game never needs it.
+- When the atlas starts over, \`SilkText\`, the Silk HUD and the menu redraw. Your own
+  \`drawText\` graphic does not: redraw it when \`SdfAtlas.shared.version\` changes.
+- When the atlas grows it moves to a new texture. The core guards its own stage
+  (\`guardSilkGlyphs\`). With your own Pixi app (\`pixi: false\`) that draws \`SilkGraphics\`,
+  call \`guardSilkGlyphs(app)\` from \`@artubeplate/core/silk\`.
+- \`SdfAtlas.shared.clear()\` is for this story only.
 `,
   async mount(ctx) {
     const stage = await ctx.pixi();

@@ -65,7 +65,7 @@ export default story({
   order: 3,
   group: 'Intro',
   title: 'Intro cards: the card’s design',
-  summary: 'The back of a card: the theme`s look, a panel, a texture, a nine-slice, a pixi-silk shape, a painter of your own. Plus its size and where the art and the text sit.',
+  summary: 'The card back: the theme’s look, a panel, a texture, a nine-slice, a pixi-silk shape or your own painter. Plus card size and where the art and text sit.',
   source: 'packages/core/src/scenes/intro-card.ts',
   controls: {
     back: { type: 'select', value: 'look (the default)', options: BACKS, label: 'card.back' },
@@ -77,9 +77,9 @@ export default story({
   docs: `
 ## What it is
 
-\`card\` is the design of the intro's cards: the **back**, the size, the box the art sits in, and
-how the title and the text are set. One \`card\` for the scene; a slide may carry its own on top
-(\`slide.card\`), and either may differ per orientation (\`card.portrait\`).
+\`card\` sets how the intro's cards look: the **back**, the size, the art box, and how the title
+and text are set. One \`card\` for the scene. A slide can override it (\`slide.card\`), and
+either can differ per orientation (\`card.portrait\`).
 
 | \`back\` | |
 | --- | --- |
@@ -128,25 +128,25 @@ const back = silkCardBack({
 
 For a **nine-slice** back, one PNG with alpha:
 
-- The four corners carry all the ornament; the edges between them and the middle must tile or
-  stretch without showing (flat colour, or a gradient along the stretch).
-- Tell the developer the corner depth in pixels: that is \`slice\` (one number, or
+- All ornament goes in the four corners. The edges and middle must stretch cleanly (flat colour,
+  or a gradient along the stretch).
+- Give the developer the corner depth in pixels: that is \`slice\` (one number, or
   \`{ left, top, right, bottom }\`).
-- Draw at 2× the size it shows (\`resolution: 2\`) so the corners stay sharp on a phone.
-- A baked shadow or glow that reaches past the card's edge is fine: its reach is \`outset\`.
-- Leave the art box and the text area clear: the text is set by the game, in the game's font.
+- Draw at 2× the shown size (\`resolution: 2\`) so corners stay sharp on a phone.
+- A baked shadow or glow past the card's edge is fine: its reach is \`outset\`.
+- Leave the art box and text area clear: the game sets the text in its own font.
 
 For a **stretched** texture: draw it at the card's proportions (480×560 landscape, 760×900
-portrait), or it will distort.
+portrait), or it distorts.
 
 ## Gotchas
 
-- A painter is called again when the orientation changes, with the new size. Draw from
-  \`(0, 0)\` to \`(width, height)\`.
-- A texture that cannot be loaded falls back to the theme's look (\`fallback\` changes that);
-  the intro never fails over a missing file.
-- A back of your own (a texture, a painter) brings its own light: the glow and the rays behind
-  the picture come with the look only. A card class keeps them (see "Intro cards: looks and card
+- A painter runs again with the new size when the orientation changes. Draw from \`(0, 0)\` to
+  \`(width, height)\`.
+- A texture that fails to load falls back to the theme's look (\`fallback\` changes that). A
+  missing file never breaks the intro.
+- A back of your own (texture, painter) brings its own light: the glow and rays behind the
+  picture come only with the look. A card class keeps them (see "Intro cards: looks and card
   classes").
 - \`silkCardBack\` needs the kit's stage (pixi-silk's renderer plug-in). On a 2.x game with its
   own \`Application\`, use a texture or a plain painter.

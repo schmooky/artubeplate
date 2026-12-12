@@ -3,8 +3,9 @@
 A batteries-included starting point for slot games on the **Artube RGS**: bring a math folder,
 get a playable, platform-compliant game.
 
-Docs: [artubeplate.schmooky.dev](https://artubeplate.schmooky.dev). Live stories:
-[schmooky.github.io/artubeplate/storybook](https://schmooky.github.io/artubeplate/storybook/).
+Site: [artubeplate.schmooky.dev](https://artubeplate.schmooky.dev), with the
+[docs](https://artubeplate.schmooky.dev/docs/) and the
+[storybook](https://artubeplate.schmooky.dev/storybook/).
 
 - **`@artubeplate/core`**: the game core. The SignalR RGS client with the platform's retry and
   recovery rules, a local mock RGS that plays your own math, the round state machine, the

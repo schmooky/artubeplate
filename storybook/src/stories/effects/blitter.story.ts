@@ -10,28 +10,28 @@ export default story({
   order: 2,
   group: 'Effects',
   title: 'Blitter: things that fly into a counter',
-  summary: 'Sprites burst out of a point, hang, then streak into a target; each arrival calls back, so the counter ticks exactly as they land.',
+  summary: 'Sprites burst from a point, hang, then streak into a target. Each arrival calls back, so the counter ticks as they land.',
   source: 'packages/core/src/fx/blitter.ts',
   controls: {
     blast: { type: 'action', label: 'blast()' },
     art: { type: 'select', value: 'coins', options: ['coins', 'sparkles'], label: 'textures' },
     count: { type: 'number', value: 12, min: 1, max: 60, step: 1, label: 'count' },
     gain: { type: 'number', value: 250, min: 1, max: 100000, step: 1, label: 'What they are worth' },
-    hang: { type: 'number', value: 0.26, min: 0, max: 1, step: 0.02, label: 'hang (s, middle of the range)' },
-    flight: { type: 'number', value: 0.38, min: 0.1, max: 1.5, step: 0.02, label: 'flight (s, middle of the range)' },
+    hang: { type: 'number', value: 0.26, min: 0, max: 1, step: 0.02, label: 'hang (s, mid-range)' },
+    flight: { type: 'number', value: 0.38, min: 0.1, max: 1.5, step: 0.02, label: 'flight (s, mid-range)' },
     up: { type: 'boolean', value: false, label: 'Fan upwards only (angle, spread)' },
     speedScale: { type: 'number', value: 1, min: 0.2, max: 2, step: 0.1, label: 'speedScale (turbo < 1)' },
   },
   docs: `
 ## What it is
 
-The move every collect feature needs: coins leave a symbol and fly into the total, sparks fly
-into a jackpot meter, paint into a collector. The \`Blitter\` does the flight and tells you **when
-each one lands**, so the number on the meter goes up in step with what the player sees.
+The move every collect feature needs: coins fly from a symbol into the total, sparks into a
+jackpot meter, paint into a collector. The \`Blitter\` flies them and tells you **when each one
+lands**, so the meter goes up in step with what the player sees.
 
 Press **blast()**, or click the stage to blast from there.
 
-It is CPU sprites on purpose: a few dozen at a time, exact arrival callbacks. For hundreds of
+CPU sprites on purpose: a few dozen at a time, exact arrival callbacks. For hundreds of
 particles with no callbacks, use the particle bursts.
 
 ## How to use it
@@ -69,16 +69,15 @@ blitter.destroy();
 ## What the artist delivers
 
 One or a few small sprites (a coin, a spark, a gem), **64 to 128 px, centred, facing the
-viewer**. They are scaled to \`size\` and stretched along the flight, so keep the shape simple.
+viewer**. They are scaled to \`size\` and stretched in flight, so keep the shape simple.
 
 ## Gotchas
 
-- Count the meter from \`onArrive\`, never from a timer of your own: the flight times are random
-  within their range.
-- The final amount must not depend on rounding in the callbacks. Set the exact total after the
-  \`await\`.
-- \`from\` and \`to\` are global points; the blitter converts them to its layer. Put the layer
-  **above** the HUD (\`stage.overlay\`) when the target is a HUD field.
+- Count the meter from \`onArrive\`, never from your own timer: flight times are random within
+  their range.
+- Do not rely on rounding in the callbacks. Set the exact total after the \`await\`.
+- \`from\` and \`to\` are global points; the blitter converts them to its layer. For a HUD field
+  target, put the layer **above** the HUD (\`stage.overlay\`).
 - On a slam-stop call \`flush()\`, or the promise holds the round for up to a second.
 `,
   async mount(ctx) {

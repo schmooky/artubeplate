@@ -28,7 +28,7 @@ export default story({
   order: 6,
   group: 'HUD',
   title: 'Right to left',
-  summary: 'An Arabic or Hebrew session mirrors the bar: the readouts, the action box, the coin and the corners. The Silk HUD paints it the same way.',
+  summary: 'An Arabic or Hebrew session mirrors the bar: readouts, action box, coin and corners. The Silk HUD paints it the same way.',
   source: 'packages/core/src/game/hudAdapter.ts',
   viewport: 'desktop',
   controls: {
@@ -44,17 +44,17 @@ export default story({
 The session language decides the bar's direction. With \`?lng=ar\` (or \`he\`, \`fa\`, \`ur\` and
 their kin) the core sets \`dir="rtl"\` on the bar's root, and three things follow:
 
-1. **The HTML bar mirrors.** Its flex rows run from the right: the menu button and BALANCE on the
-   right, the action box with SPIN on the left. The skin moves what is placed by hand: the coin
-   hangs off the right of the plate, the windows close from the left, a switch is on at the left.
-2. **The Silk HUD paints the mirrored bar.** It reads the HTML layout, so the boxes move by
-   themselves. Each text line goes to the shaper in the order it is written, with the box's
-   direction, so Arabic and Hebrew words come out the way the browser set them.
+1. **The HTML bar mirrors.** Flex rows run from the right: menu and BALANCE on the right, the
+   action box with SPIN on the left. The skin moves what is placed by hand: the coin hangs off the
+   right of the plate, windows close from the left, a switch is on at the left.
+2. **The Silk HUD paints the mirrored bar.** It reads the HTML layout, so the boxes follow. Each
+   text line goes to the shaper in written order with the box's direction, so Arabic and Hebrew
+   come out as the browser set them.
 3. **Numbers stay readable.** An amount is a left-to-right run inside the right-to-left line:
    €1,000.00 reads the same in both.
 
-On a phone held sideways the SPIN lane, the menu button and the coin keep their places. The lane
-sits under the right thumb in every language; only the strip of readouts mirrors.
+On a sideways phone the SPIN lane, menu button and coin keep their places, under the right thumb
+in every language. Only the readout strip mirrors.
 
 ## How to use it
 
@@ -75,8 +75,8 @@ The bar's words come from \`config.messages\`, under open-slot-ui's keys (\`bala
 English, word by word. \`hudDirection(hud, dir)\` and \`directionOf(language)\` are exported for a
 game that mounts its own bar.
 
-The font must have the script. Name one with the \`font\` option, or the system's fallback is
-used (see Fonts).
+The font must cover the script. Name one with the \`font\` option, or the system fallback is used
+(see Fonts).
 
 ## Try it
 

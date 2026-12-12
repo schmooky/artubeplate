@@ -7,7 +7,7 @@ export default story({
   order: 1,
   group: 'Math',
   title: 'The math analyzer',
-  summary: 'What a math set feels like to a player, step by step: where the money lands, what the screen promises next, the types of round, how long the money lasts. Run here on the showcase math.',
+  summary: 'How a math set feels to a player, step by step: where the money lands, what the screen promises, the types of round, how long the money lasts. Run on the showcase math.',
   source: 'packages/core/src/analyze/analyze.ts',
   background: '#0b0e13',
   controls: {
@@ -21,10 +21,9 @@ export default story({
 ## What it is
 
 \`math validate\` says whether the platform accepts a math folder. **\`math analyze\` says what the
-game in it does to a player**, and for each problem prints the number that shows it and the
-knob to try.
+game does to a player**. For each problem it prints the number that shows it and the knob to try.
 
-It climbs a ladder; each level needs more data than the one before:
+Each level needs more data than the last:
 
 | Level | Reads | Gives |
 | --- | --- | --- |
@@ -34,14 +33,14 @@ It climbs a ladder; each level needs more data than the one before:
 | Round audit | level 2, per book | the types of round (clusters), rules, far books |
 | 3, sessions | a simulation | how long the money lasts, the typical sessions (archetypes) |
 
-**The stage shows the real report**: the story loads the showcase game's math
-(served at \`/math/\`), runs \`analyzeMath\` in this page and puts \`renderReportHtml(report)\`
-in a frame. The log has the console summary. The library has no DOM and no Node API, so it
-runs here, in a worker, or in Node.
+**The stage shows the real report**: the showcase math (served at \`/math/\`) goes through
+\`analyzeMath\` in this page, and \`renderReportHtml(report)\` fills the frame. The log has the
+console summary. The library uses no DOM and no Node API, so it runs here, in a worker, or in
+Node.
 
 ## How to use it
 
-On the command line, in a game made from the template:
+In a game made from the template:
 
 \`\`\`
 artubeplate math analyze math                       # writes math-analysis/report.html and report.json
@@ -76,14 +75,14 @@ await writeFile('report.html', renderReportHtml(report));
 
 ## Gotchas
 
-- **Findings are prompts, not verdicts.** There are no "healthy" values for most numbers; the
-  only built-in thresholds are a few laws of the method and your own targets.
-- A **small set** (one book per payout, a few hundred books) supports level 0 fully and the rest
+- **Findings are prompts, not verdicts.** Most numbers have no "healthy" value; the only built-in
+  thresholds are a few laws of the method and your own targets.
+- A **small set** (one book per payout, a few hundred books) fully supports level 0, the rest
   only partly. The report says which numbers it does not trust.
-- A non-slot game, or a slot with unusual events, needs a **reader of its own**
-  (\`defineBookReader\`): the default one looks for scatters, a feature trigger and free spins.
+- A non-slot game, or a slot with unusual events, needs **its own reader**
+  (\`defineBookReader\`). The default looks for scatters, a feature trigger and free spins.
 - Times (the wait, minutes of play) come from a timing model (2.5 s a spin, 6 s a feature
-  start). Give your game's real timing, or read those numbers as relative.
+  start). Pass your game's real timing, or read them as relative.
 - One million books take about 8 s in Node. In a browser tab, run it in a worker.
 `,
   async mount(ctx) {

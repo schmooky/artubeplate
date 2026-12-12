@@ -41,7 +41,7 @@ export default story({
   order: 1,
   group: 'Assets',
   title: 'Which texture size a device loads',
-  summary: 'The pipeline writes every picture at full size and at half size. loadAssets downloads one of them. This is the rule that picks, with a device to try it on.',
+  summary: 'The pipeline writes every picture at full and half size. loadAssets downloads one. Here is the rule that picks, with devices to try.',
   source: 'packages/core/src/assets/index.ts',
   controls: {
     device: { type: 'select', value: 'Phone 390 × 844 @3x', options: Object.keys(DEVICES), label: 'Device' },
@@ -53,18 +53,18 @@ export default story({
   docs: `
 ## What it shows
 
-AssetPack writes every picture twice: \`name-<hash>.webp\` at the size you drew it, and
-\`name-<hash>@0.5x.webp\` at half of it (a quarter of the pixels). \`loadAssets\` downloads one of
-the two. \`textureResolutionFor\` is the rule that picks, and this story runs it.
+AssetPack writes every picture twice: \`name-<hash>.webp\` at full size and
+\`name-<hash>@0.5x.webp\` at half (a quarter of the pixels). \`loadAssets\` downloads one.
+\`textureResolutionFor\` picks which.
 
-The drawing compares three rectangles at the same scale:
+Three rectangles at one scale:
 
 - **grey**: the reference screen. The @1x art is drawn to fill it (2560 × 1440 by default).
 - **blue**: the device's screen in device pixels, after the renderer's cap (\`maxDpr\`).
 - **green**: the art at the size that was picked.
 
-Green must cover blue, or nearly: \`tolerance\` says how much a texture may be stretched before
-the next size up is taken. At the default 0.8, art is drawn at most 25% larger than its pixels.
+Green must cover blue, or nearly. \`tolerance\` is how far a texture may stretch before the next
+size up is taken. At the default 0.8, art is drawn at most 25% larger than its pixels.
 
 ## The rule
 
@@ -74,7 +74,7 @@ need     = min(long side × dpr / reference long side, short side × dpr / refer
 pick     = the smallest size ≥ need × tolerance, else the largest there is
 \`\`\`
 
-It reads the **screen**, not the window: a window can grow after the load, a screen cannot.
+It reads the **screen**, not the window: a window can grow after load, a screen cannot.
 
 | Device | need | Loads |
 | --- | --- | --- |
@@ -83,8 +83,8 @@ It reads the **screen**, not the window: a window can grow after the load, a scr
 | Tablet 768 × 1024 @2x | 0.80 | @1x |
 | Monitor 1920 × 1080 @1x | 0.75 | @1x |
 
-A phone downloads less than half the bytes and holds a quarter of the texture memory. A
-2560 × 1440 background is 14.1 MB on the GPU at @1x and 3.5 MB at @0.5x.
+A phone downloads under half the bytes and uses a quarter of the texture memory. A
+2560 × 1440 background is 14.1 MB on the GPU at @1x, 3.5 MB at @0.5x.
 
 ## How to use it
 
@@ -97,7 +97,7 @@ import { loadAssets } from '@artubeplate/core/assets';
 await loadAssets(assets, { onProgress: (p) => ctx.loader.setProgress?.(0.7 + 0.2 * p) });
 \`\`\`
 
-The options of the rule are options of \`loadAssets\` too:
+\`loadAssets\` takes the rule's options too:
 
 \`\`\`ts
 await loadAssets(assets, { reference: [1920, 1080] });   // your @1x art is drawn for 1920 × 1080
@@ -117,13 +117,13 @@ textureResolutionFor(sizes, { device: { width: 390, height: 844, dpr: 3 } });  /
 
 ## Gotchas
 
-- Nothing in your layout changes with the size. Pixi reads \`@0.5x\` from the file name and gives
-  the texture a resolution of 0.5, so a sprite is as large on the stage as with the full file.
+- Your layout does not change with the size. Pixi reads \`@0.5x\` from the file name and sets the
+  texture's resolution to 0.5, so a sprite stays the same size on stage.
 - \`reference\` must match your art. If your backgrounds are 1920 × 1080, say so, or every laptop
   gets half-size textures stretched to 133%.
-- Keep \`maxDpr\` equal to the stage's \`maxResolution\` (both default to 2). Otherwise the rule
-  picks for a canvas the game does not render.
-- The size is picked once, on the first \`loadAssets\` call. Bundles loaded later use the same one.
+- Keep \`maxDpr\` equal to the stage's \`maxResolution\` (both default to 2), or the rule picks for
+  a canvas the game does not render.
+- The size is picked once, on the first \`loadAssets\` call. Later bundles use the same one.
 - A folder tagged \`{fix}\` is written at @1x only: every device downloads the full file.
 `,
   async mount(ctx) {

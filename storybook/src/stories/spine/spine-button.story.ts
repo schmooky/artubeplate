@@ -9,7 +9,7 @@ export default story({
   order: 1,
   group: 'Spine',
   title: 'Spine button',
-  summary: 'A button whose every look is a Spine animation: states that loop, one-shots between them, faces, skins, reactions.',
+  summary: 'A button where every look is a Spine animation: looping states, one-shots between them, faces, skins, reactions.',
   source: 'packages/core/src/spine/button.ts',
   controls: {
     mode: { type: 'select', value: 'play', options: ['play', 'stop'], label: 'mode (the face)' },
@@ -22,8 +22,8 @@ export default story({
   docs: `
 ## What it is
 
-A button drawn and animated by an animator, driven by the game. \`SpineButton\` wraps one
-skeleton and maps **states** to its animations:
+A button an animator draws and animates, and the game drives. \`SpineButton\` wraps one skeleton
+and maps **states** to its animations:
 
 - A **state** is a look the button stays in: \`idle\`, \`hover\`, \`pressed\`, \`disabled\`, or any
   name of your own. Its animation **loops**.
@@ -35,9 +35,8 @@ skeleton and maps **states** to its animations:
 
 Hover it, press it, switch the face. The log names what the button did.
 
-**This story's skeleton is built in code** (\`storybook/src/lib/demo-rig.ts\`): the repository
-ships no Spine art. It is real Spine 4.2 data on pixi-marrow, the same path an exported file
-takes.
+**This skeleton is built in code** (\`storybook/src/lib/demo-rig.ts\`): the repo ships no Spine
+art. It is real Spine 4.2 data on pixi-marrow, the same path an exported file takes.
 
 ## How to use it
 
@@ -69,28 +68,28 @@ await spin.oneShot('win');          // a reaction on a track above
 
 ## What the animator delivers
 
-- **One skeleton, drawn around the origin.** The root bone is the middle of the button. Say how
-  big the body is in the skeleton's units: that is \`size\`. Glows may reach outside it.
+- **One skeleton, drawn around the origin.** The root bone is the middle of the button. Give the
+  body's size in skeleton units: that is \`size\`. Glows may reach outside it.
 - **One looping animation per resting look**: \`idle\` (required), \`hover\`, \`pressed\` (one key
   is enough), optionally \`disabled\`, and the same per face (\`stop/idle\`…). First and last frame
   equal.
-- **One-shots for the way between**: \`press_down\`, \`release\`, \`play_to_stop\`. They end in the
-  pose the next loop starts from.
-- **Each animation is the whole look.** What an animation does not key is in the setup pose, so
-  the setup pose is the idle look of the first face.
-- **Reactions key only what they add** (a flash, a nudge), so they can play over any state.
+- **One-shots between them**: \`press_down\`, \`release\`, \`play_to_stop\`. Each ends in the pose
+  the next loop starts from.
+- **Each animation is the whole look.** Anything not keyed comes from the setup pose, so the
+  setup pose is the idle look of the first face.
+- **Reactions key only what they add** (a flash, a nudge), so they play over any state.
 - Export: \`.skel\` (or \`.json\`) + \`.atlas\` + the atlas pages, Spine 4.2.
 
 ## Gotchas
 
-- A loop that contains its own lead-in replays it on every loop; a one-shot used as a state
-  freezes on its last frame. Keep the two kinds apart.
-- The runtime has **no hit test**. The pointer sees \`hitArea\` only: \`'rect'\` (default),
-  \`'circle'\`, or any Pixi hit area. Hover is never shown for a finger.
-- Unknown animation, skin or slot names are reported when the button is built (the skeleton
-  lists its names): read the console once after wiring a new rig.
-- pixi-marrow is an optional peer and \`@artubeplate/core/spine\` is the only entry that imports
-  it. A game without Spine never loads the runtime.
+- A loop with its own lead-in replays it every loop; a one-shot used as a state freezes on its
+  last frame. Keep the two apart.
+- The runtime has **no hit test**. The pointer sees only \`hitArea\`: \`'rect'\` (default),
+  \`'circle'\`, or any Pixi hit area. A finger never shows hover.
+- Unknown animation, skin or slot names are reported when the button is built. Check the console
+  once after wiring a new rig.
+- pixi-marrow is an optional peer, imported only by \`@artubeplate/core/spine\`. A game without
+  Spine never loads the runtime.
 `,
   async mount(ctx) {
     const stage = await ctx.pixi();

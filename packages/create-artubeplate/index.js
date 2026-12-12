@@ -257,7 +257,7 @@ ${bold('Ship')}
   ${dim('•')} commit ${cyan('package-lock.json')} (the pipeline installs with npm ci)${lockNote}
   ${dim('•')} test from the game card in Artube Hub: PLAY / DEMO, or Play on Localhost → ${run} dev
 
-${dim('Docs: https://github.com/schmooky/artubeplate')}
+${dim('Docs: https://artubeplate.schmooky.dev/docs/')}
 `);
 }
 

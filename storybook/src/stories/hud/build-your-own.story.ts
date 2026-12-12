@@ -57,7 +57,7 @@ export default story({
   order: 7,
   group: 'HUD',
   title: 'Build your own bar',
-  summary: 'The stock bar off, a layout of your own from ready blocks: other places upright and on its side, clear of a notch.',
+  summary: 'Turn the stock bar off and lay out ready blocks yourself, upright and sideways, clear of a notch.',
   source: 'packages/core/src/hud/blocks.ts',
   viewport: 'desktop',
   controls: {
@@ -69,18 +69,18 @@ export default story({
   docs: `
 ## What it is
 
-A bar made from parts. The game says \`bar: 'own'\`: the stock bar is no longer drawn and takes no
-taps. The blocks from \`@artubeplate/core/hud\` stand in for it, each a canvas Container wired to
-the same logic (\`game.hud.ui\`), placed by a \`BlockLayout\`.
+A bar made from parts. With \`bar: 'own'\` the stock bar is not drawn and takes no taps. Blocks
+from \`@artubeplate/core/hud\` replace it: each is a canvas Container wired to the same logic
+(\`game.hud.ui\`), placed by a \`BlockLayout\`.
 
 - **Balance and win** at the top left, or across the top when upright.
 - **The bet stepper** at the bottom left, or over the round button when upright.
 - **Autoplay, spin, speed** in a column on the right, or a row at the bottom when upright.
 - **Menu** at the top right (top left upright), **buy** at the left (top right upright).
 
-Everything stays clear of the safe area and of the HUD's top strip. Pick fake insets to see it on a
-desktop: the red bands are what a notch and a home bar would take. Resize the viewport, or pick an
-upright one: the groups move to their other places.
+Everything stays clear of the safe area and the HUD's top strip. Pick fake insets to see it on a
+desktop: the red bands are a notch and a home bar. Resize the viewport or pick an upright one, and
+the groups move.
 
 ## How to use it
 
@@ -106,12 +106,12 @@ createArtubeGame({
 });
 \`\`\`
 
-See [Your own layout](https://artubeplate.schmooky.dev/#layout) for every block and option.
+See [Your own layout](https://artubeplate.schmooky.dev/docs/#layout) for every block and option.
 
 ## Gotchas
 
-- A block fires what the stock button fires and greys out when it does. The buy button opens the
-  stock buy sheet, and the autoplay button the stock autoplay sheet: those stay HTML.
+- A block fires what the stock button fires and greys out with it. Buy and autoplay open the
+  stock sheets, which stay HTML.
 - Tab still reaches the hidden stock buttons with \`hudOptions: { focus: true }\`; the block whose
   twin has the focus draws a ring (\`view.focused\`).
 - The insets are CSS pixels from the browser, read only on a page with \`viewport-fit=cover\`.

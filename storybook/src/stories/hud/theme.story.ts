@@ -26,9 +26,8 @@ export default story({
   docs: `
 ## What it is
 
-The theme is the part of the bar's look that is **not** in the DOM: motion and light. Colours,
-sizes and fonts come from the HTML bar's CSS (the \`--ohm-*\` variables); the theme adds what CSS
-cannot give a canvas.
+The theme is the part of the bar's look that CSS cannot give a canvas: motion and light.
+Colours, sizes and fonts come from the HTML bar's CSS (the \`--ohm-*\` variables).
 
 | Key | Default | What it does |
 | --- | --- | --- |
@@ -41,8 +40,7 @@ cannot give a canvas.
 | \`tabularNumbers\` | \`true\` | Digits of equal width, so a counting number does not shake. |
 | \`cache\` | \`true\` | Keep painted groups as textures (see The Silk HUD). |
 
-Hover and press the buttons in the bar while you move the controls. Play a round to see
-\`spinRate\`.
+Hover and press the bar's buttons while you move the controls. Play a round to see \`spinRate\`.
 
 ## How to use it
 
@@ -72,8 +70,8 @@ game.silkHud?.setTheme({ glow: { color: 0x7ee0a1, alpha: 0.4, blur: 18, spread: 
 ## Gotchas
 
 - \`setTheme\` takes a partial theme, but \`glow\` and \`lift\` are replaced whole: pass every field.
-- \`glow.breathe\` is the share of the alpha that pulses. Keep it under 0.5 or the button looks
-  like it is asking for attention all the time.
+- \`glow.breathe\` is the share of the alpha that pulses. Keep it under 0.5, or the button
+  always looks like it wants attention.
 - The theme does not recolour the bar. For colours use the HUD's CSS variables, or \`filter\`
   (next story).
 `,

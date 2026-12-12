@@ -75,7 +75,7 @@ export default story({
   order: 1,
   group: 'Scenes',
   title: 'Scenes and the director',
-  summary: 'A game is a few screens. The SceneDirector keeps the persistent layers, switches the scenes and runs the transition between them.',
+  summary: 'The SceneDirector keeps the persistent layers, switches scenes and runs the transitions.',
   source: 'packages/core/src/scenes/director.ts',
   controls: {
     go: { type: 'action', label: 'go(other, { transition: morph() })' },
@@ -97,9 +97,9 @@ director.foreground   persistent: the logo, above every scene
 director.overlay      where a transition draws (a veil, a shader quad)
 \`\`\`
 
-A scene is any object with an \`id\` and a \`view\`. \`SceneContainer\` is the convenient one: it
-*is* a Pixi container, it lays its children out in a 1920×1080 design frame (\`layout(fit)\`), and
-it has the hooks below as plain methods. The log shows the order they are called in.
+A scene is any object with an \`id\` and a \`view\`. \`SceneContainer\` is the easy one: a Pixi
+container that lays out in a 1920×1080 design frame (\`layout(fit)\`) and has the hooks below as
+methods. The log shows the call order.
 
 | Hook | When |
 | --- | --- |
@@ -138,14 +138,13 @@ await director.play(dim({ alpha: 0.9, duration: 0.3 }), () => setTheme('free'));
 
 - \`go\` and \`play\` are queued: a second call waits for the first. Await them, or a fast player
   stacks transitions.
-- \`speed\` is read when each transition starts. Give it the turbo speed and a slam shortens every
-  switch with no code in the scenes.
-- \`morph()\` moves only what \`outro\` and \`intro\` animate. Leave the backdrop and the logo out
-  of them and they stay put: that is the point of it.
-- The director resizes the **current** scene. A scene that is entered later gets \`resize\` just
-  before its \`enter\`.
-- \`director.destroy()\` destroys the scenes' views. A scene with listeners of its own must drop
-  them in \`left()\`.
+- \`speed\` is read as each transition starts. Give it the turbo speed and a slam shortens every
+  switch, with no code in the scenes.
+- \`morph()\` moves only what \`outro\` and \`intro\` animate. Leave the backdrop and logo out and
+  they stay put.
+- Only the **current** scene is resized. A scene entered later gets \`resize\` just before
+  \`enter\`.
+- \`director.destroy()\` destroys the scenes' views. Drop a scene's own listeners in \`left()\`.
 `,
   async mount(ctx) {
     const stage = await ctx.pixi();

@@ -8,7 +8,7 @@ export default story({
   order: 2,
   group: 'Spine',
   title: 'A Spine button as the HUD’s spin button',
-  summary: 'spineButtonSkin hands a SpineButton to the Silk HUD: the HUD keeps the layout, the input and the keyboard; the skeleton is only the look.',
+  summary: 'spineButtonSkin gives a SpineButton to the Silk HUD. The HUD keeps layout, input and keyboard; the skeleton is only the look.',
   source: 'packages/core/src/spine/hud-skin.ts',
   viewport: 'desktop',
   controls: {
@@ -19,11 +19,11 @@ export default story({
   docs: `
 ## What it is
 
-The HUD's SPIN button is the most pressed thing in a slot, and the first thing a studio wants to
-make its own. The Silk HUD takes a custom look for any of its buttons as a **skin**;
-\`spineButtonSkin(button)\` makes one out of a \`SpineButton\`.
+SPIN is the most pressed button in a slot, and the first one a studio wants to restyle. The Silk
+HUD takes a custom look for any button as a **skin**; \`spineButtonSkin(button)\` makes one from a
+\`SpineButton\`.
 
-The division of work:
+Who does what:
 
 | The HUD keeps | The skin does |
 | --- | --- |
@@ -31,10 +31,9 @@ The division of work:
 | The hit area, the press, hold-to-repeat, Space | Nothing: its own input is switched off |
 | Play / stop / autoplay logic, the disabled rules | Switch face when told the \`mode\` |
 
-So the button behaves exactly like the stock one (same position on a phone held sideways, same
-keyboard shortcut, same rules for when it is locked) and only looks different. Press the round
-button here: it is the storybook's code-built rig, flipping to its \`stop\` face while the round
-runs.
+The button behaves like the stock one (same place on a sideways phone, same shortcut, same lock
+rules) and only looks different. Here it is the storybook's code-built rig: it flips to its
+\`stop\` face while the round runs.
 
 ## How to use it
 
@@ -60,7 +59,7 @@ game.silkHud?.setSkin('spin', skin);          // null puts the stock look back
 // createArtubeGame({ …, paint: { skins: { spin: skin } } })
 \`\`\`
 
-What the HUD tells the skin, and what the button shows:
+What the HUD tells the skin:
 
 | The HUD says | The button shows |
 | --- | --- |
@@ -73,24 +72,23 @@ Control names: \`spin\`, \`buy\`, \`menu\`, \`autoplay\`, \`betUp\`, \`betDown\`
 
 ## What the animator delivers
 
-Everything the Spine button story lists, plus, for the spin button:
+Everything in the Spine button story, plus, for the spin button:
 
-- A **\`stop\` face** (at least \`stop/idle\`) and, if the game has autoplay, an **\`auto\`** one.
-- The body sized so that \`size\` is the pressable disc: the HUD scales the skeleton so \`size\`
-  fits the stock button's slot (about 100 to 140 px on screen). Fine detail under 2 px at that
-  size is lost.
+- A **\`stop\` face** (at least \`stop/idle\`) and, with autoplay, an **\`auto\`** one.
+- \`size\` is the pressable disc. The HUD scales the skeleton so \`size\` fits the stock button's
+  slot (about 100 to 140 px on screen). Detail under 2 px at that size is lost.
 - Nothing essential outside \`size\`: on a phone the neighbours (− and +) sit close.
 
 ## Gotchas
 
-- After \`spineButtonSkin\` the button **never calls \`onPress\`**: the HUD presses. Put the
-  game's logic where it already is (the HUD's spin), not on the button.
+- After \`spineButtonSkin\` the button **never calls \`onPress\`**: the HUD presses. Keep the
+  game's logic in the HUD's spin, not on the button.
 - \`skin.destroy()\` destroys the button and the skeleton. \`setSkin('spin', null)\` detaches the
-  skin without destroying it, so it can be put back.
-- A state and a face that change together are one change with one transition; do not expect
-  \`press_down\` and \`play_to_stop\` to both play on a press that starts a round.
-- The skin is told \`disabled\` while the round is locked. Without a \`disabled\` state the idle is
-  shown greyed (\`disabledLook\`).
+  skin without destroying it, so it can go back.
+- A state and a face that change together are one change with one transition. On a press that
+  starts a round, \`press_down\` and \`play_to_stop\` do not both play.
+- The skin is told \`disabled\` while the round is locked. Without a \`disabled\` state the idle
+  shows greyed (\`disabledLook\`).
 `,
   async mount(ctx) {
     const mini = await startMiniGame(ctx);

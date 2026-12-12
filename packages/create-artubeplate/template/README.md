@@ -3,7 +3,8 @@
 A slot game for the Artube RGS, built on
 [`@artubeplate/core`](https://github.com/schmooky/artubeplate).
 
-Docs: [artubeplate.schmooky.dev](https://artubeplate.schmooky.dev).
+Docs: [artubeplate.schmooky.dev/docs](https://artubeplate.schmooky.dev/docs/). Storybook:
+[artubeplate.schmooky.dev/storybook](https://artubeplate.schmooky.dev/storybook/).
 
 ```bash
 npm install

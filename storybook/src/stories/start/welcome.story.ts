@@ -5,25 +5,23 @@ export default story({
   order: 1,
   group: 'Start here',
   title: 'What this is',
-  summary: 'Every piece of artubeplate running alone on a page, with what it is for and how to use it.',
+  summary: 'Each piece of artubeplate running alone, with what it is for and how to use it.',
   docs: `
 ## How to read a story
 
-Each page is one piece of the kit, alive: the stage at the top is the real code from
-\`packages/core/src\`, not a recording. Under it is the explanation: when to reach for the piece,
-the options that matter, a snippet to paste, and for art-facing pieces what the artist or the
-animator has to deliver.
+Each page is one piece of the kit, running the real code from \`packages/core/src\`. Below it:
+when to use the piece, the options that matter, a snippet to paste, and for art-facing pieces
+what the artist or animator delivers.
 
 - **Controls** change the story's inputs while it runs. A button is an action: replay, skip.
 - **Viewport** switches between Fill, Desktop 1280×720, Phone 390×844 (upright) and Phone
-  844×390 (sideways). Everything in the kit lays itself out for all of them.
+  844×390 (sideways). The kit lays out for all of them.
 - **Restart** mounts the story again from nothing: use it to replay an entrance.
 - **Open alone** opens the story's own page with nothing around it.
-- **Log** shows what the piece reported back (a callback, a promise that resolved).
+- **Log** shows what the piece reported: a callback, a resolved promise.
 
-A story runs in a **page of its own** (a frame the size of the viewport you picked). That is why
-the HUD, which lays itself out from the window like any real game's, sits where it would on that
-device.
+A story runs in a **page of its own**, a frame the size of the viewport you picked. So the HUD,
+which lays out from the window as in a real game, sits where it would on that device.
 
 ## Where to start
 

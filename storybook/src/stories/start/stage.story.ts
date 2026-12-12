@@ -21,7 +21,7 @@ export default story({
   order: 3,
   group: 'Start here',
   title: 'The stage',
-  summary: 'The one Pixi application of a game: made by the core, with layers for the HUD, a modal and the dev tools above whatever the game draws.',
+  summary: 'The one Pixi application of a game. The core makes it, with layers for the HUD, a modal and the dev tools above the game.',
   source: 'packages/core/src/pixi/stage.ts',
   controls: {
     renderOnDemand: { type: 'boolean', value: false, label: 'renderOnDemand' },
@@ -32,8 +32,8 @@ export default story({
   docs: `
 ## What it is
 
-Before v3 every game made its own Pixi \`Application\`. Now the HUD is drawn in Pixi too, and so
-are the dev isles, so the core makes the application **once** and everything draws on it:
+The HUD and the dev isles are drawn in Pixi, so the core makes the \`Application\` **once** and
+everything draws on it. (Before v3 every game made its own.)
 
 \`\`\`
 app.stage
@@ -86,20 +86,20 @@ Anything else is passed to Pixi (\`backgroundColor\`, \`preference: 'webgpu'\`â€
 
 ## renderOnDemand, and the two calls that go with it
 
-Turn **renderOnDemand** on and watch the log: the frames per second drop to zero and the dial
-stops, although the ticker still runs. An idle slot draws nothing, and a phone stays cool.
+Turn **renderOnDemand** on and watch the log: frames drop to zero and the dial stops, though the
+ticker still runs. An idle slot draws nothing, and a phone stays cool.
 
 - The HUD and the isles ask for their own frames; the core keeps the gate open while a round runs.
 - Anything **you** animate between rounds must say so: \`const release = stage.hold()\` before,
   \`release()\` after. Turn the **hold** control on: the dial moves again.
 - After a change the gate cannot see (you set a property once), call \`stage.invalidate()\`.
 
-Both calls do nothing when the gate is off, so a game calls them without asking which mode is on.
+Both calls do nothing when the gate is off, so call them without checking the mode.
 
 ## Gotchas
 
-- \`stage.width\` and \`stage.height\` are **CSS pixels**. The canvas's backing store follows the
-  device pixels by itself; never size the canvas yourself.
+- \`stage.width\` and \`stage.height\` are **CSS pixels**. The backing store follows device
+  pixels by itself; never size the canvas yourself.
 - Do not add to \`stage.hud\`: it is the HUD's. Game overlays that must cover the bar go in
   \`stage.modal\`.
 - \`pixi: false\` gives the game its own renderer back (a 2.x game). The HUD then stays HTML.

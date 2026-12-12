@@ -23,7 +23,7 @@ export default story({
   order: 1,
   group: 'Fonts',
   title: 'Text techniques side by side',
-  summary: 'The same line four ways: a Pixi Text in a typography role, a SilkText, drawText inside a SilkGraphics, and a BitmapText. Zoom them and let the number count.',
+  summary: 'One line four ways: Pixi Text in a typography role, SilkText, drawText in a SilkGraphics, BitmapText. Zoom them and let the number count.',
   source: 'docs/FONTS.md',
   controls: {
     caption: { type: 'text', value: 'Total win', label: 'The words' },
@@ -34,31 +34,31 @@ export default story({
   docs: `
 ## What it shows
 
-One line of text, drawn with each technique a game on the kit can use. All four use the same
-web font (Montserrat 800, loaded before the story mounts).
+One line, drawn with each text technique the kit offers. All four use Montserrat 800, loaded
+before the story mounts.
 
 | Row | What it is | A change of text | Scaled up |
 | --- | --- | --- | --- |
-| \`label('winAmount', …)\` | Pixi \`Text\` in a typography role | The whole string is drawn on a 2D canvas again and uploaded as a texture. | Soft: it is a picture at one size. |
+| \`label('winAmount', …)\` | Pixi \`Text\` in a typography role | Redrawn on a 2D canvas and uploaded as a texture. | Soft: a picture at one size. |
 | \`new SilkText({ … })\` | pixi-silk, glyphs from the shared SDF atlas | New glyph instances. No canvas, no upload (unless a glyph is new). | Sharp at any scale. |
 | \`drawText(g, …)\` | The same glyphs, as shapes inside a \`SilkGraphics\` | The graphic is redrawn. Text and panel are one draw call. | Sharp at any scale. |
 | \`new BitmapText({ … })\` | Pixi's glyph atlas, made at run time from the web font | New quads. Cheap. | Soft past the size the atlas was drawn at. |
 
 Set **Scale of the samples** to 3: the two Silk rows keep their edge, the other two blur.
 
-Turn **Count the number** on and watch the green tick at the end of each row. Montserrat's digits
-have different widths, so the tick of the Pixi \`Text\` and the \`BitmapText\` rows shakes. The Silk
-rows give every digit the width of the widest one (\`tabularNumbers\`): the tick stands still. Turn
+Turn on **Count the number** and watch the green tick at the end of each row. Montserrat's digits
+differ in width, so the Pixi \`Text\` and \`BitmapText\` ticks shake. The Silk rows give every digit
+the widest digit's width (\`tabularNumbers\`), so their ticks stand still. Turn
 **tabularNumbers** off to see them shake too.
 
 ## When to use which
 
 - **A typography role** (\`label\`): titles, prompts, announcements, the win box. Outline and
-  shadow come with the role. Text that changes a few times a round.
-- **\`SilkText\`**: a number that counts every frame, text that is scaled or zoomed, any script
-  other than Latin, text that must look the same on the HUD and in the scene.
-- **\`drawText\`**: a label that belongs to a shape (a pill, a button, a meter). It costs no draw
-  call of its own. The Silk HUD and the canvas menu draw all their text this way.
+  shadow come with the role. For text that changes a few times a round.
+- **\`SilkText\`**: a number that counts every frame, scaled or zoomed text, non-Latin scripts,
+  text that must match between the HUD and the scene.
+- **\`drawText\`**: a label on a shape (a pill, a button, a meter). No draw call of its own. The
+  Silk HUD and the canvas menu draw all their text this way.
 - **\`BitmapText\`**: many small numbers at once (a value on every symbol of a board).
 
 ## The code
@@ -101,8 +101,8 @@ const bitmap = new BitmapText({ text: '€1,234.56', style: { fontFamily: 'Monts
 - A \`drawText\` outline is a stroke with \`alignment: 'outside'\`, then a second \`drawText\` filled
   on top. An inside stroke eats the letters.
 - A role's size is in design units. Scale the container the text sits in, not the font size.
-- \`tabularNumbers\` does nothing for a Pixi \`Text\` or a \`BitmapText\`: there is no such switch
-  there. For a counting number in those, use a font whose digits share one width.
+- Pixi \`Text\` and \`BitmapText\` have no \`tabularNumbers\`. For a counting number there, use a
+  font whose digits share one width.
 `,
   async mount(ctx) {
     const stage = await ctx.pixi();

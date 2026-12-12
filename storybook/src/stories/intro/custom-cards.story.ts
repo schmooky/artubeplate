@@ -117,7 +117,7 @@ export default story({
   order: 0,
   group: 'Intro',
   title: 'Intro cards: looks and card classes',
-  summary: 'The default card and its two other looks, then two card classes of your own: one with a nine-slice texture, one drawn with pixi-silk.',
+  summary: 'The three built-in card looks, and two card classes of your own: a nine-slice texture and a pixi-silk drawing.',
   source: 'packages/core/src/scenes/intro-card.ts',
   controls: {
     card: { type: 'select', value: 'framed (the default)', options: CARDS, label: 'card' },
@@ -127,19 +127,19 @@ export default story({
   docs: `
 ## What it is
 
-Every intro card shows a picture, a caption and a text. **How** it shows them is one of three
-built-in looks, a theme over a look, or a card class of your own.
+Every intro card shows a picture, a caption and a text. **How** comes from one of three
+built-in looks, a theme over a look, or your own card class.
 
 | | |
 | --- | --- |
-| \`theme: 'framed'\` | The default. A metal frame in the accent, a deep back lit from the top, the picture breaking out over the top edge with rays behind it, the caption on a name plate. |
+| \`theme: 'framed'\` | The default. A metal frame in the accent, a deep back lit from the top, the picture breaking over the top edge with rays behind, the caption on a name plate. |
 | \`theme: 'glass'\` | Frosted glass with a bright rim. |
 | \`theme: 'minimal'\` | No frame: picture, caption, a short bar, text. |
 | \`cardClass: GildedCard\` | A class with a nine-slice back: one frame texture fits every card. |
 | \`cardClass: SilkCard\` | A class drawn with pixi-silk: a notched ticket, a gradient, a glow, a turning ring. |
 
-Numbers in the text (5,000×, ×2, 16) come out in the highlight colour; so do words between \`**\`.
-"Tap to continue" says "Click" with a mouse.
+Numbers in the text (5,000×, ×2, 16) and words between \`**\` use the highlight colour. "Tap to
+continue" says "Click" with a mouse.
 
 ## How to use it
 
@@ -161,13 +161,13 @@ new IntroScene({ cards, theme: { look: 'framed', accent: 0xf2c14e }, cardClass: 
 \`\`\`
 
 A pixi-silk back without a class: \`card: { back: silkPainter((g, { width, height }, card) => …) }\`
-from \`@artubeplate/core/silk\`. The full guide is [the intro guide](https://artubeplate.schmooky.dev/#intro-screen).
+from \`@artubeplate/core/silk\`. More in [the intro guide](https://artubeplate.schmooky.dev/docs/#intro-screen).
 
 ## Gotchas
 
 - The scene owns a card's place, scale, turn and alpha. A class moves what is inside \`face\`.
 - \`draw()\` runs once per orientation: a phone turned sideways gets a new card.
-- \`idle()\` returns what stops it; the scene calls that when the page goes.
+- \`idle()\` returns its stop function; the scene calls it when the page leaves.
 `,
   async mount(ctx) {
     const stage = await ctx.pixi();

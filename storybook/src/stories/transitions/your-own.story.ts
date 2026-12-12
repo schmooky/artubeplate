@@ -58,7 +58,7 @@ export default story({
   order: 2,
   group: 'Transitions',
   title: 'A transition of your own',
-  summary: 'Three ways to make one: a GLSL body for the shader transition, a display object for cover(), or a function written by hand.',
+  summary: 'Three ways to make one: a GLSL body for shader(), a display object for cover(), or a hand-written function.',
   source: 'packages/core/src/scenes/transitions.ts',
   controls: {
     kind: { type: 'select', value: KINDS[0], options: KINDS, label: 'which' },
@@ -70,13 +70,12 @@ export default story({
   docs: `
 ## What it is
 
-When none of the named transitions is the one, there are three ways to make your own, from the
-least code to the most control.
+Three ways to make your own, from least code to most control.
 
 ### 1. A GLSL body
 
 \`shader()\` takes a preset's name **or your own body**: one GLSL function. The kit supplies the
-rest (the two snapshots as textures, \`progress\`, the quad, the fallback).
+rest: the two snapshots as textures, \`progress\`, the quad, the fallback.
 
 \`\`\`ts
 import { shader } from '@artubeplate/core/scenes';
@@ -95,14 +94,14 @@ const wavyWipe = shader(
 await director.go('bonus', { transition: wavyWipe });
 \`\`\`
 
-In the body: \`progress\` (0 → 1), \`ratio\` (width / height), \`getFromColor(uv)\`,
-\`getToColor(uv)\`. Bodies written for gl-transitions.com work with little or no change.
+In the body: \`progress\` (0 to 1), \`ratio\` (width / height), \`getFromColor(uv)\`,
+\`getToColor(uv)\`. Bodies from gl-transitions.com work with little or no change.
 
 ### 2. A display object that covers the screen
 
 \`cover()\` sweeps **your art** across the screen, swaps behind it, and sweeps it off. No shader,
-any renderer. The art is any container drawn about its origin: a sprite of key art, a Spine
-curtain (\`spineCurtain\`), or the code-drawn \`swipePanel()\` until the art exists.
+any renderer. The art is any container drawn about its origin: key art, a Spine curtain
+(\`spineCurtain\`), or the code-drawn \`swipePanel()\` until the art exists.
 
 \`\`\`ts
 import { cover, swipePanel } from '@artubeplate/core/scenes';
@@ -113,28 +112,28 @@ await director.go('game', { transition: cover({ view: swipePanel({ color: 0x1b0d
 
 ### 3. A function
 
-A transition is \`(ctx) => Promise<void>\`: animate whatever you like around **one call to
-\`ctx.swap()\`**. Draw in \`ctx.overlay\`; \`ctx.snapshot()\` gives the screen as a texture;
-multiply your durations by \`ctx.speed\` so turbo shortens them. The story's \`shutter\` is 15
-lines: open its source.
+A transition is \`(ctx) => Promise<void>\`: animate anything around **one call to
+\`ctx.swap()\`**. Draw in \`ctx.overlay\`. \`ctx.snapshot()\` returns the screen as a texture.
+Multiply durations by \`ctx.speed\` so turbo shortens them. See \`shutter\` in this story's
+source (15 lines).
 
 ## What the artist delivers
 
-For \`cover()\`: one piece of art that can hide the whole screen, **drawn about its origin**, for
-a 1920×1080 frame; it is scaled to cover, so it also has to work cropped to an upright phone
-(keep what matters in the middle third). For a Spine curtain: \`close\` ends with the screen
-fully covered, \`open\` starts from that pose and ends with nothing visible.
+For \`cover()\`: one piece of art that hides the whole screen, **drawn about its origin**, for a
+1920×1080 frame. It is scaled to cover, so it must also work cropped to an upright phone (keep
+what matters in the middle third). For a Spine curtain: \`close\` ends with the screen fully
+covered, \`open\` starts from that pose and ends with nothing visible.
 
 ## Gotchas
 
-- **A body that does not compile falls back** (to a crossfade, at most 0.5 s) instead of showing
-  an empty screen. Pick "with a mistake in it": the log says so, and the console has the GLSL
-  error. \`shaderCompiles(renderer, transitionFragment(glsl, uniforms))\` asks beforehand.
-- Shader transitions run on Pixi's **WebGL** renderer. On WebGPU or Canvas the fallback plays.
-- \`uv\` has its origin at the top left here. A gl-transitions body that assumes bottom-left
-  comes out upside down: flip \`uv.y\`.
-- In a hand-written transition, clean up on every path. What you leave in \`ctx.overlay\` stays
-  on screen over the next scene.
+- **A body that does not compile falls back** to a crossfade (at most 0.5 s), not an empty
+  screen. Pick "with a mistake in it": the log says so and the console has the GLSL error.
+  \`shaderCompiles(renderer, transitionFragment(glsl, uniforms))\` checks beforehand.
+- Shader transitions need Pixi's **WebGL** renderer. On WebGPU or Canvas the fallback plays.
+- \`uv\` starts at the top left here. A gl-transitions body that assumes bottom-left comes out
+  upside down: flip \`uv.y\`.
+- In a hand-written transition, clean up on every path. Anything left in \`ctx.overlay\` stays
+  over the next scene.
 `,
   async mount(ctx) {
     const stage = await ctx.pixi();

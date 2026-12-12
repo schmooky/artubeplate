@@ -10,7 +10,7 @@ export default story({
   order: 1,
   group: 'Loader',
   title: 'Studio splash',
-  summary: 'A studio’s own loading screen: a title or logo over a blurred picture, a progress bar, and an exit that clears into the game.',
+  summary: 'A studio’s own loading screen: a logo or title over a blurred picture, a progress bar, and an exit that clears into the game.',
   source: 'packages/core/src/game/splash.ts',
   controls: {
     replay: { type: 'action', label: 'Replay the load' },
@@ -26,18 +26,17 @@ export default story({
   docs: `
 ## What it is
 
-A loading screen that belongs to the studio, not the platform: a logo (or a title) over a blurred
-picture, a progress bar and a caption. It is **DOM and CSS on purpose**: it has to be on screen
-before the renderer exists, and it must not compete with the game for the GPU while the art
-loads.
+The studio's loading screen, not the platform's: a logo or title over a blurred picture, a
+progress bar and a caption. It is **DOM and CSS on purpose**: it is on screen before the renderer
+exists, and does not compete with the game for the GPU while the art loads.
 
-The part to look at is the **exit**. Give it the same picture the game draws as its backdrop,
-and when loading ends the blur clears, the veil and the logo fade, and what is left is the game's
-own picture underneath. The intro seems to grow out of the loader instead of cutting to it.
+Watch the **exit**. Give it the picture the game draws as its backdrop. When loading ends the blur
+clears, the veil and logo fade, and the game's own picture is left. The intro grows out of the
+loader instead of cutting to it.
 
 **Artube's loading screen is the platform's and stays the default.** This screen comes *after*
-it, for the stretch where the art loads (see the next story). Showing it *instead* needs
-\`artube: false\`, and that only where the platform has agreed to it.
+it, while the art loads (see the next story). Showing it *instead* needs \`artube: false\`, and
+only where the platform agreed.
 
 ## How to use it
 
@@ -64,9 +63,8 @@ createArtubeGame({
 });
 \`\`\`
 
-To have it on screen from the **first paint**, before any script has loaded, write the same look
-into index.html at build time; the runtime adopts that element (\`#ap-splash\`) and does not build
-a second one:
+To show it from the **first paint**, before any script loads, write it into index.html at build
+time. The runtime adopts that element (\`#ap-splash\`) instead of building a second one:
 
 \`\`\`ts
 // vite.config.ts
@@ -90,8 +88,8 @@ export default defineConfig({ plugins: [studioSplash({ logo: '/studio-logo.svg',
 
 ## What the artist delivers
 
-- The **backdrop** at the size the game draws it (a JPEG is fine), with nothing in it that must be
-  read: it is seen blurred and dimmed.
+- The **backdrop** at the size the game draws it (a JPEG is fine). Nothing in it needs to be
+  readable: it is seen blurred and dimmed.
 - The **logo** as SVG or a PNG with alpha, at least 640 px wide (it is shown at up to 320 CSS px).
 
 ## Gotchas

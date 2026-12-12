@@ -8,7 +8,7 @@ export default story({
   order: 4,
   group: 'Announcers',
   title: 'Spine announcer',
-  summary: 'The animator’s own file on the announcer stage: intro, loop, outro, with the win amount counted up inside a slot of the skeleton.',
+  summary: 'The animator’s Spine file on the announcer stage: intro, loop, outro, with the amount counting up in a slot of the skeleton.',
   source: 'packages/core/src/ui/announce-spine.ts',
   controls: {
     play: { type: 'action', label: 'Play' },
@@ -22,13 +22,12 @@ export default story({
   docs: `
 ## What it is
 
-The celebration made in Spine by an animator, run by the same stage as every other announcer:
-the veil, the hold, the skip, the queue and turbo all work without a line of code for them.
+A celebration animated in Spine, run by the same stage as every other announcer. Veil, hold,
+skip, queue and turbo work with no extra code.
 
-The game's part is one call. \`spineAnnouncer\` plays \`intro\` once, loops \`loop\` while the
-amount counts and the announcer holds, and plays \`outro\` on the way out. The **amount and the
-title are live text**, put into slots of the skeleton so they move, scale and fade with the
-animation.
+The game makes one call. \`spineAnnouncer\` plays \`intro\` once, loops \`loop\` while the amount
+counts and holds, and plays \`outro\` on the way out. The **amount and title are live text** in
+slots of the skeleton, so they move, scale and fade with the animation.
 
 **This story's skeleton is built in code** (\`storybook/src/lib/demo-rig.ts\`, the \`banner\` rig:
 a plate, two stars, two empty slots). It is real Spine 4.2 data on pixi-marrow.
@@ -57,7 +56,7 @@ const end = await announcer.announce(
 );
 \`\`\`
 
-A skeleton that follows the default names needs no options at all: \`announcer.announce(spine)\`.
+A skeleton with the default names needs no options: \`announcer.announce(spine)\`.
 
 | Option | Default | |
 | --- | --- | --- |
@@ -73,24 +72,24 @@ A skeleton that follows the default names needs no options at all: \`announcer.a
 
 - **Three animations**: \`intro\` (once, 0.6 to 1.5 s, ends in the pose \`loop\` starts from),
   \`loop\` (seamless, 1 to 3 s), \`outro\` (once, 0.3 to 0.8 s, ends with **nothing visible**).
-- **Two empty slots on bones of their own**: \`amount\` and \`title\`. No attachment. The game
-  puts its text there; animate the bone (position, scale) and the slot's colour and alpha, and
-  the text follows. Do not bake numbers or words into the art: the amount is live, and titles
-  are translated.
-- **Events** where a sound or a burst belongs (\`slam\`), and \`count\` at the frame the amount
-  should start counting.
+- **Two empty slots on their own bones**: \`amount\` and \`title\`, no attachment. The game puts
+  its text there. Animate the bone (position, scale) and the slot's colour and alpha; the text
+  follows. Do not bake numbers or words into the art: the amount is live and titles are
+  translated.
+- **Events** where a sound or burst belongs (\`slam\`), and \`count\` where the amount starts
+  counting.
 - Optionally **one skin per tier** (\`big\`, \`mega\`, \`epic\`) when one file serves them all.
-- Authored **centred on the origin for a 1920 × 1080 frame**. The stage scales it into a phone
-  held upright: keep the essential part inside the middle 900 units.
+- **Centred on the origin for a 1920 × 1080 frame**. The stage scales it into an upright phone:
+  keep what matters inside the middle 900 units.
 - Export \`.skel\` + \`.atlas\` + pages, Spine 4.2.
 
 ## Gotchas
 
-- A skip lands on the final amount in the final tier's loop at once. The \`intro\` may not have
-  been seen: nothing the player must read may exist only in it.
+- A skip jumps straight to the final amount in the final tier's loop. The player may never see
+  the \`intro\`, so put nothing they must read only there.
 - Turbo plays the animations faster. An \`intro\` that hides the amount for a second still does.
-- A missing optional animation or slot is survived with a console warning: the announcement
-  still shows, holds and leaves. Read the console after wiring a new file.
+- A missing optional animation or slot only logs a console warning; the announcement still
+  shows, holds and leaves. Check the console after wiring a new file.
 - The skeleton is reused by default. Do not destroy it while the stage may still show it.
 `,
   async mount(ctx) {

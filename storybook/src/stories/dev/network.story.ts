@@ -8,7 +8,7 @@ export default story({
   order: 2,
   group: 'Dev tools',
   title: 'Network trouble on demand',
-  summary: 'The mock RGS scripts what a real server does on a bad day: errors, a slow answer, no answer, a lost connection, a closed session.',
+  summary: 'The mock RGS plays a bad server day: errors, a slow answer, no answer, a lost connection, a closed session.',
   source: 'packages/core/src/dev/tools.ts',
   viewport: 'desktop',
   controls: {
@@ -20,12 +20,11 @@ export default story({
   docs: `
 ## What it is
 
-Most of a game's certification failures are not about reels: they are about what the game does
-when the server does not answer. The core already handles every case below (the spinner, the
-reconnect, the notice, the restored balance). These switches let you **see** your game go through
-each one, with your own art on screen, before a tester does.
+Most certification failures are about what the game does when the server does not answer. The
+core handles every case below (spinner, reconnect, notice, restored balance). These switches let
+you **see** each one with your own art, before a tester does.
 
-Pick one, press **Run it**, then **Play a round** (the ones marked "next spin" wait for it).
+Pick one, press **Run it**, then **Play a round** (the "next spin" ones wait for it).
 
 | Id | What the mock does | What the player sees |
 | --- | --- | --- |
@@ -39,9 +38,9 @@ Pick one, press **Run it**, then **Play a round** (the ones marked "next spin" w
 | \`deposit\` / \`broke\` | changes the wallet outside the game | the balance follows |
 | \`session-over\` / \`closed\` / \`replaced\` | ends the session | "Session ended" or "Opened elsewhere": the window stops |
 
-The last three are **terminal**: the session cannot go on. Press **New session** to start again.
+The last three are **terminal**: the session ends. Press **New session** to start again.
 
-The same list is the "Network" group of the cheats isle.
+The same list is the "Network" group in the cheats isle.
 
 ## How to use it
 
@@ -65,15 +64,14 @@ From a URL: \`?mockError=503\` fails the first spin, \`?latency=400\` slows ever
 
 ## What your game must do
 
-Almost nothing, which is the point. Two things are yours:
+Almost nothing. Two things are yours:
 
-- **\`onSpinAbort()\`** on the view: the round did not start. Stop whatever \`onSpinStart\` began
-  and return to a neutral picture. Watch \`error-500\` to check it.
+- **\`onSpinAbort()\`** on the view: the round did not start. Undo what \`onSpinStart\` began and
+  return to a neutral picture. Check it with \`error-500\`.
 - **A replay** (\`round.replay\` in Present) after \`no-answer-played\`: the round comes back from
-  the session and plays without waiting for input. Never count it twice in your own totals.
+  the session and plays without input. Never count it twice in your own totals.
 
-Do not retry a spin yourself and do not show your own error text: the core's notice is the one
-the platform checks.
+Do not retry a spin yourself or show your own error text. The platform checks the core's notice.
 `,
   async mount(ctx) {
     let mini: MiniGame | null = null;

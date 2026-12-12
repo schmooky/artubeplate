@@ -25,7 +25,7 @@ export default story({
   order: 2,
   group: 'Assets',
   title: 'Texture caches and bakes',
-  summary: 'The same board drawn three ways: live every frame, each piece kept as a texture, and the whole board baked into one picture. Count the draw calls.',
+  summary: 'One board drawn three ways: live every frame, each piece cached as a texture, the whole board baked into one picture. Count the draw calls.',
   source: 'docs/ASSETS.md',
   controls: {
     mode: { type: 'select', value: 'live', options: [...MODES], label: 'How the board is drawn' },
@@ -37,9 +37,8 @@ export default story({
   docs: `
 ## What it shows
 
-A board of pieces. Each piece is a panel, a blurred glow, a picture and a number: four things to
-draw, and the glow is a filter, which is a render pass of its own. The box in the corner counts
-**draw calls per frame** and the **CPU time of one render**.
+Each piece is a panel, a blurred glow, a picture and a number. The glow is a filter, a render
+pass of its own. The corner box counts **draw calls per frame** and **CPU time per render**.
 
 | Mode | What is drawn each frame | Good for |
 | --- | --- | --- |
@@ -47,14 +46,14 @@ draw, and the glow is a filter, which is a render pass of its own. The box in th
 | \`cacheAsTexture\` | One sprite per piece. The piece is drawn into a texture once. | Things that move, fade or scale but rarely change inside: plaques, buttons, a symbol with a frame, a popup. |
 | \`one baked picture\` | One sprite for the whole board. | A picture that never changes while it is shown: a blurred backdrop, a finished screen behind a dialog. |
 
-Switch the mode and read the box. With the filters on, \`live\` costs several draw calls per
-piece. Cached, the count no longer depends on what is inside a piece. Baked, it is one.
+Switch the mode and read the box. With filters on, \`live\` costs several draw calls per piece.
+Cached, the count no longer depends on a piece's insides. Baked, it is one.
 
 Then press **Change one piece's number**:
 
 - \`live\`: it just changes.
-- \`cacheAsTexture\`: the piece must be drawn into its texture again. \`updateCacheTexture()\`
-  does it. Forget the call and the old number stays on screen.
+- \`cacheAsTexture\`: call \`updateCacheTexture()\` to redraw the piece into its texture. Forget it
+  and the old number stays.
 - \`one baked picture\`: the whole board is baked again. That is the price of one sprite.
 
 ## The code
@@ -86,8 +85,8 @@ picture.destroy();
 texture.destroy(true);           // a baked texture is yours to free
 \`\`\`
 
-Pass \`resolution: stage.resolution\`. Without it the texture is made at 1x and looks soft on a
-phone. The stage's resolution is the device's pixel ratio, capped at 2.
+Pass \`resolution: stage.resolution\` (the device pixel ratio, capped at 2). Without it the
+texture is 1x and looks soft on a phone.
 
 ## Where the kit already does this
 
@@ -102,18 +101,18 @@ phone. The stage's resolution is the device's pixel ratio, capped at 2.
 ## Gotchas
 
 - A cache costs memory: width × height × resolution² × 4 bytes. A 300 × 200 piece at 2x is about
-  1 MB. Sixty of them is 58 MB. Cache what is expensive to draw, not everything.
-- A cached container that changes every frame is slower than a live one: it is drawn into the
-  texture and then drawn again as a sprite.
+  1 MB; sixty are 58 MB. Cache what is expensive to draw, not everything.
+- A cached container that changes every frame is slower than a live one: it is drawn twice, into
+  the texture and as a sprite.
 - Filters are the best reason to cache. A blur behind a static panel runs every frame until you
   cache or bake it.
-- A cache is as large as the container's bounds. A blur or a shadow spreads past them and is cut
-  square. Give the container room first: \`piece.boundsArea = new Rectangle(x, y, w, h)\`.
-- Each cached piece is its own texture, so pieces still batch only up to the renderer's texture
-  limit per draw call. Many small pictures that never change belong in one spritesheet
-  (a \`{tps}\` folder), not in sixty caches.
-- After a lost WebGL context a baked texture is empty. \`freezeGame\` bakes again by itself; your
-  own bakes need the same care if they live long.
+- A cache is the size of the container's bounds. A blur or shadow past them is cut square. Give
+  it room first: \`piece.boundsArea = new Rectangle(x, y, w, h)\`.
+- Each cached piece is its own texture, so batching stops at the renderer's texture limit per
+  draw call. Many small static pictures belong in one spritesheet (a \`{tps}\` folder), not sixty
+  caches.
+- After a lost WebGL context a baked texture is empty. \`freezeGame\` rebakes by itself; long-lived
+  bakes of your own need the same care.
 `,
   async mount(ctx) {
     const stage = await ctx.pixi();

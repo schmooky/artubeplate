@@ -7,27 +7,27 @@ export default story({
   order: 2,
   group: 'Scenes',
   title: 'Bonus screens: rules, then total win',
-  summary: 'The two screens that frame a feature: its rules before it starts (click to continue), and the total it paid, counted up.',
+  summary: 'The rules before a feature, and its total win counted up after it.',
   source: 'packages/core/src/scenes/screens.ts',
   controls: {
-    play: { type: 'action', label: 'Play the feature’s frame' },
+    play: { type: 'action', label: 'Play both screens' },
     amount: { type: 'number', value: 248.5, min: 0, max: 100000, step: 0.5, label: 'Total win' },
     countSeconds: { type: 'number', value: 2, min: 0.2, max: 8, step: 0.2, label: 'countSeconds' },
-    auto: { type: 'boolean', value: false, label: 'Autoplay: continue by itself (autoContinueMs)' },
-    press: { type: 'action', label: 'screen.press(): what a click does' },
+    auto: { type: 'boolean', value: false, label: 'Autoplay (autoContinueMs)' },
+    press: { type: 'action', label: 'screen.press(): a click' },
   },
   docs: `
 ## What they are
 
-Two ready screens for the edges of a bonus. They are ordinary scenes: add them to the director,
-\`go\` to them, await \`done\`.
+Two ready screens for the start and end of a bonus. They are plain scenes: add them to the
+director, \`go\` to them, await \`done\`.
 
-- **\`BonusIntroScene\`**: the feature's name, a headline ("10 FREE SPINS") and its rules as a
-  short list, with "click to continue". Shown after the trigger, before the first free spin.
+- **\`BonusIntroScene\`**: the feature's name, a headline ("10 FREE SPINS"), a short list of rules
+  and "click to continue". Shown after the trigger, before the first free spin.
 - **\`TotalWinScene\`**: "TOTAL WIN" and the amount counting up, then "click to continue". A click
-  while it counts jumps to the final amount; a second click continues.
+  during the count jumps to the end; a second click continues.
 
-Both destroy themselves when they leave (\`left()\`): make a new one each time.
+Both destroy themselves in \`left()\`: make a new one each time.
 
 ## How to use them
 
@@ -71,22 +71,21 @@ await director.go('game', { transition: shader('dissolve', { duration: 1 }) });
 | \`note\`, \`art\`, \`artAt\` | total | A line under the amount; a character \`behind\` it or at the \`side\`. |
 | \`autoContinueMs\` | both | Continue without a click this long after the prompt shows. |
 | \`continueLabel\` | both | Default "Click to continue" ("Tap to continue" on touch). |
-| \`director\` | both | Given it, the screen freezes what is on stage, greys and softens it, and uses that as its backdrop. |
+| \`director\` | both | The screen freezes the stage, greys and softens it, and uses it as its backdrop. |
 
 ## What the artist delivers
 
-Nothing is required: both screens draw with the kit's typography and panels. To dress them, give
+Nothing: both screens draw with the kit's typography and panels. To dress them, give
 \`titleArt\` (word art for the feature's name) and characters for \`left\` / \`right\` or \`art\`.
-Every piece must be **centred on its origin**; the screen places it, it does not animate it. A
-Spine character plays its own idle.
+Every piece is **centred on its origin**. The screen places it but does not animate it. A Spine
+character plays its own idle.
 
 ## Gotchas
 
 - **Always** pass \`autoContinueMs\` when \`ctx.turbo.autoplay\` is true or the round is a replay.
-  A screen that waits for a click stops autoplay dead, and the platform's checklist fails it.
-- Show \`round.totalWin\`, not a sum of your own: a platform max-win cap may have cut it.
-- The amount is formatted by \`format\`; without it the screen shows a bare number with no
-  currency.
+  A screen that waits for a click stops autoplay, and fails the platform's checklist.
+- Show \`round.totalWin\`, not your own sum: a max-win cap may have cut it.
+- Without \`format\` the amount is a bare number with no currency.
 `,
   async mount(ctx) {
     const stage = await ctx.pixi();
