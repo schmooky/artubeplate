@@ -1,5 +1,6 @@
-/* The shell's look: quiet, dark, out of the stories' way. Ink and one lime, the same values as the
-   landing and the docs at artubeplate.schmooky.dev. */
+/* The shell's look: quiet, dark, out of the stories' way. Ink, lime for what is active or clickable,
+   fuchsia rarely as a highlight. The same values as the landing and the docs at
+   artubeplate.schmooky.dev. */
 :root {
   color-scheme: dark;
   --bg: #050603;
@@ -10,6 +11,7 @@
   --text-2: rgba(243, 246, 232, 0.8);
   --muted: rgba(243, 246, 232, 0.55);
   --accent: #dcfa43;
+  --accent-2: #ff4fcf;
   --on-accent: #0e1203;
   --code: #e6f7a0;
   --danger: #ff6b6b;
@@ -28,7 +30,7 @@ a { color: inherit; }
 .sb-mark { display: grid; grid-template-columns: repeat(3, 5px); gap: 2px; flex: none; }
 .sb-mark i { width: 5px; height: 5px; border-radius: 1px; background: var(--muted); }
 .sb-mark i:nth-child(5) { background: var(--accent); }
-.sb-brand span { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.12em; }
+.sb-brand span { color: var(--accent-2); font-size: 12px; text-transform: uppercase; letter-spacing: 0.12em; }
 .sb-filter { width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--text); font: inherit; }
 .sb-filter:focus-visible, .sb-button:focus-visible, .sb-link:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .sb-group { margin: 14px 8px 4px; color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; }
@@ -38,7 +40,7 @@ a { color: inherit; }
 
 .sb-main { display: flex; flex-direction: column; min-width: 0; height: 100%; overflow: auto; }
 .sb-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; padding: 20px 24px 14px; border-bottom: 1px solid var(--line); }
-.sb-eyebrow { margin: 0; color: var(--accent); font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; }
+.sb-eyebrow { margin: 0; color: var(--accent-2); font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; }
 .sb-title { margin: 2px 0; font: 700 26px/1.2 var(--display); letter-spacing: -0.015em; }
 .sb-summary { margin: 0; color: var(--muted); max-width: 70ch; }
 .sb-tools { display: flex; gap: 8px; flex: none; }
