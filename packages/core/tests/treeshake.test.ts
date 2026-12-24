@@ -2,6 +2,8 @@
 // - A build for Artube never ships the mock RGS: `loadNetwork` imports it behind the
 //   `__ARTUBEPLATE_MOCK__` define, which the artubeplate Vite plugin sets false for a plain build
 //   (true for `vite dev` and demo builds).
+// - A game animates on the kit's own tweener and ships no GSAP: the tweener is in the build
+//   once, in the chunk that loads with the stage, not in the code a page runs first.
 // - The scenes and fx subpaths only bring what is used: the scene director alone carries no
 //   shader transitions and no tweener, the particle blitter alone carries no pylinka.
 // - The assets subpath stays out of a game that does not import it, and its runtime side never
@@ -28,11 +30,12 @@ const MOCK = [
 ];
 const SHADERS = 'transition(vUV)'; // scenes/shaders: the transition fragment wrapper
 const TWEENER = 'motion: unknown ease'; // motion/ease: what an ease it cannot read throws
+const GSAP = /GreenSock|gsap/i; // the library the kit animated with before 4.0, by any of its names
 const PYLINKA = /pylinka/i;
 const ASSETS = 'webm|mp3|m4a|ogg|wav|flac'; // assets/index: what counts as an audio file
 const PIPELINE = 'artubeplate-manifest.json'; // assets/pipeline: the AssetPack manifest it writes
 
-async function bundle(entry: string, mock = false): Promise<string> {
+async function chunks(entry: string, mock = false): Promise<Rollup.OutputChunk[]> {
   const result = (await build({
     root: FIXTURES,
     configFile: false,
@@ -40,10 +43,11 @@ async function bundle(entry: string, mock = false): Promise<string> {
     define: { __ARTUBEPLATE_MOCK__: JSON.stringify(mock) },
     build: { write: false, rollupOptions: { input: join(FIXTURES, entry) } },
   })) as Rollup.RollupOutput | Rollup.RollupOutput[];
-  return (Array.isArray(result) ? result : [result])
-    .flatMap((o) => o.output)
-    .map((f) => (f.type === 'chunk' ? f.code : ''))
-    .join('\n');
+  return (Array.isArray(result) ? result : [result]).flatMap((o) => o.output).filter((f): f is Rollup.OutputChunk => f.type === 'chunk');
+}
+
+async function bundle(entry: string, mock = false): Promise<string> {
+  return (await chunks(entry, mock)).map((f) => f.code).join('\n');
 }
 
 describe('tree-shaking: the mock RGS stays out of a build for Artube', () => {
@@ -54,6 +58,18 @@ describe('tree-shaking: the mock RGS stays out of a build for Artube', () => {
     expect(code).not.toContain(SHADERS);
     expect(code).not.toMatch(PYLINKA);
     expect(code).not.toContain(ASSETS);
+  }, 120_000);
+
+  it('a plain build of a game animates on the kit`s tweener, once, and ships no GSAP', async () => {
+    const built = await chunks('game.ts');
+    const code = built.map((f) => f.code).join('\n');
+    expect(code).not.toMatch(GSAP);
+    // One copy, in a chunk fetched with the stage: not in what the page runs before the loader shows.
+    const withTweener = built.filter((f) => f.code.includes(TWEENER));
+    expect(withTweener).toHaveLength(1);
+    expect(withTweener[0]!.code.split(TWEENER)).toHaveLength(2);
+    expect(withTweener[0]!.isEntry).toBe(false);
+    expect(built.filter((f) => f.isEntry).every((f) => !f.code.includes(TWEENER))).toBe(true);
   }, 120_000);
 
   it('a dev or demo build of the same game still has them', async () => {
