@@ -94,6 +94,8 @@ const FEATURE_EVENTS = ['featureStart', 'freeSpinTrigger', 'bonusStart'];
 const RETRIGGER_EVENTS = ['freeSpinRetrigger', 'retrigger'];
 
 function modeOrder(art: LoadedArtifact, only?: string[]): LoadedMode[] {
+  // A mode the math does not have is a typo, not "no such round".
+  for (const n of only ?? []) if (!art.modes.has(n)) throw new Error(`cases: the math has no mode "${n}" (it has ${[...art.modes.keys()].join(', ')})`);
   const names = [...art.modes.keys()].filter((n) => !only || only.includes(n));
   // The base game first, then the boosts, then the bought features: the order a player meets them.
   const rank = (m: LoadedMode): number => (m.type === 'None' ? 0 : m.type === 'LuckyBet' ? 1 : 2);

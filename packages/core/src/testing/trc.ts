@@ -5,7 +5,8 @@
 //
 //   audit     a rule of the timeline audit (./audit), on rounds played anywhere
 //   headless  a vitest case on the scenario runner (./scenario)
-//   browser   a check of the Playwright suites (`@artubeplate/core/testing/playwright`)
+//   browser   a check of the Playwright suites (`@artubeplate/core/testing/playwright`); the rules
+//             and the paytable are read there too, as the game shows them
 //   static    a check of the project's files or math (`artubeplate trc check`)
 //   manual    a person looks; `how` says at what
 //
@@ -66,7 +67,7 @@ export const TRC: ReadonlyArray<TrcRow> = Object.freeze([
   row(20, 'Errors', 'Critical', 'Connection Loss During Spin', 'A connection lost during a spin shows a message, and the balance is the server\'s once it is back.', b('session.outage-in-spin'), h('session.no-answer')),
   row(21, 'Errors', 'Critical', 'Connection Loss During Autoplay', 'A connection lost during autoplay cancels the run: it does not go on after the reconnect.', b('session.outage-in-autoplay'), h('session.outage-in-autoplay')),
   row(22, 'Errors', 'Critical', 'Server 5xx Error Handling', 'On a server error the game does not crash, tells the player, and deducts nothing that was not confirmed.', b('errors.server-500'), h('errors.server-500')),
-  row(23, 'Errors', 'Critical', 'Game Loading Stability', 'The game loads on the first attempt with no reload, no reconnect and no console error.', b('load.clean'), a('load.first-attempt')),
+  row(23, 'Errors', 'Critical', 'Game Loading Stability', 'The game loads on the first attempt with no reload, no reconnect and no console error.', b('load.clean'), a('load.first-attempt'), a('load.no-long-delay')),
   row(24, 'FRC', 'Critical', 'FRC Acceptance', 'A new session offers the free round campaign; accepting it puts the game in campaign mode.', b('frc.accept'), h('frc')),
   row(25, 'FRC', 'Major', 'FRC Decline', 'After declining, normal spins work and the offer does not return in this session.', b('frc.decline'), h('frc.decline')),
   row(26, 'FRC', 'Critical', 'FRC Auto-play', 'Campaign rounds play by themselves, with no press of the spin button.', a('autoplay.never-waits'), b('frc.accept'), h('frc')),
@@ -79,31 +80,31 @@ export const TRC: ReadonlyArray<TrcRow> = Object.freeze([
   row(33, 'FS', 'Critical', 'FS Counter', 'During free spins the remaining count is shown.', a('fs.counter')),
   row(34, 'FS', 'Major', 'FS Total Win Announcer', 'Free spins end with an announcer that shows the total win.', a('fs.total-win')),
   row(35, 'FS', 'Critical', 'FS Retrigger', 'More free spins won during free spins raise the counter and show an announcer.', a('fs.retrigger')),
-  row(36, 'FS', 'Critical', 'FS Bet Lock', 'The bet cannot be changed during free spins.', a('input.locked-states'), h('lock.in-feature')),
+  row(36, 'FS', 'Critical', 'FS Bet Lock', 'While free spins play, the bet stays what it was when they were won: no control moves it.', a('input.locked-states'), h('lock.in-feature')),
   row(37, 'FS', 'Critical', 'Refresh During FS', 'A reload during free spins keeps their progress and the counter right.', h('refresh.free-spins'), m('On a real session: reload during free spins and check the round is offered again from its start with the same result.')),
   row(38, 'Bonus Buy', 'Critical', 'Bonus Buy', 'The buy button has an active and an inactive state, is active when a purchase is possible, and opens the list of bonuses.', b('buy.button')),
   row(39, 'Bonus Buy', 'Critical', 'Bonus Feature Purchase', 'Every bonus feature of the game can be bought, each through its own option.', s('buy-options')),
   row(40, 'Loader', 'Critical', 'Artube Loader Logo', 'The Artube logo is on the loader, whole and in place, and comes before any studio logo.', a('loader.artube-logo'), m('Watch the loader once: the Artube logo is whole, centred and first.')),
   row(41, 'Loader', 'Minor', 'Studio Loader Logo', 'A studio logo on the loader is sharp, undistorted and in place.', m('Watch the studio screen once, on a phone and on a desktop.')),
   row(42, 'Menu', 'Critical', 'Menu Button Availability', 'The menu button is there.', b('menu.button')),
-  row(43, 'Menu', 'Critical', 'Paytable', 'The paytable shows the right payouts, game information, examples of winning lines, and money in the session currency.', s('rules.paytable'), m('Open the paytable and compare three symbols with the math.')),
-  row(44, 'Menu', 'Critical', 'Game Rules', 'The rules give the rules, the winning combinations, the modes and their costs, the maximum multiplier, the RTP, and how free spins start and retrigger.', s('rules.content')),
+  row(43, 'Menu', 'Critical', 'Paytable', 'The paytable shows the right payouts, game information, examples of winning lines, and money in the session currency.', b('rules.paytable'), m('Open the paytable and compare three symbols with the math.')),
+  row(44, 'Menu', 'Critical', 'Game Rules', 'The rules give the rules, the winning combinations, the modes and their costs, the maximum multiplier, the RTP, and how free spins start and retrigger.', b('rules.content')),
   row(45, 'Menu', 'Critical', 'Additional Functionality', 'Anything the checklist does not cover (extra buttons, modes, history, custom features) is described in the rules and works as described.', m('List every control and feature the game has; find each in the rules.')),
   row(46, 'Menu', 'Major', 'Spacebar to Spin', 'The spacebar setting works, and is not offered on a phone.', b('menu.spacebar'), b('environment.mobile')),
   row(47, 'Menu', 'Major', 'Settings Persistence', 'Sound, spacebar to spin and the speed mode are kept across a reload.', b('settings.persist')),
-  row(48, 'Menu', 'Critical', 'Disclaimer Availability', 'The rules carry the malfunction disclaimer, in every language the game supports.', s('rules.disclaimer')),
-  row(49, 'Performance', 'Minor', 'Long Session Stability', 'After 200 or more autoplay spins the frame rate has not dropped.', h('soak'), b('soak')),
+  row(48, 'Menu', 'Critical', 'Disclaimer Availability', 'The rules carry the malfunction disclaimer, in every language the game supports.', b('rules.disclaimer')),
+  row(49, 'Performance', 'Minor', 'Long Session Stability', 'After 200 or more autoplay spins the frame rate has not dropped.', h('soak'), b('soak'), a('frames.no-stall')),
   row(50, 'Responsive', 'Critical', 'Pinch-to-zoom', 'On a phone pinch to zoom is off, or does not break the layout.', b('responsive.pinch')),
   row(51, 'Responsive', 'Critical', 'Orientation Change', 'Turning the phone during a spin or a win animation leaves a working, well laid out game.', b('responsive.rotate'), h('resize-matrix')),
   row(52, 'Sound', 'Critical', 'Sound Toggle', 'Sound can be switched on and off on the interface and in the settings.', b('sound.toggle')),
   row(53, 'Sound', 'Minor', 'Sound Playback', 'Sounds play on a spin, a win and at the start and end of free spins.', a('sound.plays'), m('Play a winning round and a bonus with the sound on.')),
   row(54, 'Speed Mode', 'Minor', 'Speed Mode Toggle', 'A speed button is there, and the reels are visibly faster with it on.', b('speed.toggle')),
   row(55, 'Speed Mode', 'Minor', 'Speed Mode State Indication', 'The speed button looks different when it is on.', b('speed.indication')),
-  row(56, 'Speed Mode', 'Major', 'Speed Mode Toggle During Spin', 'A speed switched during a spin leaves that spin at its speed; the next ones use the new one.', h('speed.during-spin'), b('speed.during-spin')),
+  row(56, 'Speed Mode', 'Major', 'Speed Mode Toggle During Spin', 'A speed switched during a spin leaves that spin at its speed; the next ones use the new one.', h('speed.during-spin')),
   row(57, 'Speed Mode', 'Minor', 'Speed Mode Persistence', 'The speed mode is kept across a reload.', b('settings.persist')),
   row(58, 'Spin', 'Critical', 'Spin / Bet Button State', 'The spin button starts a round; the bet leaves the balance during the round.', a('balance.debits-stake'), b('spin.round')),
   row(59, 'Spin', 'Critical', 'Balance Display', 'The balance is the player\'s real balance at login, after a bet and after a win.', a('balance.never-above-wallet'), a('money.settles-to-server'), b('spin.round')),
-  row(60, 'Spin', 'Critical', 'Balance and win rounding down', 'Balance and win are rounded down to the currency\'s minimal unit, never above the real value, and the win shown is the round\'s win.', h('money.rounding'), a('money.settles-to-server'), b('money.rounding')),
+  row(60, 'Spin', 'Critical', 'Balance and win rounding down', 'Balance and win are rounded down to the currency\'s minimal unit, never above the real value, and the win shown is the round\'s win.', h('money.rounding'), a('balance.never-above-wallet'), a('money.settles-to-server'), b('money.rounding')),
   row(61, 'Spin', 'Critical', 'UI Lock During Active Game', 'During a round and during free spins nothing that changes the bet or the round can be used: spin only fast forwards, autoplay only stops; menu and rules may open.', a('input.locked-states'), b('lock.in-round'), h('lock')),
   row(62, 'Spin', 'Critical', 'Multiple Click Protection', 'Fast repeated presses of spin send one request and deduct the bet once.', a('spin.never-twice'), b('spin.rapid-presses'), h('spin.rapid-presses')),
   row(63, 'Spin', 'Critical', 'Double Spin Prevention', 'Pressing spin again during a spin starts no second spin.', a('spin.never-twice'), b('spin.rapid-presses'), h('spin.rapid-presses')),
@@ -200,6 +201,13 @@ export function trcReport(input: TrcReportInput = {}): TrcReport {
 }
 
 /** The report as text: one line a row. */
+const NOT_RUN: Record<Exclude<TrcVerifyKind, 'manual'>, string> = {
+  audit: 'no timeline was audited',
+  headless: 'no result (the headless cases did not run, or their results were not given to the report)',
+  browser: 'no result (its suite did not run)',
+  static: 'no result (the game folder was not given)',
+};
+
 export function formatTrc(report: TrcReport): string {
   const mark: Record<TrcStatus, string> = { pass: 'pass   ', fail: 'FAIL   ', known: 'known  ', waived: 'waived ', manual: 'manual ', 'not-run': 'not run' };
   const c = report.counts;
@@ -210,6 +218,8 @@ export function formatTrc(report: TrcReport): string {
     for (const check of r.checks) {
       if (check.status === 'fail') lines.push(`       ${check.kind} ${check.ref}: ${check.note ?? 'failed'}`);
       else if (check.kind === 'manual' && (r.status === 'manual' || r.status === 'not-run')) lines.push(`       by hand: ${check.ref}`);
+      // a row that was not run says which check is missing, and why when the check said so
+      else if (r.status === 'not-run' && check.kind !== 'manual') lines.push(`       ${check.kind} ${check.ref}: ${check.note ?? NOT_RUN[check.kind]}`);
     }
   }
   return lines.join('\n');

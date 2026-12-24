@@ -55,6 +55,8 @@ export interface BridgeControl {
   visible: boolean;
   /** It would answer a press now. */
   enabled: boolean;
+  /** Something lies over it (a loader that has not left, a dialog): a real press would not reach it. */
+  covered?: boolean;
   /** `hud`: the kit's bar. `game`: registered by the game. */
   source: 'hud' | 'game';
 }
@@ -72,6 +74,8 @@ export interface BridgeState {
   version: typeof BRIDGE_VERSION;
   /** The game reached its first idle: it can be played. */
   ready: boolean;
+  /** Something that is not the game lies over it (a loading screen on its way out): a real press would not land yet. */
+  covered: boolean;
   /** The round machine's phase; `boot` before it runs. */
   phase: string;
   /** A spin would be taken now. */
@@ -103,6 +107,8 @@ export interface BridgeState {
   /** The bar's dialog, when one is up: a notice, or an error the server sent (`error` on the timeline). */
   dialog: { blocking: boolean; actions: string[] } | null;
   menuOpen: boolean;
+  /** The panels of the bar that are open, by id (the buy sheet, the autoplay panel, the menu). */
+  panels: string[];
   /** The menu was asked for during a round and opens when the round ends. */
   menuPending: boolean;
   /** A step that is open waits for the player (`'player'`) or goes on by itself (`'timer'`). */
@@ -274,6 +280,21 @@ const shown = (el: Element | null | undefined, rect: BridgeRect | null): boolean
   }
 };
 
+/** What a press at the middle of a rectangle would land on. Null where the page has no hit testing (jsdom). */
+const hit = (rect: BridgeRect | null): Element | null => {
+  if (!rect || typeof document === 'undefined' || typeof document.elementFromPoint !== 'function') return null;
+  try {
+    return document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
+  } catch {
+    return null;
+  }
+};
+/** Something else lies over the element: a press at its middle would not reach it. */
+const covered = (el: Element, rect: BridgeRect | null): boolean => {
+  const top = hit(rect);
+  return !!top && top !== el && !el.contains(top);
+};
+
 /** The kit's bar: which element is which control. */
 const STOCK: Array<{ id: string; selector: string; control?: string }> = [
   { id: 'spin', selector: '#PlaceBetBtn', control: 'spin' },
@@ -318,6 +339,9 @@ const bound = (value: unknown): { get: () => unknown; set: (v: unknown) => void 
 };
 const flag = (value: unknown): boolean => (value === undefined ? true : typeof value === 'boolean' ? value : !!bound(value)?.get());
 
+/** A stretch with no frame this long is recorded as a `stall`, ms. */
+const STALL_MS = 500;
+
 export function installTestKit(game: KitGame, options: TestingOptions = {}): TestKit {
   const recorder = options.recorder instanceof TimelineRecorder ? options.recorder : new TimelineRecorder(options.recorder);
   const disposers: Array<() => void> = [];
@@ -336,8 +360,35 @@ export function installTestKit(game: KitGame, options: TestingOptions = {}): Tes
   let frameTimes: number[] | null = null;
   let frameHandle = 0;
   let bootNet: (() => void) | null = null;
+
+  // Frames, as the player sees them. While the game loads (TRC 23): how long to the first idle and
+  // the longest stretch with no frame drawn. All along: every stretch of STALL_MS or more with no
+  // frame is a `stall` on the timeline, so the audit can tell a slow game from a slow machine. A
+  // real browser only: a test on a virtual clock has no frames.
+  const load = { frames: 0, longest: 0, last: 0, handle: 0, hidden: false, on: recorder.clock === 'real' && typeof requestAnimationFrame === 'function' && typeof performance !== 'undefined' && typeof document !== 'undefined' };
+  if (load.on) {
+    const frame = (t: number): void => {
+      if (load.last) {
+        const gap = t - load.last;
+        if (!ready) load.longest = Math.max(load.longest, gap);
+        if (gap >= STALL_MS) recorder.record({ type: 'stall', ms: Math.round(gap), ...(load.hidden ? { hidden: true } : {}) });
+      }
+      load.last = t;
+      load.hidden = document.hidden;
+      if (!ready) load.frames++;
+      load.handle = requestAnimationFrame(frame);
+    };
+    const hidden = (): void => void (load.hidden ||= document.hidden);
+    document.addEventListener('visibilitychange', hidden);
+    load.handle = requestAnimationFrame(frame);
+    disposers.push(() => {
+      cancelAnimationFrame(load.handle);
+      document.removeEventListener('visibilitychange', hidden);
+    });
+  }
   let menuSections: readonly unknown[] | null = null;
   const waits = new Map<string, 'player' | 'timer'>();
+  const panels = new Set<string>();
 
   disposers.push(
     recorder.on((e) => {
@@ -379,6 +430,7 @@ export function installTestKit(game: KitGame, options: TestingOptions = {}): Tes
     return {
       version: BRIDGE_VERSION,
       ready,
+      covered: overlaid(),
       phase: snap.phase,
       idle: snap.phase === 'idle' && !snap.spinning && !bootError,
       round: recorder.rounds,
@@ -407,6 +459,7 @@ export function installTestKit(game: KitGame, options: TestingOptions = {}): Tes
       })),
       dialog: ui?.noticePanel.isOpen ? { blocking: !!ui.noticeBlocking.get(), actions: ui.noticeActions.get().map((a) => String((a as { label?: unknown }).label ?? '')) } : null,
       menuOpen: !!(game.silkMenu?.isOpen.value || ui?.mainMenuPanel.isOpen),
+      panels: [...panels],
       menuPending: !!(game.silkMenu as { pending?: boolean } | null)?.pending,
       waiting: waits.size ? ([...waits.values()].includes('player') ? 'player' : 'timer') : null,
       settings: ui ? safe(() => captureSettings(ui)) : null,
@@ -462,6 +515,16 @@ export function installTestKit(game: KitGame, options: TestingOptions = {}): Tes
     return null;
   };
 
+  /**
+   * Something that is neither the game nor its bar lies over the middle of the game: a loading
+   * screen that has not left yet. The game may be at idle behind it; a player cannot press yet.
+   */
+  const overlaid = (): boolean => {
+    if (!sceneHost) return false;
+    const top = hit(rectOf(sceneHost.querySelector('canvas') ?? sceneHost));
+    return !!top && !sceneHost.contains(top) && !(hud?.root.contains(top) ?? false) && top !== document.body && top !== document.documentElement;
+  };
+
   const controls = (): BridgeControl[] => {
     const out: BridgeControl[] = [];
     const root = hud?.root;
@@ -473,8 +536,9 @@ export function installTestKit(game: KitGame, options: TestingOptions = {}): Tes
         if (!el) continue;
         const rect = rectOf(el);
         const visible = shown(el, rect);
+        const under = visible && covered(el, rect);
         const label = el.getAttribute('aria-label') ?? undefined;
-        const enabled = visible && !(el as HTMLButtonElement).disabled && (s.control ? ui?.[s.control]?.interactable !== false : true);
+        const enabled = visible && !under && !(el as HTMLButtonElement).disabled && (s.control ? ui?.[s.control]?.interactable !== false : true);
         const pressed = el.getAttribute('aria-pressed') ?? el.getAttribute('aria-checked');
         out.push({
           id: s.id,
@@ -482,8 +546,9 @@ export function installTestKit(game: KitGame, options: TestingOptions = {}): Tes
           visible,
           enabled: READOUTS.has(s.id) ? false : enabled,
           source: 'hud',
+          ...(under ? { covered: true } : {}),
           ...(label ? { label } : {}),
-          ...(READOUTS.has(s.id) ? { text: el.textContent ?? '' } : {}),
+          ...(READOUTS.has(s.id) ? { text: el.textContent ?? '' } : s.id === 'autoplay' ? { text: root.querySelector('#AutoplayBtnCounter')?.textContent ?? '' } : {}),
           ...(pressed !== null ? { on: pressed === 'true' } : {}),
         });
       }
@@ -494,7 +559,8 @@ export function installTestKit(game: KitGame, options: TestingOptions = {}): Tes
     }
     if (sceneHost && !custom.has('game')) {
       const rect = rectOf(sceneHost.querySelector('canvas') ?? sceneHost);
-      out.push({ id: 'game', rect, visible: !!rect && rect.width > 0 && rect.height > 0, enabled: true, source: 'hud', label: 'The game' });
+      const under = overlaid();
+      out.push({ id: 'game', rect, visible: !!rect && rect.width > 0 && rect.height > 0, enabled: !under, source: 'hud', label: 'The game', ...(under ? { covered: true } : {}) });
     }
     for (const [id, c] of custom) {
       let rect: BridgeRect | null = null;
@@ -520,7 +586,21 @@ export function installTestKit(game: KitGame, options: TestingOptions = {}): Tes
   const no = (reason: string): BridgeResult => ({ ok: false, reason });
   const yes: BridgeResult = { ok: true };
 
+  /** What the timeline calls a bridge action that the game refused. */
+  const REFUSED: Record<string, InputAction> = { spin: 'spin', stop: 'stop', skip: 'skip', buy: 'buy', setBet: 'bet', autoplay: 'autoplay:start', stopAutoplay: 'autoplay:stop', openMenu: 'menu', closeMenu: 'menu', menu: 'menu', setTurbo: 'turbo', setSetting: 'menu', answer: 'notice', continue: 'continue' };
+
+  // A press the game refused is on the timeline too: a review sees what was tried in a locked
+  // state, and that nothing came of it.
   const act = (action: BridgeAction, args: Record<string, unknown> = {}): BridgeResult => {
+    const from = recorder.position;
+    const result = perform(action, args);
+    if (!result.ok && !recorder.export({ since: from }).events.some((e) => e.type === 'input')) {
+      recorder.record({ type: 'input', action: REFUSED[action] ?? 'click', accepted: false, via: 'bridge', detail: `${action}: ${result.reason ?? 'refused'}` });
+    }
+    return result;
+  };
+
+  const perform = (action: BridgeAction, args: Record<string, unknown> = {}): BridgeResult => {
     const ui = hud?.ui;
     if (!ui) return no(bootError ? `the game did not start: ${bootError.title}` : 'the game has not started yet');
     const own = custom.get(action);
@@ -601,9 +681,10 @@ export function installTestKit(game: KitGame, options: TestingOptions = {}): Tes
           return yes;
         }
         case 'setTurbo': {
+          // 0 normal, 1 turbo, 2 super turbo; in the base game, in the bonus, or (the default) in both.
           const level = Number(args.level ?? 1);
-          const scope = args.scope === 'bonus' ? 'bonus' : 'base';
-          ui.speeds.forEach((s, i) => s[scope].set(i + 1 === level));
+          const scopes = args.scope === 'bonus' ? (['bonus'] as const) : args.scope === 'base' ? (['base'] as const) : (['base', 'bonus'] as const);
+          for (const scope of scopes) ui.speeds.forEach((s, i) => s[scope].set(i + 1 === level));
           return yes;
         }
         case 'setSetting': {
@@ -871,7 +952,11 @@ export function installTestKit(game: KitGame, options: TestingOptions = {}): Tes
         mounted.on('holdSpinStopped', () => input('hold:stop', undefined, () => true)),
         mounted.on('cardActivated', ({ id }) => input('buy', id, () => true)),
         // A notice opening its panel is the game speaking, not the player.
-        mounted.on('panelToggled', ({ id, open }) => void (/notice/i.test(id) || input('menu', `${id} ${open ? 'open' : 'closed'}`, () => true))),
+        mounted.on('panelToggled', ({ id, open }) => {
+          if (open) panels.add(id);
+          else panels.delete(id);
+          if (!/notice/i.test(id)) input('menu', `${id} ${open ? 'open' : 'closed'}`, () => true);
+        }),
         mounted.on('turboChanged', ({ id, index }) => input('turbo', `${id} ${index}`, () => true)),
       );
     },
@@ -889,7 +974,7 @@ export function installTestKit(game: KitGame, options: TestingOptions = {}): Tes
         off();
         queueMicrotask(() => {
           ready = true;
-          recorder.record({ type: 'boot', stage: 'ready' });
+          recorder.record({ type: 'boot', stage: 'ready', ...(load.on ? { sinceLoadMs: Math.round(performance.now()), longestFrameMs: Math.round(load.longest), frames: load.frames } : {}) });
         });
       });
       disposers.push(off);

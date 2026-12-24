@@ -64,4 +64,25 @@ export * from './clock';
 export * from './scenario';
 export * from './matrix';
 // The bridge a dev or test build puts on `window.__ARTUBEPLATE__`.
-export { BRIDGE_GLOBAL, BRIDGE_VERSION, MOCK_METHODS, installTestKit, type BridgeAction, type BridgeControl, type BridgeNotice, type BridgeProbe, type BridgeRect, type BridgeResult, type BridgeState, type ControlRegistry, type GameControl, type TestBridge, type TestKit, type TestingOptions } from './kit';
+export {
+  BRIDGE_GLOBAL,
+  BRIDGE_VERSION,
+  MOCK_METHODS,
+  installTestKit,
+  type BridgeAction,
+  type BridgeControl,
+  type BridgeMenuRow,
+  type BridgeMenuSection,
+  type BridgeNotice,
+  type BridgeProbe,
+  type BridgeRect,
+  type BridgeResult,
+  type BridgeState,
+  type ControlRegistry,
+  type GameControl,
+  type TestBridge,
+  type TestKit,
+  type TestingOptions,
+} from './kit';
+// Artube's checklist as data, and a report against it.
+export * from './trc';

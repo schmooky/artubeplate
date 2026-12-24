@@ -111,12 +111,33 @@ export function instrumentRound<T, V, P>(targets: InstrumentTargets<T, V, P>): I
   if (ctx.config.audit) rec.meta.audit = ctx.config.audit;
 
   // ── the machine: phases, and the rounds they make up ─────────────────────────────────────────
+  /** The round that is on its way into idle, by its number; 0 when none is. */
+  let closing = 0;
+  const close = (): void => {
+    roundOpen = false;
+    closing = 0;
+    const r = ctx.round;
+    const answered = r !== null && r !== roundBefore;
+    const now = rec.time();
+    rec.record({
+      type: 'round:end',
+      ms: Math.round((now - roundStart) * 1000) / 1000,
+      balance: stores.balance.balance.get(),
+      answered,
+      failed: roundFailed,
+      ...(r && (answered || r.replay) ? { mode: r.mode, stake: r.stake, totalWin: r.totalWin, serverBalance: r.balance, freeRound: r.freeRound, replay: !!r.replay } : {}),
+    });
+    rec.round = 0;
+  };
   wrap(
     fsm,
     'transition',
     (orig) =>
       async function transition(name: string): Promise<void> {
         const from = fsm.current;
+        // The next round starts from inside idle (an autoplay run after a slam, a campaign) before
+        // the transition to idle has returned: the round that is ending ends here, not later.
+        if (roundOpen && closing === rec.rounds && from === 'idle' && name !== 'idle') close();
         // A round is the machine's trip away from idle: a spin, a buy, a replay.
         if (!roundOpen && from === 'idle' && name !== 'idle') {
           roundOpen = true;
@@ -128,7 +149,9 @@ export function instrumentRound<T, V, P>(targets: InstrumentTargets<T, V, P>): I
           rec.record({ type: 'round:start', balance: stores.balance.balance.get(), replay, autoplay: safe(() => ctx.hud.autoplay.active(), false), freeRound: stores.frc.active });
         }
         rec.record({ type: 'phase', name, from });
-        const closes = roundOpen && name === 'idle';
+        // What idle does as it enters (the bar back to idle, the lock off) is still the round's.
+        const closes = roundOpen && name === 'idle' ? rec.rounds : 0;
+        if (closes) closing = closes;
         try {
           await orig(name);
         } catch (e) {
@@ -140,21 +163,7 @@ export function instrumentRound<T, V, P>(targets: InstrumentTargets<T, V, P>): I
           }
           throw e;
         } finally {
-          if (closes && roundOpen) {
-            roundOpen = false;
-            const r = ctx.round;
-            const answered = r !== null && r !== roundBefore;
-            const now = rec.time();
-            rec.record({
-              type: 'round:end',
-              ms: Math.round((now - roundStart) * 1000) / 1000,
-              balance: stores.balance.balance.get(),
-              answered,
-              failed: roundFailed,
-              ...(r && (answered || r.replay) ? { mode: r.mode, stake: r.stake, totalWin: r.totalWin, serverBalance: r.balance, freeRound: r.freeRound, replay: !!r.replay } : {}),
-            });
-            rec.round = 0;
-          }
+          if (closes && roundOpen && closing === closes) close();
         }
       } as typeof orig,
     undo,

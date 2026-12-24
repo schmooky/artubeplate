@@ -37,6 +37,18 @@ export interface AuditLimits {
   waitingNoticeSlackMs: number;
   /** The bar's WIN shows the round's win within this of the balance taking it, ms. ASSUMPTION. Default 100. */
   winBalanceGapMs: number;
+  /**
+   * The game can be played within this of the page opening, ms. ASSUMPTION: the TRC asks for a
+   * load "without long delays" and names no time. Default 10 000.
+   */
+  loadMaxMs: number;
+  /**
+   * While it loads the game never goes this long without drawing a frame, ms. ASSUMPTION.
+   * Default 2 000.
+   */
+  loadFrameGapMs: number;
+  /** In a round the page never goes this long without drawing a frame, ms. ASSUMPTION. Default 1 000. */
+  frameStallMs: number;
   /** Two amounts are the same within this. */
   moneyEpsilon: number;
 }
@@ -49,11 +61,14 @@ export const DEFAULT_LIMITS: AuditLimits = {
   waitingNoticeMs: 5000,
   waitingNoticeSlackMs: 1000,
   winBalanceGapMs: 100,
+  loadMaxMs: 10_000,
+  loadFrameGapMs: 2000,
+  frameStallMs: 1000,
   moneyEpsilon: 1e-6,
 };
 
 /** The limits no TRC source gives a number for. Every one is a default a game may change. */
-export const ASSUMED_LIMITS: ReadonlyArray<keyof AuditLimits> = ['skipHonouredMs', 'phaseMaxMs', 'autoContinueMs', 'waitingNoticeSlackMs', 'winBalanceGapMs'];
+export const ASSUMED_LIMITS: ReadonlyArray<keyof AuditLimits> = ['skipHonouredMs', 'phaseMaxMs', 'autoContinueMs', 'waitingNoticeSlackMs', 'winBalanceGapMs', 'loadMaxMs', 'loadFrameGapMs', 'frameStallMs'];
 
 export interface AuditFinding {
   message: string;
@@ -134,6 +149,21 @@ export interface AuditReport {
 
 const money = (n: number): string => (Number.isInteger(n) ? String(n) : n.toFixed(4).replace(/0+$/, ''));
 const ms = (n: number): string => `${Math.round(n).toLocaleString('en-US')} ms`;
+/**
+ * How much of a stretch of the timeline the page spent drawing no frame (`stall` events: a busy
+ * machine, a software renderer, a hidden tab). A rule that holds the game to a time takes it off:
+ * a timer cannot fire, and a skip cannot land, while the page is not running.
+ */
+function stalled(timeline: Timeline, from: number, to: number): number {
+  let total = 0;
+  for (const e of timeline.events) {
+    if (e.type !== 'stall') continue;
+    const overlap = Math.min(e.t, to) - Math.max(e.t - e.ms, from);
+    if (overlap > 0) total += overlap;
+  }
+  return total;
+}
+
 const isSpinResponse = (e: TimelineEvent): e is TimelineEventOf<'response'> => e.type === 'response' && e.method === 'spin';
 const isSpinRequest = (e: TimelineEvent): e is TimelineEventOf<'request'> => e.type === 'request' && e.method === 'spin';
 
@@ -300,7 +330,7 @@ const phaseNeverStuck: AuditRule = {
       for (const p of r.phases) {
         checked++;
         const end = p.end ?? upTo;
-        const ran = end - p.start - covered(waits, p.start, end);
+        const ran = end - p.start - covered(waits, p.start, end) - stalled(timeline, p.start, end);
         if (ran > limits.phaseMaxMs) findings.push({ round: r.n, t: p.start, message: `"${p.name}" ran for ${ms(ran)}${p.end === null ? ' and was still running when the timeline was taken' : ''} (limit ${ms(limits.phaseMaxMs)})` });
       }
     }
@@ -327,7 +357,7 @@ const autoplayNeverWaits: AuditRule = {
         if (s.start >= autoUntil) continue;
         checked++;
         const end = s.end ?? timeline.takenAt;
-        if (end - s.start > limits.autoContinueMs) findings.push({ round: r.n, t: s.start, message: `the screen "${s.label ?? s.kind}" stayed up for ${ms(end - s.start)} in a round that plays by itself (limit ${ms(limits.autoContinueMs)}): give it an autoContinueMs when ctx.turbo.autoplay is true` });
+        if (end - s.start - stalled(timeline, s.start, end) > limits.autoContinueMs) findings.push({ round: r.n, t: s.start, message: `the screen "${s.label ?? s.kind}" stayed up for ${ms(end - s.start)} in a round that plays by itself (limit ${ms(limits.autoContinueMs)}): give it an autoContinueMs when ctx.turbo.autoplay is true` });
       }
     }
     return { checked, findings };
@@ -358,7 +388,7 @@ const skipHonoured: AuditRule = {
         // A market's minimum round time is not the game's to skip.
         const floor = minRoundMs > 0 ? Math.max(0, r.start + minRoundMs - at) : 0;
         const allowed = limits.skipHonouredMs + floor;
-        if (until - at > allowed) {
+        if (until - at - stalled(timeline, at, until) > allowed) {
           findings.push({ round: r.n, t: at, message: `a skip at ${ms(at - r.start)} into the round was not honoured: the round went on for ${ms(until - at)}${boundary ? '' : ' and was still going'} (limit ${ms(allowed)}). A pause that does not go through ctx.turbo.delay ignores a skip.` });
         }
       }
@@ -584,10 +614,13 @@ const waitingNotice: AuditRule = {
       const req = events[i]!;
       if (!isSpinRequest(req)) continue;
       const res = events.slice(i + 1).find(isSpinResponse);
-      const waited = (res?.t ?? timeline.takenAt) - req.t;
-      if (waited <= limits.waitingNoticeMs + limits.waitingNoticeSlackMs) continue;
+      const answered = res?.t ?? timeline.takenAt;
+      const waited = answered - req.t;
+      // The notice is the client's own timer: it cannot fire while the page is not running.
+      const lost = stalled(timeline, req.t, answered);
+      if (waited - lost <= limits.waitingNoticeMs + limits.waitingNoticeSlackMs) continue;
       checked++;
-      const deadline = req.t + limits.waitingNoticeMs + limits.waitingNoticeSlackMs;
+      const deadline = req.t + limits.waitingNoticeMs + limits.waitingNoticeSlackMs + lost;
       if (!events.some((e) => e.type === 'notice' && e.busy && e.t >= req.t && e.t <= deadline)) findings.push({ round: req.round, t: req.t, message: `the spin went ${ms(waited)} without an answer and no waiting notice was up after ${ms(limits.waitingNoticeMs)}` });
     }
     return { checked, findings };
@@ -823,6 +856,41 @@ const firstAttempt: AuditRule = {
   },
 };
 
+const loadTime: AuditRule = {
+  id: 'load.no-long-delay',
+  title: 'The game can be played soon after the page opens, and draws frames all the while.',
+  source: 'TRC 23 Game Loading Stability (no long delays)',
+  trc: [23],
+  assumes: 'loadMaxMs (10 000 ms) and loadFrameGapMs (2 000 ms): the TRC names no time',
+  // A warning: the time is the machine's as much as the game's. A browser drawing WebGL in
+  // software, or a busy machine, is slow whatever the game does.
+  level: 'warn',
+  check({ timeline, limits }) {
+    const ready = timeline.events.find((e): e is TimelineEventOf<'boot'> => e.type === 'boot' && e.stage === 'ready');
+    if (!ready || ready.sinceLoadMs === undefined) return { checked: 0, findings: [] };
+    const findings: AuditFinding[] = [];
+    if (ready.sinceLoadMs > limits.loadMaxMs) findings.push({ t: ready.t, message: `the game took ${ready.sinceLoadMs} ms to its first idle (limit ${limits.loadMaxMs} ms)` });
+    if ((ready.longestFrameMs ?? 0) > limits.loadFrameGapMs) findings.push({ t: ready.t, message: `the game drew no frame for ${ready.longestFrameMs} ms while it loaded (limit ${limits.loadFrameGapMs} ms)` });
+    return { checked: 1, findings };
+  },
+};
+
+const noStall: AuditRule = {
+  id: 'frames.no-stall',
+  title: 'During a round the game keeps drawing: no long stretch without a frame.',
+  source: 'TRC 49 Long Session (no FPS drop); TRC 23',
+  trc: [49],
+  assumes: 'frameStallMs (1 000 ms): the TRC names no frame time',
+  // A warning, for the reason `load.no-long-delay` is one.
+  level: 'warn',
+  check({ timeline, rounds, limits }) {
+    const stalls = timeline.events.filter((e): e is TimelineEventOf<'stall'> => e.type === 'stall' && e.round > 0 && !e.hidden);
+    if (timeline.clock !== 'real') return { checked: 0, findings: [] };
+    const long = stalls.filter((e) => e.ms > limits.frameStallMs);
+    return { checked: rounds.length, findings: long.map((e) => ({ round: e.round, t: e.t - e.ms, message: `no frame for ${ms(e.ms)} (limit ${ms(limits.frameStallMs)})` })) };
+  },
+};
+
 const stepsNamed: AuditRule = {
   id: 'timeline.steps-named',
   title: 'The game names the steps of its presentation, so the audit and the skip matrix can see them.',
@@ -865,6 +933,8 @@ export const DEFAULT_RULES: ReadonlyArray<AuditRule> = Object.freeze([
   corePhases,
   artubeLoader,
   firstAttempt,
+  loadTime,
+  noStall,
   formattedByHud,
   stepsNamed,
 ]);
@@ -935,6 +1005,38 @@ export function formatAudit(report: AuditReport, opts: { all?: boolean } = {}): 
     if (r.findings.length > 5) lines.push(`         … and ${r.findings.length - 5} more`);
   }
   return lines.join('\n');
+}
+
+/**
+ * Several audits as one: the audits of the pages of a test run, each with its own clock. A rule
+ * fails when it failed anywhere, passes when it passed somewhere, and is skipped when no page had
+ * what it looks at.
+ */
+export function mergeAudits(reports: ReadonlyArray<AuditReport>): AuditReport {
+  const order: string[] = [];
+  const byId = new Map<string, AuditResult>();
+  const rank: Record<AuditStatus, number> = { skipped: 0, waived: 1, pass: 2, warn: 3, fail: 4 };
+  for (const report of reports) {
+    for (const r of report.results) {
+      const have = byId.get(r.id);
+      if (!have) {
+        order.push(r.id);
+        byId.set(r.id, { ...r, findings: [...r.findings] });
+        continue;
+      }
+      have.checked += r.checked;
+      have.findings.push(...r.findings);
+      if (rank[r.status] > rank[have.status]) {
+        have.status = r.status;
+        if (r.reason !== undefined) have.reason = r.reason;
+      }
+    }
+  }
+  const results = order.map((id) => byId.get(id)!);
+  const waived = new Map<string, { id: string; reason: string; wouldFail: boolean }>();
+  for (const report of reports) for (const w of report.waived) waived.set(w.id, { ...w, wouldFail: w.wouldFail || !!waived.get(w.id)?.wouldFail });
+  const failed = results.filter((r) => r.status === 'fail').map((r) => r.id);
+  return { ok: failed.length === 0, rounds: reports.reduce((n, r) => n + r.rounds, 0), results, failed, waived: [...waived.values()], limits: reports[0]?.limits ?? { ...DEFAULT_LIMITS } };
 }
 
 /** Throw with the report's text when a rule failed: `assertAudit(auditTimeline(timeline))`. */

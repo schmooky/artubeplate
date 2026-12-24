@@ -3,7 +3,9 @@
 // Whole rounds of the showcase, headless: its real phases and book reader on a stand-in scene, the
 // real HUD logic and round machine, the mock RGS playing the template's math, a virtual clock.
 // Every test names the rows of Artube's checklist #2 it stands for (src/testing/trc.ts).
-import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import type { Phase } from '../src/engine/fsm';
 import type { LoadedArtifact } from '../src/math/artifact';
 import { auditTimeline, formatAudit } from '../src/testing/audit';
@@ -32,6 +34,34 @@ async function boot(options: ShowcaseOptions & { mock?: Parameters<typeof create
   open.push(scenario);
   return Object.assign(scenario, { standIn: made.standIn });
 }
+
+/** What the headless checks of the TRC manifest found, by their ref: e2e/trc.spec.ts folds it into the 68-row report. */
+const trcResults: Record<string, { status: 'pass' | 'fail'; note?: string }> = {};
+const trcDeclared = new Set<string>();
+/** A test that stands for a headless check of the manifest (src/testing/trc.ts, `h('<ref>')`). */
+function trc(ref: string, title: string, run: () => Promise<void>, timeout?: number): void {
+  trcDeclared.add(ref);
+  it(
+    `${title} [TRC: ${ref}]`,
+    async () => {
+      try {
+        await run();
+        trcResults[ref] ??= { status: 'pass' };
+      } catch (e) {
+        trcResults[ref] = { status: 'fail', note: (e instanceof Error ? e.message : String(e)).split('\n')[0]!.slice(0, 300) };
+        throw e;
+      }
+    },
+    timeout,
+  );
+}
+afterAll(() => {
+  // A run of some of the cases (`-t`) says nothing about the others: it leaves the last whole run's results.
+  if ([...trcDeclared].some((ref) => !trcResults[ref])) return;
+  const dir = join(__dirname, '../node_modules/.artubeplate');
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, 'trc-headless.json'), JSON.stringify(trcResults, null, 2));
+});
 
 const spins = (events: TimelineEvent[]): number => events.filter((e) => e.type === 'request' && e.method === 'spin').length;
 
@@ -143,7 +173,7 @@ describe('skips at every moment (TRC 61: spin only fast forwards)', () => {
 });
 
 describe('turning the screen (TRC 51)', () => {
-  it('the resize matrix: a resize during a spin, a win show, a big win and a bonus leaves the round right', async () => {
+  trc('resize-matrix', 'the resize matrix: a resize during a spin, a win show, a big win and a bonus leaves the round right', async () => {
     const made = await boot();
     s = made;
     const rows = await resizeMatrix(s, { cases });
@@ -153,7 +183,7 @@ describe('turning the screen (TRC 51)', () => {
 });
 
 describe('one press, one round (TRC 62, 63)', () => {
-  it('five presses in one tick send one request and take the bet once; a press mid-round starts nothing', async () => {
+  trc('spin.rapid-presses', 'five presses in one tick send one request and take the bet once; a press mid-round starts nothing', async () => {
     s = await boot();
     s.rgs.forceRow('base', 0).forceRow('base', 0);
     const ui = s.game.hud!.ui;
@@ -172,7 +202,7 @@ describe('one press, one round (TRC 62, 63)', () => {
 });
 
 describe('the controls are locked while a round plays (TRC 14, 36, 61)', () => {
-  it('during a spin: no bet change, no buy, no autoplay, no second spin; stop fast forwards; the menu may open', async () => {
+  trc('lock', 'during a spin: no bet change, no buy, no autoplay, no second spin; stop fast forwards; the menu may open', async () => {
     s = await boot();
     await s.start(SMALL);
     await s.when({ step: 'reels' });
@@ -194,7 +224,7 @@ describe('the controls are locked while a round plays (TRC 14, 36, 61)', () => {
     expect(s.state().betIndex).toBe(before.betIndex + 1);
   });
 
-  it('during free spins: the same, and stop is not taken', async () => {
+  trc('lock.in-feature', 'during free spins: the same, and stop is not taken', async () => {
     s = await boot();
     await s.start(BONUS);
     await s.when({ step: 'spin', nth: 2 });
@@ -213,7 +243,7 @@ describe('the controls are locked while a round plays (TRC 14, 36, 61)', () => {
 });
 
 describe('autoplay (TRC 7 to 10)', () => {
-  it('a count starts a run, the count goes down, stop ends it', async () => {
+  trc('autoplay', 'a count starts a run, the count goes down, stop ends it', async () => {
     s = await boot();
     for (let i = 0; i < 10; i++) s.rgs.forceRow('base', 0);
     expect(s.act('autoplay', { count: 10 }).ok).toBe(true);
@@ -233,7 +263,30 @@ describe('autoplay (TRC 7 to 10)', () => {
     expect(s.audit().ok).toBe(true);
   });
 
-  it('the next bet is more than the balance: the run stops and says insufficient funds, nothing more is sent', async () => {
+  it('a press of the round button during a run hurries that round and no more: the run goes on, a round a spin', async () => {
+    s = await boot();
+    for (let i = 0; i < 10; i++) s.rgs.forceRow('base', 0);
+    s.act('setTurbo', { level: 1 });
+    expect(s.act('autoplay', { count: 10 }).ok).toBe(true);
+    await s.when({ step: 'reels' });
+    expect(s.act('stop').ok).toBe(true);
+    // the next round of the run starts from inside idle, in the same tick the slammed one ends
+    await s.when({ event: 'round:end', nth: 3 });
+    expect(s.state().autoplay.active).toBe(true);
+    expect(s.act('stopAutoplay').ok).toBe(true);
+    await s.idle();
+    await s.advance(3000);
+    const rounds = roundsOf(s.timeline());
+    expect(rounds.length).toBeGreaterThanOrEqual(3);
+    for (const r of rounds) {
+      expect(spins(r.events), `round ${r.n}`).toBe(1);
+      expect(r.endBalance, `round ${r.n}`).toBe(r.serverBalance);
+    }
+    expect(s.state().balance).toBe(1000 - rounds.length);
+    expect(formatAudit(s.audit())).toBe(`audit: ok, ${rounds.length} rounds`);
+  });
+
+  trc('autoplay.low-balance', 'the next bet is more than the balance: the run stops and says insufficient funds, nothing more is sent', async () => {
     s = await boot({ mock: { balance: 2.5 } });
     for (let i = 0; i < 5; i++) s.rgs.forceRow('base', 0);
     s.act('autoplay', { count: 10 });
@@ -247,7 +300,7 @@ describe('autoplay (TRC 7 to 10)', () => {
 });
 
 describe('errors (TRC 19, 22)', () => {
-  it('a balance below the bet: no spin, nothing deducted, nothing sent, insufficient funds on screen', async () => {
+  trc('errors.insufficient-funds', 'a balance below the bet: no spin, nothing deducted, nothing sent, insufficient funds on screen', async () => {
     s = await boot({ mock: { balance: 0.5 } });
     s.act('spin');
     await s.advance(500);
@@ -258,7 +311,7 @@ describe('errors (TRC 19, 22)', () => {
     expect(s.state().dialog).not.toBeNull();
   });
 
-  it('a server error: no crash, a message, and the bet is back', async () => {
+  trc('errors.server-500', 'a server error: no crash, a message, and the bet is back', async () => {
     s = await boot();
     s.rgs.failNext(500);
     s.act('spin');
@@ -272,7 +325,7 @@ describe('errors (TRC 19, 22)', () => {
 });
 
 describe('the connection (TRC 20, 21, 65)', () => {
-  it('no answer to a spin: a spinner after 5 s, a reconnect, the balance from the session; the spin is never sent again', async () => {
+  trc('session.no-answer', 'no answer to a spin: a spinner after 5 s, a reconnect, the balance from the session; the spin is never sent again', async () => {
     s = await boot();
     s.rgs.forceRow('base', 5);
     s.rgs.simulateNoAnswer({ played: true });
@@ -290,7 +343,7 @@ describe('the connection (TRC 20, 21, 65)', () => {
     expect((await s.play(NO_WIN)).problems).toEqual([]);
   });
 
-  it('a connection lost during autoplay cancels the run: nothing plays on after the reconnect', async () => {
+  trc('session.outage-in-autoplay', 'a connection lost during autoplay cancels the run: nothing plays on after the reconnect', async () => {
     s = await boot();
     for (let i = 0; i < 10; i++) s.rgs.forceRow('base', 0);
     s.act('autoplay', { count: 10 });
@@ -307,7 +360,7 @@ describe('the connection (TRC 20, 21, 65)', () => {
     expect((await s.play(NO_WIN)).problems).toEqual([]);
   });
 
-  it('a reconnect reads the session again: the balance is the server\'s', async () => {
+  trc('session.reconnect', 'a reconnect reads the session again: the balance is the server\'s', async () => {
     s = await boot();
     s.rgs.setBalance(432.1);
     void s.rgs.simulateReconnect(800);
@@ -318,7 +371,7 @@ describe('the connection (TRC 20, 21, 65)', () => {
 });
 
 describe('free rounds (TRC 24 to 31)', () => {
-  it('accepting the offer: the rounds play by themselves, the counter counts them down, the total is shown at the end', async () => {
+  trc('frc', 'accepting the offer: the rounds play by themselves, the counter counts them down, the total is shown at the end', async () => {
     s = await boot({ mock: { frc: { rounds: 3 } } });
     await s.advance(100);
     expect(s.state().notices.map((n) => [n.title, n.actions])).toEqual([['Free rounds', ['Play now', 'Later']]]);
@@ -343,7 +396,7 @@ describe('free rounds (TRC 24 to 31)', () => {
     expect((await s.play(NO_WIN)).round!.freeRound).toBe(false);
   });
 
-  it('declining: normal spins work and the offer does not come back in this session', async () => {
+  trc('frc.decline', 'declining: normal spins work and the offer does not come back in this session', async () => {
     s = await boot({ mock: { frc: { rounds: 3 } } });
     await s.advance(100);
     s.act('answer', { label: 'Later' });
@@ -355,7 +408,7 @@ describe('free rounds (TRC 24 to 31)', () => {
     expect(s.state().freeRounds.active).toBe(false);
   });
 
-  it('turbo can be switched on during a campaign, and the rounds after it are faster', async () => {
+  trc('frc.turbo', 'turbo can be switched on during a campaign, and the rounds after it are faster', async () => {
     s = await boot({ mock: { frc: { rounds: 4 } } });
     await s.advance(100);
     for (let i = 0; i < 4; i++) s.rgs.forceRow('base', 5);
@@ -369,7 +422,7 @@ describe('free rounds (TRC 24 to 31)', () => {
     expect(rounds[2]!.ms!).toBeLessThan(rounds[0]!.ms!);
   });
 
-  it('free spins won inside a campaign play first, with no click, and then the campaign goes on', async () => {
+  trc('frc.free-spins-first', 'free spins won inside a campaign play first, with no click, and then the campaign goes on', async () => {
     s = await boot({ mock: { frc: { rounds: 3 } } });
     await s.advance(100);
     s.rgs.forceRow('base', 144).forceRow('base', 0).forceRow('base', 0);
@@ -395,7 +448,7 @@ describe('free rounds (TRC 24 to 31)', () => {
 });
 
 describe('a reload (TRC 30, 37, 64)', () => {
-  it('during a spin: the balance after the reload is the spin\'s result, and the round is offered again', async () => {
+  trc('refresh.spin', 'during a spin: the balance after the reload is the spin\'s result, and the round is offered again', async () => {
     s = await boot();
     await s.start(SMALL);
     await s.when({ step: 'reels' });
@@ -412,7 +465,7 @@ describe('a reload (TRC 30, 37, 64)', () => {
     expect((await s.play(NO_WIN)).problems).toEqual([]);
   });
 
-  it('during free spins: the round is offered again from its start with the same result, and its counter is right', async () => {
+  trc('refresh.free-spins', 'during free spins: the round is offered again from its start with the same result, and its counter is right', async () => {
     s = await boot();
     await s.start(BONUS);
     await s.when({ step: 'spin', nth: 5 });
@@ -431,7 +484,7 @@ describe('a reload (TRC 30, 37, 64)', () => {
     expect(s.state().balance).toBeCloseTo(1043.9, 6);
   });
 
-  it('during a campaign: the rounds played stay played, the counter and the total go on from where they were', async () => {
+  trc('refresh.campaign', 'during a campaign: the rounds played stay played, the counter and the total go on from where they were', async () => {
     s = await boot({ mock: { frc: { rounds: 4 } } });
     await s.advance(100);
     for (let i = 0; i < 4; i++) s.rgs.forceRow('base', 5);
@@ -450,8 +503,29 @@ describe('a reload (TRC 30, 37, 64)', () => {
   });
 });
 
+describe('money on the bar (TRC 60)', () => {
+  trc('money.rounding', 'a wallet with more decimals than the currency shows is rounded down, at login, after a bet and after a win', async () => {
+    s = await boot({ mock: { balance: 99999.6295, currency: 'KWD' } });
+    const shown = (): string => document.getElementById('BalanceValue')!.textContent ?? '';
+    expect(shown()).toBe('KD99,999.629'); // not .630: never above the wallet
+    await s.start(NO_WIN);
+    await s.when({ step: 'reels' });
+    expect(shown()).toBe('KD99,998.629');
+    await s.play(null);
+    expect(shown()).toBe('KD99,998.629');
+    const r = await s.play(SMALL); // 0.30x
+    expect(r.problems).toEqual([]);
+    // the mock wallet keeps the currency's three decimals once it has paid a win, rounded down
+    const wallet = 99999.6295 - 2 + 0.3;
+    expect(s.state().balance).toBeLessThanOrEqual(wallet);
+    expect(wallet - s.state().balance).toBeLessThan(0.001);
+    expect(shown()).toBe('KD99,997.929');
+    expect(document.getElementById('WinAmountValue')!.textContent).toBe('KD0.300');
+  });
+});
+
 describe('a long session (TRC 49)', () => {
-  it('200 rounds in a row leave nothing behind: DOM nodes and pending timers are flat', async () => {
+  trc('soak', '200 rounds in a row leave nothing behind: DOM nodes and pending timers are flat', async () => {
     s = await boot();
     s.act('setTurbo', { level: 2 });
     const result = await soak(s, { rounds: 200 });
@@ -465,7 +539,7 @@ describe('a long session (TRC 49)', () => {
 });
 
 describe('the speed (TRC 56)', () => {
-  it('a speed switched during a spin leaves that spin as it was; the next one is faster', async () => {
+  trc('speed.during-spin', 'a speed switched during a spin leaves that spin as it was; the next one is faster', async () => {
     s = await boot();
     const normal = (await s.play(SMALL)).round!.ms!;
     await s.start(SMALL);

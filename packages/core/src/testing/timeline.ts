@@ -127,7 +127,20 @@ export type TimelineEventBody =
   | { type: 'sound'; kind: 'play' | 'music' | 'stopMusic' | 'loop' | 'ambience'; name?: string; bus?: string }
   | { type: 'view'; hook: 'onSpinStart' | 'onSpinAbort' | 'slamStop' | 'onFreeze'; value?: boolean }
   | { type: 'net'; event: string; detail?: string }
-  | { type: 'boot'; stage: 'error' | 'playable' | 'ready'; title?: string; message?: string }
+  | {
+      type: 'boot';
+      stage: 'error' | 'playable' | 'ready';
+      title?: string;
+      message?: string;
+      /** `ready`: from the page's navigation start to the first idle, ms (a real browser only). */
+      sinceLoadMs?: number;
+      /** `ready`: the longest gap between two animation frames while the game loaded, ms. */
+      longestFrameMs?: number;
+      /** `ready`: animation frames drawn while the game loaded. */
+      frames?: number;
+    }
+  /** The page drew no frame for `ms`, up to now: a busy main thread, a slow renderer, or (`hidden`) a tab in the background. */
+  | { type: 'stall'; ms: number; hidden?: boolean }
   | { type: 'case'; facts: CaseFacts }
   | { type: 'mark'; name: string; data?: Record<string, unknown> };
 
@@ -525,7 +538,9 @@ export function describeEvent(e: TimelineEvent): string {
     case 'net':
       return `${e.event}${e.detail ? ` ${e.detail}` : ''}`;
     case 'boot':
-      return `${e.stage}${e.title ? `: ${e.title}` : ''}`;
+      return `${e.stage}${e.title ? `: ${e.title}` : ''}${e.sinceLoadMs !== undefined ? ` ${Math.round(e.sinceLoadMs)} ms after the page opened` : ''}${e.longestFrameMs !== undefined ? `, longest frame gap ${Math.round(e.longestFrameMs)} ms` : ''}`;
+    case 'stall':
+      return `no frame for ${e.ms} ms${e.hidden ? ' (the tab was hidden)' : ''}`;
     case 'case':
       return `${e.facts.id} (${e.facts.payout}x)`;
     case 'mark':
