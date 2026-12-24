@@ -201,6 +201,79 @@ describe('the clock', () => {
     expect(o.x).toBe(50);
   });
 
+  it('releasing a driver gives the clock back to the one before it, in whatever order they go', () => {
+    const frames = fakeFrames();
+    const clock = new MotionClock();
+    const o = { x: 0 };
+    clock.tweens.to(o, { x: 1000, duration: 10, ease: 'none' });
+    // Two stages on one ticker: the second goes, the first still drives.
+    const one = fakeTicker();
+    const releaseA = clock.drive(one.ticker);
+    const releaseB = clock.drive(one.ticker);
+    expect(one.listeners).toHaveLength(1);
+    releaseB();
+    expect(one.listeners).toHaveLength(1);
+    expect(frames.pending).toBe(0);
+    one.ticker.fire(100);
+    expect(o.x).toBe(10);
+    releaseB(); // twice is once: it does not take A's place away
+    one.ticker.fire(100);
+    expect(o.x).toBe(20);
+
+    // A test takes the clock by hand over a stage, then hands it back.
+    const hand = clock.drive(null);
+    expect(one.listeners).toHaveLength(0);
+    one.ticker.fire(100);
+    expect(o.x).toBe(20);
+    clock.tick(100);
+    expect(o.x).toBe(30);
+    hand();
+    expect(one.listeners).toHaveLength(1);
+    one.ticker.fire(100);
+    expect(o.x).toBe(40);
+
+    // The older of two goes first: the newer keeps driving. When it goes too, the clock runs itself.
+    const two = fakeTicker();
+    const releaseC = clock.drive(two.ticker);
+    releaseA();
+    expect(one.listeners).toHaveLength(0);
+    expect(two.listeners).toHaveLength(1);
+    two.ticker.fire(100);
+    expect(o.x).toBe(50);
+    expect(frames.pending).toBe(0);
+    releaseC();
+    expect(two.listeners).toHaveLength(0);
+    expect(frames.pending).toBe(1);
+    frames.frame(100);
+    expect(o.x).toBe(60);
+  });
+
+  it('tells a hand driver when there is something to play, and says whether it is busy', () => {
+    const clock = new MotionClock();
+    const o = { x: 0 };
+    const woken = vi.fn();
+    const release = clock.drive(null, woken);
+    expect(clock.busy).toBe(false);
+    expect(woken).not.toHaveBeenCalled(); // nothing to play yet
+    const tween = clock.tweens.to(o, { x: 100, duration: 0.1, ease: 'none' });
+    expect(woken).toHaveBeenCalledTimes(1);
+    expect(clock.busy).toBe(true);
+    tween.pause();
+    expect(clock.busy).toBe(false); // a paused animation is not work
+    tween.resume();
+    expect(woken).toHaveBeenCalledTimes(2);
+    clock.tick(100);
+    expect(clock.busy).toBe(false);
+    release();
+
+    // A driver that takes a clock with work on it is told at once.
+    clock.drive(null)();
+    clock.tweens.to(o, { x: 0, duration: 0.1 });
+    const late = vi.fn();
+    clock.drive(null, late);
+    expect(late).toHaveBeenCalledTimes(1);
+  });
+
   it('keeps its animations apart from another clock`s', () => {
     const a = manual();
     const b = manual();

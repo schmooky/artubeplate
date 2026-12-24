@@ -11,7 +11,7 @@
 //
 //   const release = clock.drive(null);   // nothing ticks it but the test
 //   clock.tick(300);                     // 300 ms pass, exactly
-//   release();
+//   release();                           // back to whoever drove it before
 //
 // A frame that arrives more than half a second late (a tab that was hidden, a breakpoint)
 // counts as one 33 ms frame: an animation carries on from where it was, it does not jump.
@@ -33,6 +33,12 @@ export interface ClockTicker {
 /** Ahead of a game's own ticker work (Pixi's `UPDATE_PRIORITY.HIGH`), so a frame draws what its tweens just wrote. */
 const TICKER_PRIORITY = 25;
 
+/** One `drive()` call: who asked, so that its release gives the clock back to the one before. */
+interface Driver {
+  ticker: ClockTicker | null;
+  wake: (() => void) | null;
+}
+
 /**
  * A clock with its own tweener. The kit plays everything on the shared `clock`; make another
  * for animations that must keep a time of their own (a replay scrubbed by hand, a test).
@@ -41,10 +47,12 @@ export class MotionClock {
   /** Makes tweens and timelines that play on this clock. */
   readonly tweens: Tweener;
   private readonly _root: Timeline;
-  private _ticker: ClockTicker | null = null;
-  /** Something else ticks it: a ticker, or a caller by hand. */
-  private _driven = false;
-  private _raf = 0;
+  /** Every `drive()` not yet released, oldest first. The last one drives. */
+  private readonly _drivers: Driver[] = [];
+  private _driver: Driver | null = null;
+  /** Its own frames: 0 none asked for, 1 one is asked for, 2 one is playing. */
+  private _own: 0 | 1 | 2 = 0;
+  private _handle = 0;
   private _last = 0;
   private _ms = 0;
 
@@ -73,19 +81,31 @@ export class MotionClock {
 
   /**
    * Say what ticks this clock: a ticker (one subscription, ahead of the game's own), or `null`
-   * for a caller that ticks it by hand. Returns a function that hands the clock back to
-   * itself. Driving it again replaces the driver before.
+   * for a caller that ticks it by hand. The newest driver drives. Returns a function that
+   * releases this one: the clock goes back to the driver before it, or to itself when there is
+   * none. `onWake` is called when the clock is given something to play, for a hand driver that
+   * ticks only while there is work.
    */
-  drive(ticker: ClockTicker | null): () => void {
-    this._release();
-    this._driven = true;
-    this._ticker = ticker;
-    ticker?.add(this._onTicker, this, TICKER_PRIORITY);
+  drive(ticker: ClockTicker | null, onWake?: () => void): () => void {
+    const driver: Driver = { ticker, wake: onWake ?? null };
+    this._drivers.push(driver);
+    this._use(driver);
     return () => {
-      if (!this._driven || this._ticker !== ticker) return;
-      this._release();
-      this._wake();
+      const i = this._drivers.indexOf(driver);
+      if (i < 0) return;
+      this._drivers.splice(i, 1);
+      if (this._driver === driver) this._use(this._drivers[this._drivers.length - 1] ?? null);
     };
+  }
+
+  /** True while it has an animation that is not paused: something a frame would move. */
+  get busy(): boolean {
+    let child = this._root._first;
+    while (child) {
+      if (child._ts) return true;
+      child = child._next;
+    }
+    return false;
   }
 
   /** The animations on this clock, the ones on timelines included; with `nested` false, only the top ones. */
@@ -99,45 +119,54 @@ export class MotionClock {
   }
 
   private _onTicker(): void {
-    this.frame(this._ticker!.elapsedMS);
+    this.frame(this._driver!.ticker!.elapsedMS);
   }
 
-  private _release(): void {
-    this._ticker?.remove(this._onTicker, this);
-    this._ticker = null;
-    this._driven = false;
-    if (this._raf > 0) cancelAnimationFrame(this._raf);
-    this._raf = 0;
+  /** Hand the clock to `driver`, or back to itself. */
+  private _use(driver: Driver | null): void {
+    this._driver?.ticker?.remove(this._onTicker, this);
+    this._driver = driver;
+    if (!driver) {
+      this._wake();
+      return;
+    }
+    if (this._own === 1) cancelAnimationFrame(this._handle);
+    this._own = 0;
+    driver.ticker?.add(this._onTicker, this, TICKER_PRIORITY);
+    if (driver.wake && this.busy) driver.wake();
   }
 
-  /** Something was added or resumed: run on animation frames until there is nothing left to play. */
+  /** Something was added or resumed: tell the driver, or run on its own frames until there is nothing left to play. */
   private _wake(): void {
-    if (this._driven || this._raf || typeof requestAnimationFrame !== 'function') return;
+    if (this._driver) {
+      this._driver.wake?.();
+      return;
+    }
+    if (this._own || typeof requestAnimationFrame !== 'function') return;
     this._last = performance.now();
-    this._raf = requestAnimationFrame(this._loop);
+    this._ask();
+  }
+
+  private _ask(): void {
+    this._own = 1;
+    this._handle = requestAnimationFrame(this._loop);
   }
 
   private readonly _loop = (now: number): void => {
-    // -1 while the frame plays: what it adds needs no wake of its own.
-    this._raf = -1;
+    // 2 while the frame plays: what it adds needs no wake of its own.
+    this._own = 2;
     const elapsed = now - this._last;
     this._last = now;
     try {
       this.frame(elapsed);
     } finally {
       // Whatever a frame throws, the next one is still asked for: one failure does not stop the clock for good.
-      if (this._raf === -1) this._raf = !this._driven && this._busy() ? requestAnimationFrame(this._loop) : 0;
+      if (this._own === 2) {
+        this._own = 0;
+        if (!this._driver && this.busy) this._ask();
+      }
     }
   };
-
-  private _busy(): boolean {
-    let child = this._root._first;
-    while (child) {
-      if (child._ts) return true;
-      child = child._next;
-    }
-    return false;
-  }
 }
 
 const tweenerOf = (c: MotionClock): Tweener => c.tweens;
