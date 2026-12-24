@@ -128,11 +128,21 @@ let report: (error: unknown, where: TweenFault) => void = (error, where) => {
  * Route what a failing animation reports (default: `console.error`). An animation whose
  * callback throws, or whose target cannot be written (a destroyed display object), is stopped
  * as if it were killed; the animations around it play on. Returns the handler it replaces.
+ * A handler that throws is itself reported to the console: the frame it was called in goes on.
  */
 export function setTweenErrorHandler(handler: (error: unknown, where: TweenFault) => void): (error: unknown, where: TweenFault) => void {
   const before = report;
   report = handler;
   return before;
+}
+
+/** Report a failure. Never throws: this runs inside a frame, and a frame that throws stops the loop that draws the game. */
+function fault(error: unknown, where: TweenFault): void {
+  try {
+    report(error, where);
+  } catch (again) {
+    console.error('motion: the tween error handler threw; the animation it was told about is stopped all the same', again, error);
+  }
 }
 
 const animationCycle = (tTime: number, cycle: number): number => {
@@ -532,7 +542,7 @@ export abstract class Playback {
     try {
       fn();
     } catch (error) {
-      report(error, event);
+      fault(error, event);
       if (event === 'onStart' || event === 'onUpdate') this.kill();
     }
   }
@@ -806,7 +816,7 @@ export class Tween extends Playback {
       for (let i = 0; i < targets.length; i++) write(targets[i]!, names[i]!, Math.round((starts[i]! + changes[i]! * ratio) * 1000000) / 1000000);
     } catch (error) {
       // A target that throws when written (a destroyed display object) takes its tween with it, not the frame.
-      report(error, 'write');
+      fault(error, 'write');
       this.kill();
     }
   }
@@ -1267,7 +1277,7 @@ export class Timeline extends Playback {
     try {
       child.render(totalTime);
     } catch (error) {
-      report(error, 'write');
+      fault(error, 'write');
       child.kill();
     }
   }

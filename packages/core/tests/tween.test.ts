@@ -432,6 +432,63 @@ describe('a failure stops its own animation, not the frame', () => {
     restore();
   });
 
+  it('an error handler that throws is reported to the console: the frames keep coming', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const before = setTweenErrorHandler((e) => {
+      throw e;
+    });
+    try {
+      const frames = fakeFrames();
+      const clock = new MotionClock();
+      const o = { x: 0 };
+      clock.tweens.to(o, { x: 100, duration: 1, ease: 'none' });
+      const bad = clock.tweens.to({ y: 0 }, {
+        y: 1,
+        duration: 1,
+        onUpdate: () => {
+          throw new Error('boom');
+        },
+      });
+      expect(() => frames.frame(100)).not.toThrow();
+      expect(error).toHaveBeenCalledTimes(1);
+      expect(String(error.mock.calls[0]![0])).toMatch(/^motion: the tween error handler threw/);
+      expect(clock.animations()).not.toContain(bad); // stopped, as with a handler that does not throw
+      expect(frames.pending).toBe(1); // the clock goes on
+      frames.frame(100);
+      expect(o.x).toBe(20);
+
+      // On a game's ticker a throw would stop the loop that draws the game.
+      const { ticker } = fakeTicker();
+      const release = clock.drive(ticker);
+      clock.tweens.delayedCall(0, () => {
+        throw new Error('cue');
+      });
+      const dead = { get x(): number { return 0; }, set x(_v: number) { throw new Error('destroyed'); } };
+      clock.tweens.to(dead, { x: 1, duration: 1 });
+      expect(() => ticker.fire(16)).not.toThrow();
+      expect(error).toHaveBeenCalledTimes(3);
+      ticker.fire(84);
+      expect(o.x).toBe(30);
+      release();
+    } finally {
+      setTweenErrorHandler(before);
+    }
+  });
+
+  it('a frame that throws all the same still asks for the next one', () => {
+    const frames = fakeFrames();
+    const clock = new MotionClock();
+    const o = { x: 0 };
+    clock.tweens.to(o, { x: 100, duration: 1, ease: 'none' });
+    vi.spyOn(clock, 'tick').mockImplementationOnce(() => {
+      throw new Error('lost frame');
+    });
+    expect(() => frames.frame(100)).toThrow('lost frame');
+    expect(frames.pending).toBe(1);
+    frames.frame(100);
+    expect(o.x).toBe(10);
+  });
+
   it('reports to the console unless told otherwise', () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     const clock = manual();

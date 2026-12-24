@@ -122,8 +122,12 @@ export class MotionClock {
     this._raf = -1;
     const elapsed = now - this._last;
     this._last = now;
-    this.frame(elapsed);
-    if (this._raf === -1) this._raf = !this._driven && this._busy() ? requestAnimationFrame(this._loop) : 0;
+    try {
+      this.frame(elapsed);
+    } finally {
+      // Whatever a frame throws, the next one is still asked for: one failure does not stop the clock for good.
+      if (this._raf === -1) this._raf = !this._driven && this._busy() ? requestAnimationFrame(this._loop) : 0;
+    }
   };
 
   private _busy(): boolean {
