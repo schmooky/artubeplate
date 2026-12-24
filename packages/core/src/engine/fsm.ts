@@ -10,6 +10,7 @@ import type { Ticker } from './ticker';
 import type { TurboState } from './turbo';
 import type { HudPort } from './hud-port';
 import type { GameRound, InterpretBook } from './round';
+import type { RoundTimeline } from '../testing/timeline';
 
 /** A fixed value or a per-voice random spread (`{ base, jitter }`). */
 export type AudioValue = number | { base?: number; jitter?: number };
@@ -86,6 +87,11 @@ export interface PhaseContext<T = unknown, V = unknown, P = unknown> {
   readonly recover: (reason: string, opts?: { notice?: { title: string; message: string } }) => Promise<void>;
   /** Called by Settle after each round (history, free-rounds bookkeeping). */
   readonly afterRound: (round: GameRound<T, P>) => Promise<void>;
+  /**
+   * The round's timeline, while it is being recorded (tests, a dev build); else undefined. Name
+   * your own moments on it: `const end = ctx.timeline?.step('wins'); … end?.()`. docs/TESTING.md
+   */
+  readonly timeline?: RoundTimeline;
 }
 
 export interface Phase<T = unknown, V = unknown, P = unknown> {

@@ -53,3 +53,15 @@ export function mockHud(): RecordingHud {
   };
   return hud;
 }
+
+// The round timeline and its audit (docs/TESTING.md).
+export * from './timeline';
+export * from './audit';
+export { instrumentRound, phaseOrigins, type InstrumentedRound, type InstrumentTargets, type OpenNotice } from './instrument';
+// Cases from static math, the headless scenario runner, the moment matrices.
+export * from './cases';
+export * from './clock';
+export * from './scenario';
+export * from './matrix';
+// The bridge a dev or test build puts on `window.__ARTUBEPLATE__`.
+export { BRIDGE_GLOBAL, BRIDGE_VERSION, MOCK_METHODS, installTestKit, type BridgeAction, type BridgeControl, type BridgeNotice, type BridgeProbe, type BridgeRect, type BridgeResult, type BridgeState, type ControlRegistry, type GameControl, type TestBridge, type TestKit, type TestingOptions } from './kit';

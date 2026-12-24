@@ -42,6 +42,15 @@ export type { AssetsOptions } from './assets/pipeline';
 export type { SilkTextOptions } from './assets/silk-build';
 export type { StudioSplashLook } from './game/splash-markup';
 
+/**
+ * Whether a build carries the test bridge: a dev server, a build made for tests (`--mode test`,
+ * `ARTUBEPLATE_TEST=1`), and nothing else. A build for Artube, or a demo deploy, never does.
+ */
+export function testBridge(option: boolean | undefined, env: { command: string; mode: string }): boolean {
+  if (option === false) return false;
+  return env.command === 'serve' || env.mode === 'test' || process.env.ARTUBEPLATE_TEST === '1';
+}
+
 export interface ArtubeplatePluginOptions {
   /** The math folder (default: `$ARTUBEPLATE_MATH`, else `math`, relative to the Vite root). */
   mathDir?: string;
@@ -51,6 +60,12 @@ export interface ArtubeplatePluginOptions {
   validate?: boolean;
   /** Copy the math into the build output too (a mock-only demo deploy). Default false. */
   demoBuild?: boolean;
+  /**
+   * The test bridge (`window.__ARTUBEPLATE__`, the round timeline: docs/TESTING.md). Default: on in
+   * `vite dev`, in `vite build --mode test` and with `ARTUBEPLATE_TEST=1`; never in any other build.
+   * `false` leaves it out of those too.
+   */
+  testing?: boolean;
   /**
    * Proxy `/api/rgs` (the RGS hub, HTTP + WebSocket) to this Artube environment in `vite dev`:
    * the host of a launch URL the Artube team gave you. Default: `$ARTUBE_HOST`. Dev server only.
@@ -154,7 +169,7 @@ export function artubeplate(opts: ArtubeplatePluginOptions = {}): Plugin {
         ...(bakedText && installed('pixi-silk') ? ['pixi-silk/i18n/pixi'] : []),
       ];
       return {
-        define: { __ARTUBEPLATE_MOCK__: JSON.stringify(mock) },
+        define: { __ARTUBEPLATE_MOCK__: JSON.stringify(mock), __ARTUBEPLATE_TEST__: JSON.stringify(testBridge(opts.testing, env)) },
         ...(env.command === 'serve' ? { optimizeDeps: { include: lazy } } : {}),
         ...(rgsHost ? { server: { proxy: rgsProxy(rgsHost) } } : {}),
       };

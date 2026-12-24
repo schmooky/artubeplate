@@ -26,6 +26,16 @@ export interface PresentDeps {
 
 type Ctx = PhaseContext<SpinModel, Scene, unknown>;
 
+/** A win of this many bets counts up as a big win: the kit's first tier (`DEFAULT_WIN_TIERS`). */
+const BIG_WIN_X = 15;
+
+/**
+ * Name a stretch of the round on its timeline, when one is being recorded (tests, the video
+ * review, a dev build: docs/TESTING.md). The skip matrix presses skip inside each of these, and
+ * the TRC audit reads them: the free spins announcer, the counter, the total win.
+ */
+const step = <R>(ctx: Ctx, kind: string, work: Promise<R>, data?: Record<string, unknown>): Promise<R> => (ctx.timeline ? ctx.timeline.during(kind, work, data) : work);
+
 export function makePresentPhases(deps: PresentDeps): Phase<SpinModel, Scene, unknown>[] {
   const cue = (ctx: Ctx): void => ctx.audio?.play('winline', { bus: 'wins' });
   /** A one-shot from config.ts's AUDIO (big-win, fs-start, retrigger, fs-end…). */
@@ -61,11 +71,10 @@ export function makePresentPhases(deps: PresentDeps): Phase<SpinModel, Scene, un
    * (`boxFrom` undefined): the lines show the same way and one label with the stage's total
    * floats over the winning cells, so the board stays clear.
    */
-  const presentWins = async (ctx: Ctx, wins: WinLine[], holdMs: number, boxFrom?: number): Promise<void> => {
-    if (!wins.length) {
-      await ctx.turbo.delay(180);
-      return;
-    }
+  const presentWins = (ctx: Ctx, wins: WinLine[], holdMs: number, boxFrom?: number): Promise<void> =>
+    wins.length ? step(ctx, 'wins', showWins(ctx, wins, holdMs, boxFrom), { count: wins.length }) : ctx.turbo.delay(180);
+
+  const showWins = async (ctx: Ctx, wins: WinLine[], holdMs: number, boxFrom?: number): Promise<void> => {
     const overlay = deps.overlay;
     const cells = wins.flatMap((w) => w.cells);
     const stageWin = wins.reduce((s, w) => s + w.win, 0);
@@ -113,8 +122,8 @@ export function makePresentPhases(deps: PresentDeps): Phase<SpinModel, Scene, un
     );
   };
 
-  const beat = (ctx: Ctx, title: string, sub: string, holdMs: number): Promise<void> =>
-    blockingBeat(ctx, { holdMs, timing: 'turbo', show: () => deps.overlay?.show(title, sub, speedOf(ctx)), hide: () => deps.overlay?.hide() });
+  const beat = (ctx: Ctx, title: string, sub: string, holdMs: number, about: Record<string, unknown> = {}): Promise<void> =>
+    step(ctx, 'announce', blockingBeat(ctx, { holdMs, timing: 'turbo', show: () => deps.overlay?.show(title, sub, speedOf(ctx)), hide: () => deps.overlay?.hide() }), { label: title, ...about });
 
   /** A big-win beat sized off the round multiplier (the platform's), then settle. After a bonus
    *  the TOTAL WIN screen has had its moment: `beats: false`. */
@@ -126,7 +135,10 @@ export function makePresentPhases(deps: PresentDeps): Phase<SpinModel, Scene, un
     // A big win dims the game and counts up through BIG → MEGA → EPIC (the kit's tiered big win
     // on the overlay's announcer stage; its `onTier` plays the stinger). A slam-stop skips it to
     // the final amount.
-    if (r && r.totalWin > 0 && opts.beats !== false) await deps.overlay?.announce(r.totalWin, mult, speedOf(ctx));
+    if (r && r.totalWin > 0 && opts.beats !== false && deps.overlay) {
+      const counted = deps.overlay.announce(r.totalWin, mult, speedOf(ctx));
+      await (mult >= BIG_WIN_X ? step(ctx, 'bigwin', counted, { x: mult }) : counted);
+    }
     deps.overlay?.clear();
     if (idleWins.length && !ctx.round?.replay) attract(ctx, idleWins);
     await ctx.fsm.transition('settle');
@@ -154,7 +166,7 @@ export function makePresentPhases(deps: PresentDeps): Phase<SpinModel, Scene, un
       }
       deps.overlay?.clear();
       // The core already STARTED the reels (onSpinStart); this lands them on the book's board.
-      await scene.land(model.base.board);
+      await step(ctx, 'reels', scene.land(model.base.board));
       const stageWin = (wins: WinLine[]): number => wins.reduce((s, w) => s + w.win, 0);
       let soFar = 0;
       await presentWins(ctx, model.base.wins, 1100, soFar);
@@ -162,7 +174,7 @@ export function makePresentPhases(deps: PresentDeps): Phase<SpinModel, Scene, un
 
       // Respins hold the trigger reel, spin the rest; the win box keeps counting from where it was.
       for (const stage of model.respins) {
-        await scene.spinTo(stage.board, [0]);
+        await step(ctx, 'reels', scene.spinTo(stage.board, [0]), { label: 'respin' });
         await presentWins(ctx, stage.wins, 900, soFar);
         soFar += stageWin(stage.wins);
       }
@@ -173,7 +185,7 @@ export function makePresentPhases(deps: PresentDeps): Phase<SpinModel, Scene, un
           money(ctx, model.scatter.win),
         );
         cue(ctx);
-        await ctx.turbo.delay(700);
+        await step(ctx, 'wins', ctx.turbo.delay(700), { label: 'scatter' });
       }
 
       if (model.free?.spins.length) {
@@ -209,24 +221,31 @@ export function makePresentPhases(deps: PresentDeps): Phase<SpinModel, Scene, un
       deps.overlay?.clear();
       // 1. The announcer, over the base game.
       // The scatters pay into the feature: coins burst from each one and fly into the plaque.
+      const entered = ctx.timeline?.step('bonus:enter');
       const blit = scene.scattersToPlaque(ctx.round?.data.scatter?.cells ?? []);
       sting(ctx, 'fs-start');
-      await beat(ctx, 'FREE SPINS', `${free.totalSpins} SPINS`, 1300);
+      await beat(ctx, 'FREE SPINS', `${free.totalSpins} SPINS`, 1300, { about: 'free-spins', count: free.totalSpins });
       await blit;
       // 2. The bonus's rules; the bar steps aside while the screen is up.
       ctx.hud.setHudState('hidden');
-      await scene.bonusIntro({
-        title: deps.bonus?.name ?? 'Free spins',
-        headline: `You won ${free.totalSpins} free spins!`,
-        ...(deps.bonus?.rules.length ? { body: deps.bonus.rules } : {}),
-        ...(auto ? { autoContinueMs: 2500 } : {}),
-      });
+      await step(
+        ctx,
+        'screen',
+        scene.bonusIntro({
+          title: deps.bonus?.name ?? 'Free spins',
+          headline: `You won ${free.totalSpins} free spins!`,
+          ...(deps.bonus?.rules.length ? { body: deps.bonus.rules } : {}),
+          ...(auto ? { autoContinueMs: 2500 } : {}),
+        }),
+        { label: 'bonus rules', waits: auto ? 'timer' : 'player' },
+      );
       // 3. Into the bonus. It plays by itself: the bar has no round button in a feature state.
       ctx.hud.setTotalWin(total * bet);
       ctx.hud.setFreeSpins(remaining);
       ctx.hud.setHudState('featurePlay');
       ctx.audio?.music('bonus'); // the base track crossfades into the bonus track
-      await scene.enterFeature();
+      await step(ctx, 'transition', scene.enterFeature(), { label: 'into the bonus' });
+      entered?.();
 
       const pinned = new Set<string>();
       for (const spin of free.spins) {
@@ -237,7 +256,8 @@ export function makePresentPhases(deps: PresentDeps): Phase<SpinModel, Scene, un
         // A toast over the reels as the last one starts: it does not stop the spin.
         if (spin === free.spins.at(-1) && free.spins.length > 1) deps.overlay?.lastSpin(speedOf(ctx));
         pinWilds(scene, spin, pinned);
-        await scene.spinTo(spin.board, [], true);
+        const spun = ctx.timeline?.step('spin', { label: `free spin ${free.spins.indexOf(spin) + 1}` });
+        await step(ctx, 'reels', scene.spinTo(spin.board, [], true));
         await presentWins(ctx, spin.wins, 750);
         total += spin.wins.reduce((s, w) => s + w.win, 0);
         ctx.hud.setTotalWin(total * bet);
@@ -245,24 +265,33 @@ export function makePresentPhases(deps: PresentDeps): Phase<SpinModel, Scene, un
           remaining += spin.retrigger;
           ctx.hud.setFreeSpins(remaining);
           sting(ctx, 'retrigger');
-          await beat(ctx, 'RETRIGGER', `+${spin.retrigger} SPINS`, 1000);
+          await beat(ctx, 'RETRIGGER', `+${spin.retrigger} SPINS`, 1000, { about: 'retrigger', count: spin.retrigger });
         }
+        spun?.();
       }
 
       // 4. The total, over a grey freeze-frame of the last free spin.
+      const left = ctx.timeline?.step('bonus:exit');
       ctx.hud.setHudState('hidden');
       sting(ctx, 'fs-end');
-      await scene.totalWin({
-        amount: ctx.round?.totalWin ?? total * bet,
-        format: (n) => ctx.hud.format(n),
-        note: `${free.spins.length} free spins played`,
-        ...(auto ? { autoContinueMs: 3000 } : {}),
-      });
+      const totalWon = ctx.round?.totalWin ?? total * bet;
+      await step(
+        ctx,
+        'screen',
+        scene.totalWin({
+          amount: totalWon,
+          format: (n) => ctx.hud.format(n),
+          note: `${free.spins.length} free spins played`,
+          ...(auto ? { autoContinueMs: 3000 } : {}),
+        }),
+        { label: 'total win', about: 'total-win', amount: totalWon, waits: auto ? 'timer' : 'player' },
+      );
       // 5. Back to the base game; the bar returns for the settle.
       scene.clearPins();
       ctx.hud.setFreeSpins(0);
       ctx.hud.setHudState('play');
-      await scene.exitFeature();
+      await step(ctx, 'transition', scene.exitFeature(), { label: 'back to the base game' });
+      left?.();
       ctx.turbo.feature(false);
       ctx.audio?.music('base');
       await finishAndSettle(ctx, [], { beats: false });
