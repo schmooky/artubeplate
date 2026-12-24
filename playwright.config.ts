@@ -2,7 +2,9 @@ import { defineConfig, devices } from '@playwright/test';
 
 // End-to-end tests of the showcase game on the local mock RGS (which plays the template's real
 // math folder). They drive the real HUD and the real round loop: no backend needed.
-const PORT = 5311;
+// `E2E_PORT` moves the dev server, so two checkouts (git worktrees) can run their tests at once:
+// with one port, the second run would reuse the first one's server and test the wrong code.
+const PORT = Number(process.env.E2E_PORT) || 5311;
 
 export default defineConfig({
   testDir: 'e2e',
