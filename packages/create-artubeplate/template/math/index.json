@@ -11,510 +11,255 @@
       },
       {
         "name": "buyfs",
-        "cost": 10000,
+        "cost": 7500,
         "type": "Purchase",
         "rtp": 96.2,
         "volatility": "Very High"
-      },
-      {
-        "name": "luckybet",
-        "cost": 125,
-        "type": "LuckyBet",
-        "rtp": 96.2,
-        "volatility": "High"
       }
     ],
     "config": {
       "schema": "artubeplate/slot@1",
-      "title": "Whisker Pharaoh",
+      "title": "Press Run",
       "board": {
-        "reels": 5,
-        "rows": 4
+        "reels": 6,
+        "rows": 5
       },
       "symbols": [
         {
           "id": "H1",
-          "name": "Sacred cat",
+          "name": "Ampersand",
           "kind": "high",
-          "label": "😺",
-          "color": "#b23a48"
+          "label": "&",
+          "color": "#c8321f"
         },
         {
           "id": "H2",
-          "name": "Temple cat",
+          "name": "Section",
           "kind": "high",
-          "label": "🐯",
-          "color": "#7b4bd6"
+          "label": "§",
+          "color": "#1f5fbf"
         },
         {
           "id": "H3",
-          "name": "Street cat",
+          "name": "Pilcrow",
           "kind": "high",
-          "label": "🐈",
-          "color": "#2f8f6e"
+          "label": "¶",
+          "color": "#17795a"
         },
         {
           "id": "H4",
-          "name": "House cat",
+          "name": "Dagger",
           "kind": "high",
-          "label": "🐱",
-          "color": "#2b6cb0"
+          "label": "†",
+          "color": "#a8780a"
         },
         {
-          "id": "M1",
-          "name": "Ankh",
-          "kind": "mid",
-          "label": "☥",
-          "color": "#4a5a73"
+          "id": "L1",
+          "name": "Type R",
+          "kind": "low",
+          "label": "R",
+          "color": "#3d4654"
         },
         {
-          "id": "M2",
-          "name": "Crook",
-          "kind": "mid",
-          "label": "⚑",
-          "color": "#5b6272"
+          "id": "L2",
+          "name": "Type N",
+          "kind": "low",
+          "label": "N",
+          "color": "#4a4038"
         },
         {
-          "id": "A",
-          "name": "Ace",
+          "id": "L3",
+          "name": "Type E",
+          "kind": "low",
+          "label": "E",
+          "color": "#36454f"
+        },
+        {
+          "id": "L4",
+          "name": "Type T",
+          "kind": "low",
+          "label": "T",
+          "color": "#4b3f4f"
+        },
+        {
+          "id": "L5",
+          "name": "Type A",
           "kind": "low",
           "label": "A",
-          "color": "#3a4a5c"
-        },
-        {
-          "id": "K",
-          "name": "King",
-          "kind": "low",
-          "label": "K",
-          "color": "#4a3d5c"
-        },
-        {
-          "id": "Q",
-          "name": "Queen",
-          "kind": "low",
-          "label": "Q",
-          "color": "#3a5448"
-        },
-        {
-          "id": "J",
-          "name": "Jack",
-          "kind": "low",
-          "label": "J",
-          "color": "#5a3a46"
-        },
-        {
-          "id": "T",
-          "name": "Ten",
-          "kind": "low",
-          "label": "10",
-          "color": "#3f444d"
+          "color": "#3f4a3c"
         },
         {
           "id": "W",
           "name": "Wild",
           "kind": "wild",
-          "label": "WILD",
-          "color": "#f2f4f7"
+          "label": "W",
+          "color": "#f2f0e6"
         },
         {
           "id": "S",
-          "name": "Paw Scatter",
+          "name": "Scatter",
           "kind": "scatter",
-          "label": "🐾",
-          "color": "#161b26"
+          "label": "★",
+          "color": "#14161a"
         }
       ],
       "pays": {
-        "unit": "lineBet",
-        "lines": 40,
+        "unit": "totalBet",
+        "ways": 15625,
         "table": {
           "H1": {
-            "3": 60,
-            "4": 200,
-            "5": 800
+            "3": 0.5,
+            "4": 1,
+            "5": 2,
+            "6": 5
           },
           "H2": {
-            "3": 50,
-            "4": 150,
-            "5": 500
+            "3": 0.4,
+            "4": 0.8,
+            "5": 1.5,
+            "6": 3
           },
           "H3": {
-            "3": 30,
-            "4": 80,
-            "5": 300
+            "3": 0.3,
+            "4": 0.6,
+            "5": 1,
+            "6": 2
           },
           "H4": {
-            "3": 20,
-            "4": 50,
-            "5": 200
+            "3": 0.2,
+            "4": 0.4,
+            "5": 0.8,
+            "6": 1.5
           },
-          "M1": {
-            "3": 14,
-            "4": 30,
-            "5": 150
+          "L1": {
+            "3": 0.1,
+            "4": 0.2,
+            "5": 0.4,
+            "6": 0.8
           },
-          "M2": {
-            "3": 10,
-            "4": 20,
-            "5": 100
+          "L2": {
+            "3": 0.1,
+            "4": 0.2,
+            "5": 0.4,
+            "6": 0.8
           },
-          "A": {
-            "3": 6,
-            "4": 12,
-            "5": 60
+          "L3": {
+            "3": 0.1,
+            "4": 0.2,
+            "5": 0.3,
+            "6": 0.6
           },
-          "K": {
-            "3": 6,
-            "4": 12,
-            "5": 60
+          "L4": {
+            "3": 0.1,
+            "4": 0.1,
+            "5": 0.2,
+            "6": 0.4
           },
-          "Q": {
-            "3": 4,
-            "4": 10,
-            "5": 40
-          },
-          "J": {
-            "3": 4,
-            "4": 10,
-            "5": 40
-          },
-          "T": {
-            "3": 4,
-            "4": 10,
-            "5": 40
+          "L5": {
+            "3": 0.1,
+            "4": 0.1,
+            "5": 0.2,
+            "6": 0.4
           }
         }
       },
-      "paylines": [
-        [
-          0,
-          0,
-          0,
-          0,
-          0
-        ],
-        [
-          1,
-          1,
-          1,
-          1,
-          1
-        ],
-        [
-          2,
-          2,
-          2,
-          2,
-          2
-        ],
-        [
-          3,
-          3,
-          3,
-          3,
-          3
-        ],
-        [
-          0,
-          1,
-          2,
-          1,
-          0
-        ],
-        [
-          1,
-          2,
-          3,
-          2,
-          1
-        ],
-        [
-          1,
-          0,
-          1,
-          0,
-          1
-        ],
-        [
-          2,
-          3,
-          2,
-          3,
-          2
-        ],
-        [
-          0,
-          0,
-          1,
-          0,
-          0
-        ],
-        [
-          1,
-          1,
-          2,
-          1,
-          1
-        ],
-        [
-          2,
-          2,
-          3,
-          2,
-          2
-        ],
-        [
-          3,
-          3,
-          2,
-          3,
-          3
-        ],
-        [
-          0,
-          1,
-          0,
-          1,
-          0
-        ],
-        [
-          1,
-          2,
-          1,
-          2,
-          1
-        ],
-        [
-          2,
-          1,
-          2,
-          1,
-          2
-        ],
-        [
-          3,
-          2,
-          3,
-          2,
-          3
-        ],
-        [
-          0,
-          1,
-          1,
-          1,
-          0
-        ],
-        [
-          1,
-          2,
-          2,
-          2,
-          1
-        ],
-        [
-          2,
-          3,
-          3,
-          3,
-          2
-        ],
-        [
-          1,
-          0,
-          0,
-          0,
-          1
-        ],
-        [
-          2,
-          1,
-          1,
-          1,
-          2
-        ],
-        [
-          3,
-          2,
-          2,
-          2,
-          3
-        ],
-        [
-          0,
-          0,
-          1,
-          2,
-          3
-        ],
-        [
-          3,
-          3,
-          2,
-          1,
-          0
-        ],
-        [
-          0,
-          1,
-          2,
-          3,
-          3
-        ],
-        [
-          3,
-          2,
-          1,
-          0,
-          0
-        ],
-        [
-          1,
-          1,
-          0,
-          1,
-          1
-        ],
-        [
-          2,
-          2,
-          1,
-          2,
-          2
-        ],
-        [
-          1,
-          1,
-          2,
-          1,
-          1
-        ],
-        [
-          2,
-          2,
-          3,
-          2,
-          2
-        ],
-        [
-          0,
-          1,
-          2,
-          2,
-          3
-        ],
-        [
-          3,
-          2,
-          1,
-          1,
-          0
-        ],
-        [
-          0,
-          2,
-          0,
-          2,
-          0
-        ],
-        [
-          1,
-          3,
-          1,
-          3,
-          1
-        ],
-        [
-          0,
-          3,
-          0,
-          3,
-          0
-        ],
-        [
-          3,
-          0,
-          3,
-          0,
-          3
-        ],
-        [
-          0,
-          2,
-          3,
-          2,
-          0
-        ],
-        [
-          3,
-          1,
-          0,
-          1,
-          3
-        ],
-        [
-          1,
-          3,
-          3,
-          3,
-          1
-        ],
-        [
-          2,
-          0,
-          0,
-          0,
-          2
-        ]
-      ],
       "wild": {
         "symbol": "W",
         "reels": [
           1,
           2,
           3,
-          4
-        ],
-        "multipliers": [
-          2,
-          3
-        ],
-        "multipliersAdd": true
+          4,
+          5
+        ]
       },
       "scatter": {
         "symbol": "S",
-        "pays": {
-          "3": 5,
-          "4": 5,
-          "5": 5
-        },
         "freeSpins": {
-          "3": 8,
-          "4": 12,
-          "5": 16
+          "4": 10,
+          "5": 12,
+          "6": 14
         }
       },
       "freeSpins": {
-        "retrigger": 2,
-        "sticky": true
+        "retrigger": 5,
+        "retriggers": {
+          "3": 5,
+          "4": 7,
+          "5": 9,
+          "6": 11
+        }
       },
-      "bonus": {
-        "name": "Paw Parade",
-        "rules": [
-          "Every Wild that lands during the free spins stays in place until the last one.",
-          "Wilds carry 2× or 3×, and several on one line add their multipliers up.",
-          "A full column of one cat on reel 1 adds 2 more free spins."
-        ]
+      "cascade": {
+        "trail": {
+          "base": [
+            1,
+            2,
+            3,
+            5
+          ],
+          "free": [
+            2,
+            4,
+            6,
+            10
+          ]
+        }
       },
-      "respin": {
-        "reel": 0,
-        "symbols": [
-          "H1",
-          "H2",
-          "H3",
-          "H4"
+      "frames": {
+        "reels": [
+          1,
+          2,
+          3,
+          4
         ],
-        "max": 3
+        "becomes": "W"
+      },
+      "awards": {
+        "trigger": 4,
+        "spins": {
+          "4": 10,
+          "5": 12,
+          "6": 14
+        },
+        "retrigger": 3,
+        "retriggerSpins": {
+          "3": 5,
+          "4": 7,
+          "5": 9,
+          "6": 11
+        },
+        "extra": 2
+      },
+      "features": [
+        {
+          "id": "cascade",
+          "title": "Cascades",
+          "text": "The symbols of every win leave the board. The symbols above fall into the gaps and new ones drop in from the top. If that makes a new win it pays too, and this repeats until no win is left."
+        },
+        {
+          "id": "trail",
+          "title": "Multiplier trail",
+          "text": "Each cascade of a spin pays at the next step of the multiplier trail: x1, x2, x3, then x5 for every cascade after. In the free spins the trail is x2, x4, x6, then x10 for every cascade after. The trail starts again at every spin."
+        },
+        {
+          "id": "frames",
+          "title": "Framed symbols",
+          "text": "A paying symbol on reels 2 to 5 can land in a frame. When a framed symbol is part of a win it does not leave: it turns into a Wild where it stands, for the next cascade. The frame is used up by that."
+        },
+        {
+          "id": "maxWin",
+          "title": "Maximum win",
+          "text": "A round can pay 5,000x the bet at most. A round that reaches it ends at once, and the free spins left are not played."
+        }
+      ],
+      "bonus": {
+        "name": "Free spins",
+        "rules": [
+          "The multiplier trail is x2, x4, x6, x10.",
+          "Framed symbols land more often. A framed symbol that wins turns Wild.",
+          "3 or more Scatters add 5 free spins, and 2 more for each extra Scatter."
+        ]
       },
       "maxWin": 5000,
       "modes": {
@@ -523,19 +268,34 @@
         },
         "buyfs": {
           "name": "Free Spins",
-          "description": "Buy the Free Spins round: 3 to 5 Paw Scatters land and 8 to 16 free spins start at once."
-        },
-        "luckybet": {
-          "name": "Lucky Bet",
-          "description": "A 1.25× ante that roughly doubles how often Free Spins trigger."
+          "description": "Buy the free spins: the round opens on 4 or more Scatters and the free spins start at once."
         }
       },
       "texts": {
-        "about": "{{title}} is a 5×4 slot with 40 fixed paylines. Match symbols left to right on a line to win; the sacred cats pay the most.",
-        "wild": "The Wild lands on reels 2 to 5 and substitutes for every symbol except the Paw Scatter. Each Wild carries a random 2× or 3×; several Wilds on one line ADD their multipliers.",
-        "scatter": "3, 4 or 5 Paw Scatters anywhere pay 5× the total bet and trigger 8, 12 or 16 Free Spins.",
-        "freeSpins": "Wilds that land during Free Spins are STICKY for the rest of the round. A full column of one cat on reel 1 adds +2 Free Spins.",
-        "respin": "A full column of one cat on reel 1 holds that column and every Wild, then respins the other reels up to 3 times for a win with that cat."
+        "about": "{{title}} is a 6x5 slot with 15,625 ways. A symbol wins when it lands on 3 or more adjacent reels, starting from reel 1, in any position. Every combination of its positions on those reels is one way, and each way pays the amount in the paytable. Only the longest run of a symbol pays.",
+        "wild": "The Wild stands in for every paying symbol. It lands on reels 2 to 6 and pays nothing by itself. A Wild that takes part in a win leaves the board with it.",
+        "scatter": "The Scatter pays nothing by itself. A reel shows at most one, and Scatters stay on the board through the cascades. 4 or more on the board when the cascades stop start the free spins.",
+        "freeSpins": "4 or more Scatters on the board when the cascades stop start the free spins: 4 give 10, 5 give 12, 6 give 14 free spins. In the free spins the multiplier trail is x2, x4, x6, x10, framed symbols land more often, and 3 or more Scatters add spins: 3 add 5, 4 add 7, 5 add 9, 6 add 11. The free spins play at the bet of the round that won them."
+      },
+      "intro": {
+        "subtitle": "15,625 ways",
+        "slides": [
+          {
+            "title": "Cascades",
+            "text": "Wins leave, the board refills, and each cascade pays more: x1, x2, x3, x5.",
+            "badge": "x5"
+          },
+          {
+            "title": "Frames turn Wild",
+            "text": "A framed symbol that wins stays on the board as a Wild for the next cascade.",
+            "symbol": "W"
+          },
+          {
+            "title": "Free spins",
+            "text": "4 or more Scatters give 10 free spins or more, with the trail at x2, x4, x6, x10. Buy them for 75x the bet.",
+            "symbol": "S"
+          }
+        ]
       }
     }
   },
@@ -549,11 +309,6 @@
       "name": "buyfs",
       "events": "books_buyfs.jsonl.zst",
       "weights": "lookUpTable_buyfs_0.csv.zst"
-    },
-    {
-      "name": "luckybet",
-      "events": "books_luckybet.jsonl.zst",
-      "weights": "lookUpTable_luckybet_0.csv.zst"
     }
   ]
 }

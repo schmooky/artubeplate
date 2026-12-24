@@ -3,11 +3,12 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
-  "description": "Dev-only math generator for the create-artubeplate showcase slot (pure TS). Emits the Artube upload set (index.json + lookUpTable_*_0.csv.zst + books_*.jsonl.zst) into the template's math/ folder. NOT shipped in the scaffold.",
+  "description": "Dev-only math generator for the create-artubeplate showcase slot, Press Run (pure TS). Emits the Artube upload set (index.json + lookUpTable_*_0.csv.zst + books_*.jsonl.zst) into the template's math/ folder. NOT shipped in the scaffold.",
   "scripts": {
     "generate": "tsx --conditions=source src/generate.ts",
     "calibrate": "tsx --conditions=source src/calibrate.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "verify": "tsx --conditions=source src/verify.ts"
   },
   "devDependencies": {
     "@artubeplate/core": "workspace:*",
