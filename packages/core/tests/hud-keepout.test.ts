@@ -7,8 +7,10 @@ const box = (left: number, top: number, width: number, height: number) => ({
   left, top, width, height, right: left + width, bottom: top + height,
 });
 
-/** A screen with the HUD's bar and some controls: id → its bounding box (and laid-out size). */
-function stubHud(w: number, h: number, bar: Box, controls: Record<string, Box & { offsetWidth?: number; offsetHeight?: number }>): void {
+/** A screen with the HUD's bar and some controls: id (or class, for the bar's toggles) → its
+ *  bounding box (and laid-out size), or several boxes for a class more than one element has. */
+type Control = Box & { offsetWidth?: number; offsetHeight?: number };
+function stubHud(w: number, h: number, bar: Box, controls: Record<string, Control | Control[]>): void {
   vi.stubGlobal('window', Object.assign(new EventTarget(), { innerWidth: w, innerHeight: h }));
   const el = (b: Box & { offsetWidth?: number; offsetHeight?: number }) => ({
     getBoundingClientRect: () => box(b.left, b.top, b.width, b.height),
@@ -18,8 +20,9 @@ function stubHud(w: number, h: number, bar: Box, controls: Record<string, Box & 
   vi.stubGlobal('document', {
     querySelector: () => el(bar),
     querySelectorAll: (sel: string) => {
-      const id = /#open-slot-ui #(\w+)/.exec(sel)?.[1];
-      return id && controls[id] ? [el(controls[id]!)] : [];
+      const name = /^#open-slot-ui [#.](\w+)$/.exec(sel)?.[1];
+      const found = name ? controls[name] : undefined;
+      return found ? (Array.isArray(found) ? found : [found]).map(el) : [];
     },
   });
 }
@@ -47,6 +50,27 @@ describe('the HUD controls over the play area', () => {
     // An upright phone: SPIN sits in the bar, under the area (844 - 144 - 36 = 664).
     stubHud(390, 844, box(0, 700, 390, 144), { PlaceBetBtn: box(141.5, 694.5, 107, 107) });
     expect(measureHudKeepOut(host(390, 844))).toEqual([]);
+  });
+
+  it("counts the bar's SOUND and TURBO buttons, which stand beside ☰ on a phone held sideways", () => {
+    // 667x375 sideways: the 40px strip at 335, ☰ at the left, the two 44px toggles level with it.
+    const sideways = {
+      MainMenuToggle: box(8, 283, 44, 44),
+      BarToggle: [box(60, 283, 44, 44), box(110, 283, 44, 44)],
+    };
+    stubHud(667, 375, box(0, 335, 667, 40), sideways);
+    const keep = measureHudKeepOut(host(667, 375));
+    expect(keep).toContainEqual({ x: 52, y: 275, width: 60, height: 60 });
+    expect(keep).toContainEqual({ x: 102, y: 275, width: 60, height: 60 });
+    expect(keep).toHaveLength(3);
+    // A logo that would stand on TURBO moves clear of it; one beside the buttons stays.
+    const turbo = keep.find((r) => r.x === 102)!;
+    const on = clearOfHud({ x: 120, y: 250, width: 120, height: 40 }, [turbo], { x: 0, y: 0, width: 667, height: 299 }, { ways: ['up', 'right'] });
+    expect(on).not.toEqual({ x: 180, y: 270, scale: 1 });
+    expect(clearOfHud({ x: 186, y: 60, width: 294, height: 238 }, keep, { x: 0, y: 0, width: 667, height: 299 })).toEqual({ x: 333, y: 179, scale: 1 });
+    // An upright phone: the row stands in the bar's own room, under the play area (523 - 36 = 487).
+    stubHud(375, 667, box(0, 523, 375, 144), { BarToggle: [box(273, 499, 44, 44), box(323, 499, 44, 44)], AutoplayBtn: box(323, 575, 44, 44) });
+    expect(measureHudKeepOut(host(375, 667))).toEqual([]);
   });
 
   it('turns screen boxes into a canvas’s design units, past its edges beside it', () => {
