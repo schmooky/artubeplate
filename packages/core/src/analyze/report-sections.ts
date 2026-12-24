@@ -47,7 +47,6 @@ export function payoutSection(m: ModeReport, key: string): string {
     ...p.tail.map((t): [string, string] => [`Wins of ${num(t.x)}× the price and more`, `${oddsOf(t.probability)} rounds, ${pct(t.share)} of the RTP`]),
     ['RTP without a win of 100× or more', pct(p.rtpWithoutTail), 'What a player who never hits one plays at.'],
     ['Rounds between two real wins', p.drySpell.median === null ? 'n/a' : `median ${num(p.drySpell.median)}, 1 in 10 over ${num(p.drySpell.p90)}, 1 in 100 over ${num(p.drySpell.p99)}`],
-    ['Evenness of the win sizes', num(p.tierEntropy), '1: every size pays the same share of the RTP. Near 0: one size pays it all.'],
     ['Largest payout', `${stakes(p.maxWin)}, ${oddsOf(p.maxWinProbability)} rounds`],
     ['Win cap', p.winCap === null ? 'none stated' : `${stakes(p.winCap)}: ${count(p.booksAtCap)} books at it, ${count(p.booksAboveCap)} above it`],
     ['Rounds to simulate for a stable RTP', `${count(p.convergenceRounds)} for ±${pctx(p.rtpError)}`, 'Fewer rounds than this and a measured RTP is noise.'],
@@ -176,7 +175,6 @@ export function roundSection(m: ModeReport, key: string): string {
     ['Travel of a round', stakes(b.travel), 'How far the expected result of the round moves between its start and its end, added up over the steps.'],
     ['Bad news and good news of a round', `${stakes(b.letdown)} letdown, ${stakes(b.delight)} delight`],
     ['Delight ÷ letdown in teased rounds', num(b.tingle), 'Below 1: teases hurt more than they thrill.'],
-    ['Mean step up ÷ mean step down', num(b.form)],
     ['Travel in a minute, and for each bet lost', `${stakes(b.thrillPerMinute)} and ${num(b.thrillPerStakeLost)}`],
     ['Uncertainty settled inside the feature', pct(b.featureVarianceShare)],
     ['Groups of alike books behind these numbers', `${count(b.groups)}; ${pct(b.smallGroupShare)} of the news from groups under ${count(b.minGroupBooks)} books`, 'Above 10%, read this whole block as a sketch.'],
@@ -219,7 +217,6 @@ export function sessionSection(m: ModeReport, key: string): string {
     ['Cost of play', `${num(s.lossPerMinuteFormula)} bets a minute (measured in the sessions: ${num(s.lossPerMinute)})`],
     ['Half of the players are at half their money after', s.halfLife === null ? 'more than half never get there' : minutes(s.halfLife)],
     ...(s.noFeature !== undefined ? [['Sessions without one feature', pct(s.noFeature)] as [string, string]] : []),
-    ['What a player remembers', num(s.peakEnd), 'Half the largest win, half the result, in bankrolls: a rough model of memory.'],
   ];
   body += facts(rows);
   if (s.archetypes) body += sub(`${s.archetypes.k} kinds of session`, dataTable(['Kind', 'Share', 'Minutes', 'Result', 'Features'], s.archetypes.list.map((a) => [a.name, pctx(a.share), num(a.minutes), `${signed(a.net)}×`, num(a.features)])) + `<p class="x">Sessions sorted into the kinds that are most alike. The names are a guess from the numbers: read the numbers.</p>`);
