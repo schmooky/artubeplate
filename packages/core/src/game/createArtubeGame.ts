@@ -848,22 +848,23 @@ export function createArtubeGame<T = unknown, V = unknown, P = unknown>(options:
     // The promotions widget starts only with a token and never on the mock (see below): the
     // rules mention it exactly then.
     const widgetOn = !!session.gamificationToken && opts.gamification !== false && network.kind !== 'mock';
+    // The layout the HUD is forced to, if any: the operator's `?channel=`, over the game's own
+    // `hudOptions.channel`. The portrait column is an upright phone on any device: the touch
+    // bar, never the desktop plate. The canvas menu and the rules get the same answer (no
+    // SPACEBAR TO SPIN, and no word of the spacebar, on a touch device).
+    const forcedChannel = portrait ? ('mobile' as const) : (runtime.channel ?? opts.hudOptions?.channel);
     const spec = buildSpec({
       session,
       config,
       language: runtime.language,
       ...(runtime.lobbyUrl ? { lobbyUrl: runtime.lobbyUrl } : {}),
       cards,
+      ...(forcedChannel ? { channel: forcedChannel } : {}),
       extras: { gamification: widgetOn },
       // In development (the mock) the console says what Artube's TRC asks of the rules and the
       // core could not write, with the row. A deployed build has no mock and stays quiet.
       ...(network.kind === 'mock' ? { warn: (message: string) => console.warn(message) } : {}),
     });
-    // The layout the HUD is forced to, if any: the operator's `?channel=`, over the game's own
-    // `hudOptions.channel`. The portrait column is an upright phone on any device: the touch
-    // bar, never the desktop plate. The canvas menu gets the same answer (no SPACEBAR TO SPIN
-    // on a touch device).
-    const forcedChannel = portrait ? ('mobile' as const) : (runtime.channel ?? opts.hudOptions?.channel);
     const hudObj = (hud = mountDomHud(spec, {
       // What the player chose comes back on the next visit, per game: sound, music, the mute,
       // every speed switch and SPACEBAR TO SPIN (the HUD keeps them; a game may pass its own).

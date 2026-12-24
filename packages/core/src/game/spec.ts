@@ -8,6 +8,7 @@ import type { GameModeInfo, SessionResponse } from '../rgs/protocol';
 import { rulesKit, type GameConfig, type RulesKit } from './config';
 import { currencyFor } from '../currency';
 import { buildSlotRules, parseSlotConfig, rulesGaps, rulesGapsMessage, type RulesExtras } from '../rules';
+import { keyboardless, type HudChannel } from '../menu/keyboard';
 
 /**
  * The bar's own English copy (BONUS BUY, BUY BONUS, PRESS PLAY TO SPIN!, BALANCE…) from
@@ -132,6 +133,12 @@ export interface SpecInput {
   language: string;
   lobbyUrl?: string;
   cards: BuyFeature[];
+  /**
+   * The layout the HUD is forced to, if any (`?channel=`, the portrait column). With `'mobile'`,
+   * or on a touch device when none is forced, the rules say nothing of the spacebar: the same
+   * rule the menu drops its SPACEBAR TO SPIN row by (`keyboardless`).
+   */
+  channel?: HudChannel;
   /** What only the caller knows is on (the promotions widget): laid over what the spec says. */
   extras?: RulesExtras;
   /**
@@ -149,8 +156,13 @@ const wordOf = (key: string): string => HUD_COPY[key] ?? key;
  * What the game has switched on, read off the spec the HUD is mounted with (so it cannot say
  * something the HUD does not do) and the game's config: the rules describe these and nothing
  * else (`RulesExtras`, Artube TRC "Additional Functionality"). `more` is laid over the result.
+ *
+ * The spacebar is a desktop control: on a device with no keyboard (`keyboardless(channel)`: the
+ * HUD forced to the touch layout, or a finger for a pointer and no hover) it is not an extra, so
+ * the rules shown there do not mention it (Artube TRC, "Cross-platform Check": desktop controls
+ * are not displayed on mobile). `channel` is the layout the HUD is forced to, if any.
  */
-export function rulesExtrasFor(spec: Pick<UISpec, 'hud' | 'autoplay' | 'spin' | 'jurisdiction'>, config: GameConfig, more: RulesExtras = {}): Required<RulesExtras> {
+export function rulesExtrasFor(spec: Pick<UISpec, 'hud' | 'autoplay' | 'spin' | 'jurisdiction'>, config: GameConfig, more: RulesExtras = {}, channel?: HudChannel): Required<RulesExtras> {
   const chrome = resolveHudChrome(spec.hud);
   const ban = spec.jurisdiction ?? {};
   const f = chrome.features;
@@ -177,7 +189,7 @@ export function rulesExtrasFor(spec: Pick<UISpec, 'hud' | 'autoplay' | 'spin' | 
             stopOnFeature: true,
           },
     buyMenu: f.buyFeature !== false && !ban.disabledBuyFeature,
-    spacebar: menu && !ban.disabledSpacebar && chrome.menu.some((row) => row.kind === 'spacebar'),
+    spacebar: menu && !ban.disabledSpacebar && chrome.menu.some((row) => row.kind === 'spacebar') && !keyboardless(channel),
     sound: menu && chrome.menu.some((row) => row.kind === 'sound'),
     music: menu && chrome.menu.some((row) => row.kind === 'music'),
     soundButton: buttons.sound !== false,
@@ -218,7 +230,7 @@ function counterMessages(config: GameConfig): Record<string, Record<string, stri
   return { ...config.messages, en };
 }
 
-export function buildSpec({ session, config, language, lobbyUrl, cards, extras, warn }: SpecInput): UISpec {
+export function buildSpec({ session, config, language, lobbyUrl, cards, channel, extras, warn }: SpecInput): UISpec {
   const ss = session.sessionSettings;
   const base = baseModeOf(session.gameSettings.gameModes);
   const levels = ss.allowedBets.length ? ss.allowedBets : [1];
@@ -286,7 +298,7 @@ export function buildSpec({ session, config, language, lobbyUrl, cards, extras, 
   // The rules, written last: they describe the HUD as it is mounted, so they read the finished
   // spec. A game's own rules get the same facts through the kit; with none given (and no menu of
   // its own in `config.spec`) the core writes them, which is the path that meets Artube's TRC.
-  const kit = rulesKit(session, rulesExtrasFor(spec, config, extras), shownLanguage(language, config.messages));
+  const kit = rulesKit(session, rulesExtrasFor(spec, config, extras, channel), shownLanguage(language, config.messages));
   const own = typeof config.rules === 'function' ? config.rules(session, kit) : config.rules;
   const rules = own ?? (spec.menu || spec.rules ? undefined : defaultRules(session, config, kit, warn));
   const menu: MenuSpec | undefined = Array.isArray(rules) ? { rules: rules as BlockSpec[] } : (rules as MenuSpec | undefined);

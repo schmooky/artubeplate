@@ -4,13 +4,14 @@
 // described there. `buildSlotRules` writes the Controls from `RulesExtras`; `rulesExtrasFor` reads
 // them off the spec the HUD is mounted with, so the rules cannot describe a control that is not
 // there.
-import { beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { BlockSpec } from '@open-slot-ui/core';
 import { buildSlotRules, KIT_RULES_EXTRAS, type RulesExtras, type SlotConfig } from '../src/rules';
 import { buildSpec, buyCardsFor, rulesExtrasFor } from '../src/game/spec';
 import { resolveGameConfig, type GameConfig, type RulesKit } from '../src/game/config';
 import { MockRgs } from '../src/rgs/MockRgs';
 import type { GameModeInfo, SessionResponse } from '../src/rgs/protocol';
+import { KEYBOARDLESS_QUERY } from '../src/menu/keyboard';
 import { loadTemplateMath } from './helpers';
 
 const slot: SlotConfig = {
@@ -261,5 +262,78 @@ describe('the extras are read off the HUD the game mounts', () => {
     expect(textOf({ barButtons: false })).not.toMatch(/bolt button|speaker button/);
     expect(textOf({ jurisdiction: { disabledTurbo: true } })).not.toMatch(/turbo/i);
     expect(textOf({ jurisdiction: { disabledAutoplay: true } })).not.toMatch(/autoplay/i);
+  });
+
+  // Artube TRC row 16, "Cross-platform Check": desktop-specific controls must not be displayed on
+  // mobile devices. The rule is the one the menu drops its SPACEBAR TO SPIN row by.
+  describe('the spacebar is a desktop control: the rules shown on a touch device leave it out (TRC row 16)', () => {
+    afterEach(() => vi.unstubAllGlobals());
+    /** A device that answers yes to these media queries and no to the rest. */
+    const device = (...yes: string[]): void => {
+      vi.stubGlobal('matchMedia', (query: string) => ({ matches: yes.includes(query), media: query, addEventListener() {}, removeEventListener() {} }));
+    };
+    /** Every block of the rules the core writes, as one string. */
+    const rulesOn = (channel?: 'mobile' | 'desktop', over: Partial<GameConfig> = {}): string => {
+      const config = resolveGameConfig({ title: 'Whisker Pharaoh', ...over }, session);
+      const spec = buildSpec({ session, config, language: 'en', cards: buyCardsFor(session, config), ...(channel ? { channel } : {}) });
+      return JSON.stringify(spec.menu?.rules ?? []);
+    };
+    const THREE = ['"term":"SPACEBAR"', 'SPACEBAR TO SPIN on a computer', '(or the spacebar on a computer)'];
+
+    it('a desktop has all three: the SPACEBAR entry, the option in MENU, the key in How to play', () => {
+      device();
+      for (const text of [rulesOn(), rulesOn('desktop')]) for (const piece of THREE) expect(text).toContain(piece);
+    });
+
+    it('a HUD forced to the touch layout (channel=mobile, a portrait only game) has none of them', () => {
+      device();
+      const text = rulesOn('mobile');
+      expect(text).not.toMatch(/spacebar/i);
+      // What is left reads whole, and the rest of the Controls is there.
+      expect(text).toContain('Press the round button to play a round.');
+      expect(text).toContain('SOUND and MUSIC switches; TURBO and SUPER TURBO, each with its own switch for the base game and for the bonus; INFO, these rules.');
+      for (const term of ['SPIN', 'BET', 'AUTOPLAY', 'SOUND', 'TURBO', 'MENU', 'BALANCE, WIN']) expect(text).toContain(`"term":"${term}"`);
+    });
+
+    it('a touch device with no layout forced has none of them', () => {
+      device(KEYBOARDLESS_QUERY);
+      expect(rulesOn()).not.toMatch(/spacebar/i);
+    });
+
+    it('a HUD forced to the desktop layout keeps them, as its menu keeps the row', () => {
+      device(KEYBOARDLESS_QUERY);
+      for (const piece of THREE) expect(rulesOn('desktop')).toContain(piece);
+    });
+
+    it('a coarse pointer that can hover (a laptop with a touch screen) keeps them', () => {
+      device('(pointer: coarse)');
+      for (const piece of THREE) expect(rulesOn()).toContain(piece);
+    });
+
+    it('with no matchMedia at all (a server, a test) they stay', () => {
+      vi.stubGlobal('matchMedia', undefined);
+      for (const piece of THREE) expect(rulesOn()).toContain(piece);
+    });
+
+    it('a bonus that can be hurried says a tap, not the spacebar, on a touch device', () => {
+      device(KEYBOARDLESS_QUERY);
+      const text = rulesOn(undefined, { bonusSkip: true });
+      expect(text).toContain('In a bonus, a tap on the game hurries the animation in play.');
+      expect(text).not.toMatch(/spacebar/i);
+    });
+
+    it("tells a game's own rules the same: no spacebar among the extras on a touch device", () => {
+      const seen: boolean[] = [];
+      const config: GameConfig = { title: 'T', rules: (_s, kit) => (seen.push(!!kit.extras.spacebar), []) };
+      device();
+      buildSpec({ session, config, language: 'en', cards: [] });
+      buildSpec({ session, config, language: 'en', cards: [], channel: 'mobile' });
+      device(KEYBOARDLESS_QUERY);
+      buildSpec({ session, config, language: 'en', cards: [] });
+      expect(seen).toEqual([true, false, false]);
+      const spec = buildSpec({ session, config: resolveGameConfig({ title: 'T' }, session), language: 'en', cards: [] });
+      expect(rulesExtrasFor(spec, { title: 'T' }, {}, 'desktop').spacebar).toBe(true);
+      expect(rulesExtrasFor(spec, { title: 'T' }, {}, 'mobile').spacebar).toBe(false);
+    });
   });
 });
