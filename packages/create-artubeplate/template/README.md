@@ -13,11 +13,27 @@ npm run math:check   # the checks Artube Hub runs on upload
 npm run build        # dist/: index.html + content-hashed assets, relative paths
 ```
 
-Out of the box it is a complete, playable game: art and sound through an asset pipeline, a mixed
-and compressed soundtrack, an intro, transitions, a counted-up big-win announcer, free spins with
-their own music, and every Artube TRC requirement the client owns already handled (see
-[The Artube TRC checklist](#the-artube-trc-checklist)). Replace the art and the sounds in
-`raw-assets/`, the math in `math/`, and it is your game.
+Out of the box it is a complete, playable game: Press Run, a 6x5 ways slot with cascades, a
+multiplier trail, framed symbols that turn Wild, free spins with retriggers and a feature buy.
+Every symbol is a rectangle with one character, drawn and animated in code, so there is no art to
+replace before you start. Colours and fonts are in `src/theme.ts`, timings in `src/timing.ts`, the
+math in `math/`. Every Artube TRC requirement the client owns is handled (see
+[The Artube TRC checklist](#the-artube-trc-checklist)).
+
+## Portrait first
+
+The game is a portrait column on every screen. A desktop window shows it in the middle with the
+backdrop at its sides; a phone held sideways is asked to turn. One line in `src/config.ts` changes
+that:
+
+```ts
+const SHAPE: 'portrait' | 'any' = 'any';   // a wide screen gets the wide layout
+```
+
+On the dev server `?orientation=any` or `?orientation=portrait` picks one for a launch. Both
+layouts come from `arrange()` in `src/layout.ts`. The column stacks the masthead, the ways counter,
+the board, the win bar and the trail. The wide layout puts the board in the middle and a panel
+each side. See [docs/PORTRAIT.md](https://github.com/schmooky/artubeplate/blob/main/docs/PORTRAIT.md).
 
 ## The math
 
@@ -48,53 +64,52 @@ plugin serves it to the mock and validates it on start.
 | File | What it is |
 |---|---|
 | `src/main.ts` | The boot: one `createArtubeGame` call wiring the pieces below. |
-| `src/config.ts` | Static config: a fallback game id (`VITE_GAME_SERVER_ID`), autoplay limits, audio. Title, modes, max win and rules are read from the session. |
-| `src/game/slot.ts` | Reads `settings.config` (schema `artubeplate/slot@1`), with a placeholder fallback. |
-| `src/game/model.ts` | `interpretBook`: the book's events → a round model (base stage, respins, scatter, free spins). Pure. |
-| `src/scene/Scene.ts` | The view: a scene director with the backdrop and the logo as persistent layers, the intro and the game as scenes, and the transitions between them. Symbols are the `sym-<id>` frames of the `raw-assets` spritesheet (else a config `image`, else a code-drawn tile); the backdrops are `bg-base` / `bg-bonus`. The reels play `spin-loop`, `reel-stop` and `scatter`; the blitter flies coins from the scatters into the FREE SPINS plaque. |
-| `src/game/intro.ts` | The intro screen: cards from the math's config (or its `intro.slides`) and a volatility strip. |
-| `src/scene/logo.ts`, `src/scene/plaque.ts` | The logo (it stays on screen from the intro into the game) and the free-spins plaque. Swap in your art. |
-| `src/scene/TileSymbol.ts` | The placeholder symbol: a rounded tile with its label in the game's font; the win pops the label over a soft glow while the tile stays still. |
-| `src/layout.ts` | Where everything sits, per orientation, in design units: the logo, the board, the win box and the announcements are SmartContainer pins in canvases fitted into the screen above the HUD bar. Edit the numbers to move or resize them. On a phone held sideways the HUD's controls stand over that screen; there `Scene.pins()` slides the board into the free middle beside them and moves the win box and the banner with it. |
-| `src/ui/overlay.ts` | The win box (a base-game win counts up under the board on a phone, over it elsewhere), line-win labels, the announcement banner and the BIG → MEGA → EPIC win announcer, all from `@artubeplate/core/ui`. |
-| `src/phases/present.ts` | Animates a round: wins, respins, the scatter, the big-win announcer, and the bonus: coins fly into the plaque, the FREE SPINS announcer, the rules screen (click), the music crossfades to the bonus track, a dissolve into the bonus, free spins that play by themselves (sticky wilds, retriggers), the TOTAL WIN screen (click), back to the base game and its track. |
-| `raw-assets/` | The source art and sound: the asset pipeline turns it into `public/assets/` (git-ignored) on every `npm run dev` / `build`. See [Art and sound](#art-and-sound-the-asset-pipeline). |
+| `src/config.ts` | Static config: the game's shape (`SHAPE`), autoplay limits, the bar's colours, audio. Title, modes, max win and rules are read from the session. |
+| `src/theme.ts` | Every colour, stroke width and font, and each symbol's character and block. Swap the font here. |
+| `src/timing.ts` | Every duration, delay and ease. |
+| `src/layout.ts` | Where each part sits, upright and wide: one pure function, `arrange()`. |
+| `src/pace.ts` | The game's speed: turbo, and the skip that ends whatever is playing. |
+| `src/game/model.ts` | `interpretBook`: the book's events to a round model (spin, cascades, free spins). Pure. |
+| `src/game/scenarios.ts` | Named rounds to ask the mock for: `dead`, `chain3`, `retrigger`, `cap` and the rest. |
+| `src/game/slot.ts`, `progress.ts`, `intro.ts` | Reads `settings.config`; the free spin a reload picks up at; the intro's cards. |
+| `src/scene/TypeSymbol.ts` | The symbol class: a block of type and its animations in code (`land`, `win`, `pop`, `toWild`, `tease`, `dim`, `celebrate`). |
+| `src/scene/Board.ts` | The reel set and the verbs of a cascade: `spin`, `land`, `light`, `leave`, `refill`. |
+| `src/scene/` (the rest) | One part per file: `Trail`, `WinBar`, `WaysCounter`, `SpinsCounter`, `Masthead`, `Backdrop`, `Stamp`, and `Scene.ts`, which puts them together. |
+| `src/phases/` | The round, a stage per file: `round.ts`, `spin.ts`, `cascade.ts`, `wins.ts`, `freeSpins.ts`, `finish.ts`. |
+| `src/ui/` | The cards on the kit's announcer stage: `FreeSpinsCard.ts`, `TotalScreen.ts` (total and big win), and `Shows.ts`, the one door that shows and skips them. `tiles.ts` draws the paytable's pictures. |
+| `src/dev.ts` | `window.__GAME__` on the dev server. |
+| `raw-assets/` | The source sounds: the asset pipeline turns them into `public/assets/` on every `npm run dev` / `build`. See [Sound and art](#sound-and-art-the-asset-pipeline). |
 | `thumbnails/` | The three Artube Hub thumbnails, with the title on each: 301×180 and 400×535 as JPEG (within the 50 / 100 KB limits) and layered PSD, and the 56×56 icon as PNG. Replace them with your art. `tools/thumbnails/make-thumbnails.mjs` in the artubeplate repository renders all three from a running build and fails when one has the wrong pixel size or is over its limit; `check-thumbnails.mjs` beside it checks a folder you made by hand. |
 
 The core owns the rest: the RGS connection and its recovery rules, the HUD, free rounds, max win,
 errors, autoplay, turbo and slam-stop, buy features and lucky bets, and the Artube loader.
 
-## Art and sound: the asset pipeline
+## Sound and art: the asset pipeline
 
-`raw-assets/` is the source; `npm run dev` watches it and `npm run build` runs it first (AssetPack,
-through the artubeplate Vite plugin), writing `public/assets/` with a content hash in every file
-name, so the Artube CDN's year-long cache never serves an old file. The game reads the result as a
-module:
+The game ships no pictures: the symbols, the board and the cards are pixi-silk rectangles and
+text. `raw-assets/` holds the sounds. `npm run dev` watches it and `npm run build` runs it first
+(AssetPack, through the artubeplate Vite plugin), writing `public/assets/` with a content hash in
+every file name, so the Artube CDN's year-long cache never serves an old file. The game reads the
+result as a module:
 
 ```ts
 import assets from 'artubeplate:assets';                         // the manifest
 import { loadAssets, soundsFromManifest } from '@artubeplate/core/assets';
 
-await loadAssets(assets, { onProgress: (p) => ctx.loader.setProgress?.(p) });   // textures
-Texture.from('sym-H1');                                           // a spritesheet frame, by file name
+await loadAssets(assets, { onProgress: (p) => ctx.loader.setProgress?.(p) });
 const AUDIO = { sounds: soundsFromManifest(assets), bgm: 'base' }; // sounds, routed by folder
 ```
 
 | In `raw-assets/` | Becomes |
 |---|---|
-| `game{m}/` | a bundle `game` (`{m}`: one manifest bundle per folder) |
-| `game{m}/symbols{tps}/sym-H1.png` … | one spritesheet (`{tps}`), @1x and @0.5x, as webp and avif; frames keep their file names |
-| `game{m}/bg/bg-base.jpg` | webp and avif, @1x and @0.5x; Pixi picks per device |
 | `audio{m}/<bus>/name.wav` | webm (Opus) + mp3; plays as `name` on that bus |
 | `audio{m}/reels/reel-stop.1.wav`, `.2`, `.3` | variants: a different take on every `play('reel-stop')` |
 | `audio{m}/music/base.mp3`, `bonus.mp3` | the music tracks (`base.intro` / `base.loop` / `base.outro` for stems) |
+| `game{m}/bg/bg-base.jpg`, when you add art | a bundle `game`: webp and avif, @1x and @0.5x; Pixi picks per device |
 
-The png and jpg files in `raw-assets/` are sources only: the game ships **webp and avif, no png or
-jpg**. Pixi loads avif where the browser decodes it and webp elsewhere; for an `<img>` (a HUD card,
-the rules window) take the webp with `imageUrl(assets, 'card-buy')` from `@artubeplate/core/assets`.
-
-New art keeps the names and the game picks it up; a new sound is a new file and one
-`ctx.audio?.play('its-name')`.
+A new sound is a new file and one `ctx.audio?.play('its-name')`. A picture behind the game goes
+under `game{m}/` and is drawn in `src/scene/Backdrop.ts`, which also hands the portrait column its
+sides.
 
 ## Sound
 
@@ -113,19 +128,12 @@ for a slot:
   `ctx.audio.music('bonus')` (a crossfade from the playing track), `stopMusic({ outro: true })`.
 - HUD buttons click (`AUDIO.inputSounds`); the base track starts on the first tap.
 
-## The intro and the transitions
+## The intro
 
-After the loader, the player sees an info screen: the logo, a volatility strip and three feature
-cards (the wild, the free spins, the max win with the buy and boost prices), written from the
-math's `settings.config`, or from `settings.config.intro.slides` when the math provides them.
-A click after the prompt appears hands over to the game: the cards fade, the board scales in,
-and the background and logo stay put. Entering free spins burns through to the feature look with
-a shader dissolve; leaving dims back to the base look.
-
-All of it is `@artubeplate/core/scenes`: scenes are pixi Containers, transitions are `cut`, `dim`,
-`shader` and `morph`. See
-[docs/SCENES.md](https://github.com/schmooky/artubeplate/blob/main/docs/SCENES.md) to build your own
-info screen from your art.
+After the loader the player sees an info screen: three cards from the math's
+`settings.config.intro.slides`, in the game's own hard edged look (`src/game/intro.ts`). A click
+hands over to the game through a short dim. It is `@artubeplate/core/scenes`: see
+[docs/SCENES.md](https://github.com/schmooky/artubeplate/blob/main/docs/SCENES.md).
 
 ## Testing scenarios locally
 
@@ -138,12 +146,19 @@ The mock reads knobs from the URL:
 | `/?currency=demo` | A demo session. |
 | `/?balance=5` | A small balance (insufficient funds). |
 | `/?mockError=503` | The next spin is refused with errorId 503 (comma list for a sequence). |
-| `/?force=buyfs:12` | The next `buyfs` round lands on book row 12. |
+| `/?orientation=any` | The wide layout on a wide window. |
 | `/?seed=7&latency=400` | Deterministic draws, slow network. |
 | `/?intro=0`, `/?intro=1` | Skip the intro, or show it even after "Don't show this again". |
 
-In the browser console, `__GAME__` is the game: `__GAME__.inspect()`, `__GAME__.requestBuy('buyfs')`,
-`__GAME__.network.simulateReconnect()`, `__GAME__.network.forceRow('base', 12)`.
+In the browser console, `__GAME__` is the game (`src/dev.ts`). Ask for a round by name
+(`src/game/scenarios.ts`), never by row: the rows move every time the math is generated.
+
+```js
+await __GAME__.play('retrigger');        // dead, oneWin, chain3, trailTop, framedToWild, nearMiss,
+await __GAME__.play('fsBig', 'buyfs');   // trigger, retrigger, fsBig, bigWin, cap
+__GAME__.inspect();                      // phase, balance, mode, cascade, trailStep, freeSpins, overlay, rest
+__GAME__.network.simulateReconnect();
+```
 
 ## Playing a real Artube session locally
 
@@ -201,10 +216,10 @@ client owns, and the testable rows are exercised against every change to artubep
 | Environment: iOS Safari, Android Chrome, desktop, iframe, DEMO indicator | core + HUD (DEMO as the currency in demo sessions) | Test on devices before go-live. |
 | Errors: insufficient funds (no request sent), connection loss, 5xx | core | Nothing. |
 | Free rounds: offer, decline, auto-play, counter, turbo, total, refresh | core (the FREE ROUNDS box takes the round button's place) | Nothing. |
-| Free spins: announcer, counter, total win, retrigger, bet lock, refresh | this template (`present.ts`) + core round recovery | Keep the beats when you restyle, and the bonus's edges: `ctx.turbo.feature(true)` at the trigger (where the core also ends autoplay for a player who asked it to stop on a feature), `ctx.turbo.spin()` at the start of every free spin (a speed switched during one counts from the next), `feature(false)` after the bonus. |
+| Free spins: announcer, counter, total win, retrigger, bet lock, refresh | this template (`src/phases/freeSpins.ts`, `src/game/progress.ts`) + core round recovery | Keep the beats when you restyle, and the bonus's edges: `ctx.turbo.feature(true)` at the trigger (where the core also ends autoplay for a player who asked it to stop on a feature), `ctx.turbo.spin()` at the start of every free spin (a speed switched during one counts from the next), `feature(false)` after the bonus. |
 | Loader: Artube logo, studio logo | `@artube/loader` (mandatory); the core's studio screen comes after it | Want your own screen (a logo over the blurred backdrop, a bar, a clear into the intro)? `loader: { studio: { … } }` in `src/main.ts`. |
 | Menu: paytable with a money example, rules with modes/prices/RTP/max win/free spins trigger, extras described, spacebar setting (not on a touch device, in the menu or in the rules), saved settings, disclaimer in each language the game has | core: with no `rules` in `src/config.ts` it writes them (`buildSlotRules`) and warns in the dev console, with the checklist row, about a piece it could not write; + HUD | Keep the rules' copy in your math's `settings.config` (`maxWin`, `scatter.freeSpins`, `texts`). Describe anything you add yourself (a button, a mode, a feature) in `extraRules`. Give `messages` for each language you release in: the disclaimer then follows the player's language (18 are written; have each translation checked by a native speaker), and stays English otherwise. |
-| Performance, responsive (pinch, rotation, small windows) | core + HUD; `Scene.pins()` keeps the board and the logo clear of the HUD's controls | Profile your own art. Pin new pieces through `pins()` if they sit near the screen's edges. |
+| Performance, responsive (pinch, rotation, small windows) | core + HUD; `arrange()` in `src/layout.ts` keeps the parts clear of the HUD's controls and its top strip | Profile your own art. Give a new part a box in `arrange()`. |
 | Sound: toggle in the interface and in the settings, sounds on spin / win / free spins start and end | core (the SOUND button on the bar and the menu's SOUND switch are one switch) + this template | Replace the sounds. Placing your own sound button? `barButtons: { sound: false }` removes the bar's. |
 | Speed mode: button, state, applies from the next round, saved | core (the TURBO button on the bar steps off, TURBO, SUPER TURBO and is lit while a speed is on) + HUD (the menu's switches) | Nothing. Placing your own turbo button? `barButtons: { turbo: false }` removes the bar's. |
 | Spin, state recovery, win details, English, RTP 95 to 98 % | core; `npm run math:check` checks that the declared RTP matches the weights, not the range | Keep the RTP between 95 and 98 % and upload math that passes. |

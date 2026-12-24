@@ -49,6 +49,8 @@ const game = createArtubeGame<SpinModel, Scene, unknown>({
   orientation: ORIENTATION,
   // The sides of the column on a wide window: the scene hands over its own backdrop once it is up.
   portrait: { backdrop: false, blur: 0, dim: 0.45, color: '#0c0e09' },
+  // Upright rectangles and distance-field text have no edge for MSAA to smooth: it is off.
+  pixi: { antialias: false },
   // Pure: payload → model.
   interpretBook,
   phases: makePhases(),
@@ -80,13 +82,7 @@ const game = createArtubeGame<SpinModel, Scene, unknown>({
   },
 });
 
-// Dev/QA handle: `__GAME__.inspect()` (the core's snapshot plus the scene's: mode, cascade, trail
-// step, free spins, the card that is up), `__GAME__.requestSpin()`, `__GAME__.requestBuy('buyfs')`,
-// and on the mock `__GAME__.network.forceRow('base', 12)` / `.failNext(503)` / `.simulateReconnect()`.
-// Only on the dev server (`import.meta.env.DEV`): the build Artube serves carries no debug handle.
-if (import.meta.env.DEV) {
-  const core = game.inspect.bind(game);
-  Object.assign(window as unknown as Record<string, unknown>, { __GAME__: Object.assign(game, { inspect: () => ({ ...core(), ...scene?.inspect() }) }), __SCENARIOS__: import('./game/scenarios') });
-}
+// `window.__GAME__` (./dev.ts), on the dev server only: the build Artube serves carries no debug handle.
+if (import.meta.env.DEV) void import('./dev').then((dev) => dev.installDevHandle(game, () => scene?.inspect()));
 // The paytable's tiles are drawn in the game's face: wait for it, then boot.
 void fonts.then(() => game.start()).catch((err) => console.error('[{{name}}] boot failed', err));
