@@ -21,6 +21,7 @@ import { SilkGraphics } from 'pixi-silk';
 import { formatAmount, labelFor, type OpenUI } from '@open-slot-ui/core';
 import { drawPanel, label, setLabel, type PanelName, type PanelStyle } from '../ui/components';
 import type { HudButtonSkin, HudButtonState } from '../spine/types';
+import { setSound, soundOn } from './bar-buttons';
 import { pressable, type Pressable, type SignalLike } from './bridge';
 import { drawIcon } from './icons';
 import type { Prim } from './mirror';
@@ -537,7 +538,36 @@ export function autoplaySpec(hud: BlockHud): BlockSpec {
     },
     panel: ui.autoplayPanel,
     size: { width: 64, height: 64 },
-    face: () => discFace({ width: 64, height: 64 }, (v) => (v.active && v.mode === 'off' ? 'menu-close' : 'autoplay2')),
+    face: () => autoplayFace({ width: 64, height: 64 }),
+  };
+}
+
+/**
+ * The sound switch: the HUD's SOUND, the one its menu row moves (off is the effects slider at
+ * zero, on the level it last had; a master mute counts as off). `mode` is `on` or `off`, `active`
+ * while the sound is on. For a bar of the game's own: the stock bar has this button already
+ * (./bar-buttons). Not in `hudBlocks()`: make it with `soundButton(hud)` and place it yourself.
+ */
+export function soundSpec(hud: BlockHud): BlockSpec {
+  const ui = hud.ui;
+  // The level to come back to: the last one the slider had, seen on every change of it.
+  let last = 0;
+  const note = (): boolean => {
+    const level = ui.sfxSlider.value.get();
+    if (level > 0) last = level;
+    return soundOn(ui);
+  };
+  return {
+    name: 'sound',
+    root: hud.root ?? null,
+    watch: [ui.sfxSlider.value, ui.muted],
+    read() {
+      const on = note();
+      return { mode: on ? 'on' : 'off', active: on };
+    },
+    press: () => setSound(ui, !note(), last),
+    size: { width: 64, height: 64 },
+    face: () => soundFace({ width: 64, height: 64 }),
   };
 }
 
@@ -612,6 +642,7 @@ export const betUpButton = (hud: BlockHud, opts: BlockOptions = {}): HudBlock =>
 export const betDownButton = (hud: BlockHud, opts: BlockOptions = {}): HudBlock => new HudBlock(betDownSpec(hud), opts);
 export const autoplayButton = (hud: BlockHud, opts: BlockOptions = {}): HudBlock => new HudBlock(autoplaySpec(hud), opts);
 export const turboButton = (hud: BlockHud, opts: BlockOptions = {}): HudBlock => new HudBlock(turboSpec(hud), opts);
+export const soundButton = (hud: BlockHud, opts: BlockOptions = {}): HudBlock => new HudBlock(soundSpec(hud), opts);
 export const menuButton = (hud: BlockHud, opts: BlockOptions = {}): HudBlock => new HudBlock(menuSpec(hud), opts);
 export const buyButton = (hud: BlockHud, opts: BlockOptions = {}): HudBlock => new HudBlock(buySpec(hud, { action: !!opts.action }), opts);
 
@@ -951,6 +982,77 @@ function discFace(size: BlockSize, glyph: (v: Readonly<BlockView>) => string | n
         const name = glyph(v);
         if (name) drawIcon(g, name, 0, 0, r * scale, c.color, c.alpha);
       }
+    },
+    destroy: () => view.destroy({ children: true }),
+  };
+}
+
+/**
+ * The autoplay button: ⟳ with ▶, ✕ while its sheet is open, and through a run it counts down a
+ * plain square stop glyph over the rounds left, so it reads as the run's stop (Artube TRC: "the
+ * remaining autoplay spins counter is displayed on the Stop button").
+ */
+function autoplayFace(size: BlockSize): BlockSkin {
+  const view = new Container();
+  const g = new SilkGraphics();
+  const r = Math.min(size.width, size.height) / 2;
+  const text = label('counter', '', { fontSize: Math.round(r * 0.56) });
+  view.addChild(g, text);
+  return {
+    view,
+    size,
+    update(v) {
+      g.clear();
+      paintDisc(g, v, r);
+      const c = inkOf(v);
+      text.visible = !!v.value;
+      if (v.value) {
+        const side = r * 0.46;
+        g.rect(-side / 2, -r * 0.6, side, side).fill({ color: c.color, alpha: c.alpha });
+        text.text = v.value;
+        text.alpha = c.alpha;
+        text.position.set(0, r * 0.3);
+        fit(text, r * 1.4);
+      } else drawIcon(g, v.active && v.mode === 'off' ? 'menu-close' : 'autoplay2', 0, 0, r * 1.1, c.color, c.alpha);
+    },
+    destroy: () => view.destroy({ children: true }),
+  };
+}
+
+/**
+ * The sound switch: a plain square with a hard edge, the speaker on it. Sound waves while it is
+ * on; off, the speaker is dim and struck through corner to corner.
+ */
+function soundFace(size: BlockSize): BlockSkin {
+  const view = new Container();
+  const g = new SilkGraphics();
+  const w = size.width;
+  const h = size.height;
+  const k = Math.min(w, h) / 64;
+  view.addChild(g);
+  return {
+    view,
+    size,
+    update(v) {
+      g.clear();
+      const off = v.state === 'disabled';
+      const on = v.mode !== 'off';
+      const ink = { color: INK, alpha: off ? 0.4 : on ? 1 : 0.55 };
+      g.rect(-w / 2, -h / 2, w, h).fill({ color: SURFACE, alpha: off ? 0.55 : 0.94 });
+      g.rect(-w / 2, -h / 2, w, h).stroke({ width: Math.max(2, 2 * k), color: 0x000000, alpha: 0.9, alignment: 'inside' });
+      if (v.state === 'hover') g.rect(-w / 2, -h / 2, w, h).fill({ color: 0xffffff, alpha: 0.08 });
+      if (v.focused) g.rect(-w / 2 - 4, -h / 2 - 4, w + 8, h + 8).stroke({ width: 3, color: ACCENT });
+      // The speaker: a box and a cone, on a 24-unit grid centred on the block.
+      const u = (Math.min(w, h) * 0.6) / 24;
+      g.save();
+      g.translateTransform(-12 * u, -12 * u);
+      g.scaleTransform(u, u);
+      g.svgPath('M3 9h4.5L13 4.5v15L7.5 15H3z').fill(ink);
+      if (on) {
+        g.svgPath('M16 9a4.5 4.5 0 0 1 0 6').stroke({ width: 2.2, ...ink, cap: 'butt' });
+        g.svgPath('M18.6 6.2a8.2 8.2 0 0 1 0 11.6').stroke({ width: 2.2, ...ink, cap: 'butt' });
+      } else g.svgPath('M16 9l5.5 6M21.5 9L16 15').stroke({ width: 2.4, ...ink, cap: 'butt' });
+      g.restore();
     },
     destroy: () => view.destroy({ children: true }),
   };

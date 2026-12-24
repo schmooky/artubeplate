@@ -10,6 +10,7 @@ export * from './mirror';
 export * from './paint';
 export * from './silk-hud';
 export * from './bridge';
+export * from './bar-buttons';
 export * from './blocks';
 export * from './block-layout';
 export * from './own-bar';

@@ -4,6 +4,7 @@
 
 import { formatAmount, type BlockSpec, type HudChromeSpec, type JurisdictionConfig, type MenuSpec, type UISpec } from '@open-slot-ui/core';
 import type { SessionResponse } from '../rgs/protocol';
+import type { BarButtonsOptions } from '../hud/bar-buttons';
 import { currencyFor } from '../currency';
 
 /**
@@ -104,6 +105,13 @@ export interface GameConfig {
   jurisdiction?: JurisdictionConfig;
   /** HUD chrome overrides (features, speeds, menu rows, readouts, dock). */
   hud?: HudChromeSpec;
+  /**
+   * The bar's own SOUND and TURBO buttons (hud/bar-buttons.ts). Both are on by default: Artube's
+   * TRC asks for a sound switch in the interface and for a turbo button that shows its state.
+   * `{ sound: false }` or `{ turbo: false }` removes one, `false` removes both: for a studio that
+   * places its own (the TRC rows are then its to meet). The menu's rows stay either way.
+   */
+  barButtons?: BarButtonsOptions | false;
   /** Any other open-slot-ui UISpec fields, merged last (escape hatch). */
   spec?: Partial<UISpec>;
   /**

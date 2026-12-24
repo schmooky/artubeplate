@@ -36,6 +36,7 @@ import { currencyFor } from '../currency';
 import { artubeplateSkinCss } from '../skin';
 import { fitToSlot } from '../skin/fit';
 import { bindMixerToHud, startMusicOnFirstGesture, type MixerLike } from '../audio/bind';
+import { bindAutoplayStop, mountBarButtons, scopeSpeedLevel } from '../hud/bar-buttons';
 import { bindInputSounds, type InputSoundMap } from '../audio/inputs';
 import type { GameAudioOptions, SoundEntry } from '../audio';
 import { resolveGameConfig, type GameConfig } from './config';
@@ -866,6 +867,11 @@ export function createArtubeGame<T = unknown, V = unknown, P = unknown>(options:
     if (portrait) disposers.push(portrait.bindHud(hudObj));
     if (config.featureCounter?.lives) disposers.push(livesPips(hudObj, config.featureCounter.lives));
     labelHud(hudObj.root);
+    // The bar's own SOUND and TURBO buttons, on the HUD's own controls (Artube TRC: sound in the
+    // interface, a turbo button that shows its state). A game that places its own turns them off.
+    if (config.barButtons !== false) disposers.push(mountBarButtons(hudObj, config.barButtons ?? {}));
+    // The autoplay button is the run's stop: through a run it says so (a stop glyph, its name).
+    disposers.push(bindAutoplayStop(hudObj, ARIA_LABELS.AutoplayBtn));
     disposers.push(hudDirection(hudObj, opts.dir));
     // The stake's box is narrow: its value shrinks to fit whatever the platform's font (../skin/fit).
     const betValue = hudObj.root.querySelector<HTMLElement>('#BetAmountValue');
@@ -1023,16 +1029,10 @@ export function createArtubeGame<T = unknown, V = unknown, P = unknown>(options:
       window.addEventListener('pointerdown', tapToSkip);
       disposers.push(() => window.removeEventListener('pointerdown', tapToSkip));
     }
+    // The menu's switches and the bar's turbo button move the same controls: one way in.
     const syncSpeed = (): void => {
-      const speeds = hudObj.ui.speeds;
-      let base = 0;
-      let bonus = 0;
-      speeds.forEach((s, i) => {
-        if (s.base.isOn || (s.scopes.length === 0 && s.isOn)) base = Math.max(base, i + 1);
-        if (s.bonus.isOn || (s.scopes.length === 0 && s.isOn)) bonus = Math.max(bonus, i + 1);
-      });
-      turbo.setLevel(base, 'base');
-      turbo.setLevel(bonus, 'bonus');
+      turbo.setLevel(scopeSpeedLevel(hudObj.ui, 'base'), 'base');
+      turbo.setLevel(scopeSpeedLevel(hudObj.ui, 'bonus'), 'bonus');
     };
     // The speed switches came back from the last visit with the HUD (`persist` above).
     for (const s of hudObj.ui.speeds) disposers.push(s.base.state.subscribe(syncSpeed), s.bonus.state.subscribe(syncSpeed));
