@@ -104,7 +104,11 @@ createArtubeGame({ /* … */ paint: { painters: { spin } } });
 
 Controls have names, so a game does not deal in element ids: `spin` (its `mode` is `play`,
 `stop` or `auto`), `buy`, `menu`, `autoplay`, `betUp`, `betDown`. Any other button goes by its
-element id.
+element id. The bar's own SOUND and TURBO buttons (`GameConfig.barButtons`) are
+`BarSoundBtn` and `BarTurboBtn`: plain buttons under `#DataPanel`, so the mirror paints them like
+the rest, square, with the glyph of their state (`icon-sound-on` / `icon-sound-off`,
+`icon-turbo-off` / `icon-turbo-on` / `icon-super-turbo-on`). Through an autoplay run the autoplay
+button carries a square stop glyph (`.AutoplayBtnStop`) over the count.
 
 ### A whole skin: `skins`
 

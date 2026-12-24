@@ -90,13 +90,17 @@ pressed now", the HUD's input lock included.
 | `betStepper(hud)` | Down, the bet, up, as one piece (`.down`, `.value`, `.up`). | |
 | `autoplayButton(hud)` | Opens and closes the autoplay sheet; stops a run. Hidden where autoplay is off. | `on`, `off` |
 | `turboButton(hud)` | Takes the next speed (turbo, super turbo, off). Hidden where turbo is banned. | the speed's id, `off` |
+| `soundButton(hud)` | Switches the sound off and on: the menu's SOUND switch, saved with it. | `on`, `off` |
 | `menuButton(hud)` | Opens and closes the menu. | |
 | `buyButton(hud)` | Opens the buy sheet; turns an active bet modifier off. Hidden without a buy feature. | `buy`, `disable` |
 | `readout(hud, 'balance')` | A caption over a value: `balance`, `bet`, `win`, `totalWin`, `freeSpins`, `freeRounds`. | |
 | `messageLine(hud)` | The HUD's one-line message (PRESS PLAY TO SPIN!). Hidden while there is none. | |
 | `customBlock(spec)` | A control of your own: what it watches, reads and does. | yours |
 
-`hudBlocks(hud, { faces, sizes, invalidate })` makes every one of them at once.
+`hudBlocks(hud, { faces, sizes, invalidate })` makes every one of them at once, except
+`soundButton`: make that one yourself. The stock bar has a SOUND and a TURBO button of its own
+(`GameConfig.barButtons`); Artube's checklist asks for both in the interface, so a bar of your own
+needs them too, from these blocks or drawn by you.
 
 Block options: `face`, `size`, `press` (the squash while pressed), `onView`, `onPress`, `action`
 (replaces what a press does), `invalidate`. Methods: `press()` (fires as a tap would, false while

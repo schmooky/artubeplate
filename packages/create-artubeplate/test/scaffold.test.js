@@ -71,7 +71,11 @@ test('ships the source art, sound and thumbnails, never the asset pipeline\'s ou
   const dir = join(root, 'p');
   assert.ok(existsSync(join(dir, 'raw-assets', 'game{m}', 'symbols{tps}')), 'symbol art to pack');
   assert.ok(readdirSync(join(dir, 'raw-assets', 'audio{m}', 'reels')).some((f) => f.endsWith('.wav')), 'sounds to encode');
-  for (const f of ['thumbnail-301x180.jpg', 'thumbnail-301x180.psd', 'thumbnail-400x535.jpg', 'thumbnail-400x535.psd']) assert.ok(existsSync(join(dir, 'thumbnails', f)), f);
+  // The three variants of Artube's checklist: 301×180 and 400×535 with their PSD, and the 56×56 PNG.
+  for (const f of ['thumbnail-301x180.jpg', 'thumbnail-301x180.psd', 'thumbnail-400x535.jpg', 'thumbnail-400x535.psd', 'thumbnail-56x56.png']) assert.ok(existsSync(join(dir, 'thumbnails', f)), f);
+  const icon = readFileSync(join(dir, 'thumbnails', 'thumbnail-56x56.png'));
+  assert.equal(icon.subarray(1, 4).toString('latin1'), 'PNG', 'the icon is copied as bytes, not as text');
+  assert.deepEqual([icon.readUInt32BE(16), icon.readUInt32BE(20)], [56, 56]);
   assert.ok(!existsSync(join(dir, 'public', 'assets')), 'public/assets is generated, not copied');
   assert.ok(!existsSync(join(dir, '.assetpack')), 'the pipeline cache is not copied');
   const gitignore = readFileSync(join(dir, '.gitignore'), 'utf8');
