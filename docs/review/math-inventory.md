@@ -95,7 +95,9 @@ on the first screen. After: 6 kinds of chart (7 with a baseline), 16 figures for
 | Limits, limits of the feel rules, settings | **demote**: folded in the footer |
 | Chart parts marked in the colour of a finding, with a link from each card | **drop**: with six charts and a fix list it was no longer needed |
 
-New: the coverage checklist (ten lines).
+New: the coverage checklist. Ten lines at first; thirteen since three rows of Artube's TRC
+(Checklist #2) joined it: RTP inside 95% to 98% (row 68), every bonus feature can be bought
+(row 39), the rules have their inputs (rows 43 and 44).
 
 ## 4. Findings
 

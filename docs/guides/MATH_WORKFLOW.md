@@ -68,7 +68,9 @@ stake.
 
 ## Ship
 
-1. The coverage line "Passes the Hub upload checks" passes, and the report is kept with the set.
+1. The coverage line "Passes the Hub upload checks" passes, the three lines that name a TRC row
+   pass (RTP inside 95% to 98%, every bonus feature can be bought, the rules have their inputs),
+   and the report is kept with the set.
 2. In Artube Hub (the game in `Dev Ready`): Upload Math, select the `math/` folder, Start Math
    Verification. The Hub reports declared against actual RTP for each mode.
 3. The Artube team publishes the math for each environment.

@@ -29,11 +29,12 @@ set. It has no simulator and no optimiser: the generator is code you write in `m
    Pin the RTP as a function of the multiplier only. `writeArtifact('math', ...)`.
 5. Check, in this order:
    ```bash
-   npx artubeplate math validate math                              # until READY
+   npx artubeplate math validate math                              # until READY, TRC rows included
    node <this skill>/scripts/check-books.mjs math                  # each book pays its row
    npx artubeplate math analyze math --reader math-src/reader.json
    ```
-   Done when the coverage lines on the upload checks, the RTP, the books and the features pass.
+   Done when the coverage lines on the upload checks, the RTP and its range, the books, the
+   features and their purchase modes pass.
    A validator code: [references/artifact-limits.md](references/artifact-limits.md).
 
 ## Rules

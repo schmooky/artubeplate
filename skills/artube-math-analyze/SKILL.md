@@ -27,7 +27,9 @@ book events, a `math validate` code: `artube-math-build`.
 2. **What to fix.** Already ordered. Each fix names what the player feels and the lever.
 3. **Headline numbers.** Nine, each with its meaning, healthy range, feeling and lever. The
    ranges are the tool's own: a game meant to sit outside one says so in the targets file.
-4. **Coverage.** Ten lines. A `fail` or `warn` there outranks any opinion about feel.
+4. **Coverage.** Thirteen lines, three of them rows of Artube's TRC (RTP inside 95% to 98%,
+   every bonus feature can be bought, the rules have their inputs). A `fail` or `warn` there
+   outranks any opinion about feel.
 
 Open the folded details only for the number you are changing.
 
