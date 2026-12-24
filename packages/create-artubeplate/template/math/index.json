@@ -134,53 +134,53 @@
             "5": 800
           },
           "H2": {
-            "3": 50,
-            "4": 150,
+            "3": 48,
+            "4": 160,
             "5": 500
           },
           "H3": {
-            "3": 30,
+            "3": 32,
             "4": 80,
             "5": 300
           },
           "H4": {
             "3": 20,
-            "4": 50,
+            "4": 48,
             "5": 200
           },
           "M1": {
-            "3": 14,
-            "4": 30,
-            "5": 150
+            "3": 16,
+            "4": 32,
+            "5": 140
           },
           "M2": {
-            "3": 10,
+            "3": 12,
             "4": 20,
             "5": 100
           },
           "A": {
-            "3": 6,
-            "4": 12,
+            "3": 8,
+            "4": 16,
             "5": 60
           },
           "K": {
-            "3": 6,
-            "4": 12,
+            "3": 8,
+            "4": 16,
             "5": 60
           },
           "Q": {
             "3": 4,
-            "4": 10,
+            "4": 12,
             "5": 40
           },
           "J": {
             "3": 4,
-            "4": 10,
+            "4": 12,
             "5": 40
           },
           "T": {
             "3": 4,
-            "4": 10,
+            "4": 12,
             "5": 40
           }
         }
@@ -489,8 +489,8 @@
           "5": 5
         },
         "freeSpins": {
-          "3": 8,
-          "4": 12,
+          "3": 12,
+          "4": 14,
           "5": 16
         }
       },
@@ -523,17 +523,17 @@
         },
         "buyfs": {
           "name": "Free Spins",
-          "description": "Buy the Free Spins round: 3 to 5 Paw Scatters land and 8 to 16 free spins start at once."
+          "description": "Buy the Free Spins round: 3 to 5 Paw Scatters land and 12 to 16 free spins start at once."
         },
         "luckybet": {
           "name": "Lucky Bet",
-          "description": "A 1.25× ante that roughly doubles how often Free Spins trigger."
+          "description": "A 1.25× ante that makes Free Spins trigger about one and a half times as often."
         }
       },
       "texts": {
         "about": "{{title}} is a 5×4 slot with 40 fixed paylines. Match symbols left to right on a line to win; the sacred cats pay the most.",
         "wild": "The Wild lands on reels 2 to 5 and substitutes for every symbol except the Paw Scatter. Each Wild carries a random 2× or 3×; several Wilds on one line ADD their multipliers.",
-        "scatter": "3, 4 or 5 Paw Scatters anywhere pay 5× the total bet and trigger 8, 12 or 16 Free Spins.",
+        "scatter": "3, 4 or 5 Paw Scatters anywhere pay 5× the total bet and trigger 12, 14 or 16 Free Spins.",
         "freeSpins": "Wilds that land during Free Spins are STICKY for the rest of the round. A full column of one cat on reel 1 adds +2 Free Spins.",
         "respin": "A full column of one cat on reel 1 holds that column and every Wild, then respins the other reels up to 3 times for a win with that cat."
       }

@@ -54,13 +54,13 @@ export const CLIENT_CONFIG = {
   maxWin: WIN_CAP,
   modes: {
     base: { name: 'Base game' },
-    buyfs: { name: 'Free Spins', description: 'Buy the Free Spins round: 3 to 5 Paw Scatters land and 8 to 16 free spins start at once.' },
-    luckybet: { name: 'Lucky Bet', description: 'A 1.25× ante that roughly doubles how often Free Spins trigger.' },
+    buyfs: { name: 'Free Spins', description: 'Buy the Free Spins round: 3 to 5 Paw Scatters land and 12 to 16 free spins start at once.' },
+    luckybet: { name: 'Lucky Bet', description: 'A 1.25× ante that makes Free Spins trigger about one and a half times as often.' },
   },
   texts: {
     about: '{{title}} is a 5×4 slot with 40 fixed paylines. Match symbols left to right on a line to win; the sacred cats pay the most.',
     wild: 'The Wild lands on reels 2 to 5 and substitutes for every symbol except the Paw Scatter. Each Wild carries a random 2× or 3×; several Wilds on one line ADD their multipliers.',
-    scatter: '3, 4 or 5 Paw Scatters anywhere pay 5× the total bet and trigger 8, 12 or 16 Free Spins.',
+    scatter: '3, 4 or 5 Paw Scatters anywhere pay 5× the total bet and trigger 12, 14 or 16 Free Spins.',
     freeSpins: 'Wilds that land during Free Spins are STICKY for the rest of the round. A full column of one cat on reel 1 adds +2 Free Spins.',
     respin: 'A full column of one cat on reel 1 holds that column and every Wild, then respins the other reels up to 3 times for a win with that cat.',
   },

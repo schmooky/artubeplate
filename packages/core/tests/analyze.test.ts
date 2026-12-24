@@ -636,11 +636,14 @@ describe('the report', () => {
       }
       expect(n.range.length, n.id).toBeGreaterThan(3);
     }
-    // The showcase is in the base game what the numbers say: 96.2% and a feature 1 in 161 rounds.
+    // The showcase is in the base game what the numbers say: 96.2% and a feature 1 in 113 rounds.
     const value = (id: string, mode: string) => o.core.find((c) => c.id === id)!.values.find((v) => v.mode === mode)!;
     expect(value('rtp', 'base')).toMatchObject({ text: '96.2%', status: 'pass' });
-    expect(value('triggerRate', 'base')).toMatchObject({ text: '1 in 161', status: 'pass' });
-    expect(value('volatility', 'base').text).toMatch(/^17\.8 \(High\)$/);
+    expect(value('triggerRate', 'base')).toMatchObject({ text: '1 in 113', status: 'pass' });
+    expect(value('volatility', 'base')).toMatchObject({ text: '10.2 (High)', status: 'pass' });
+    // The ante starts the feature more often than the base game, and a book pays the max win.
+    expect(value('triggerRate', 'luckybet')).toMatchObject({ text: '1 in 83.7', status: 'pass' });
+    expect(value('maxWin', 'buyfs').text).toMatch(/^5,000× at 1 in 222k$/);
     expect(value('triggerRate', 'buyfs').text).toBe('every round');
 
     // The coverage: every line is there and filled in, none skipped, each with its reason.
@@ -658,11 +661,16 @@ describe('the report', () => {
     expect(line['features']!.status).toBe('pass');
     expect(line['sessions']!.status).toBe('pass');
     expect(line['selfCheck']!.status).toBe('pass');
-    // What the showcase does not pass, it says: no book pays the cap, and 850 books are a sketch.
-    expect(line['maxWin']).toMatchObject({ status: 'warn' });
-    expect(line['maxWin']!.reason).toMatch(/No book pays the stated cap of 5,000×/);
+    // The showcase passes the Hub's checks with no warning, a book pays the cap, and the ante is worth its price.
+    expect(line['contract']!.status).toBe('pass');
+    expect(line['maxWin']).toMatchObject({ status: 'pass' });
+    expect(line['maxWin']!.reason).toMatch(/The cap of 5,000× is paid by 1 book of buyfs \(1 in 222,414 rounds\)\. No book pays more\./);
+    expect(line['price']).toMatchObject({ status: 'pass' });
+    expect(line['price']!.reason).toMatch(/one feature costs 104\.6 bets in luckybet against 112\.7 in base/);
+    // What it does not pass, it says: 7,966 books are a sketch of the step by step numbers. Every other line passes.
     expect(line['trust']!.status).toBe('warn');
-    expect(line['contract']!.status).toBe('warn');
+    expect(line['trust']!.reason).toMatch(/base has 3,479 books, buyfs has 987 books, luckybet has 3,500 books/);
+    expect(o.coverage.filter((c) => c.status !== 'pass').map((c) => c.id)).toEqual(['trust']);
     expect(coverageComplete(o.coverage)).toBe(false);
     expect(o.verdict).toMatchObject({ status: 'warn', title: 'Valid, needs work' });
     expect(o.verdict.profile.map((p) => p.mode)).toEqual(modes);
@@ -682,7 +690,7 @@ describe('the report', () => {
 
   it('prints a summary that fits one screen: verdict, fixes, headline numbers, coverage', () => {
     const text = renderSummary(report);
-    expect(text).toMatch(/^Math analysis: Whisker Pharaoh \(3 modes, 850 books, seed 1, 3,000 sessions\)/);
+    expect(text).toMatch(/^Math analysis: Whisker Pharaoh \(3 modes, 7,966 books, seed 1, 3,000 sessions\)/);
     expect(text).not.toMatch(/NaN|undefined|null|Infinity/);
     expect(text).not.toMatch(/[—–·]/);
     const lines = text.split('\n');
@@ -699,7 +707,7 @@ describe('the report', () => {
     expect(lines[first + 2]).toMatch(/^ {6}change: \S/);
     // A row for each headline number: one column for each mode, then the healthy range.
     expect(lines.find((l) => l.startsWith('  RTP '))).toMatch(/96\.2% ✓ +96\.2% ✓ +96\.2% ✓ +95% to 98%, as declared/);
-    expect(lines.find((l) => l.startsWith('  Feature frequency '))).toMatch(/1 in 161 ✓ +every round +1 in 142 ▲/);
+    expect(lines.find((l) => l.startsWith('  Feature frequency '))).toMatch(/1 in 113 ✓ +every round +1 in 83\.7 ✓/);
     // The notes are a count, and a list on request.
     const infos = report.issues.filter((i) => i.severity === 'info').length;
     expect(infos).toBeGreaterThan(0);

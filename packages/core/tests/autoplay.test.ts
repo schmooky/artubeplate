@@ -151,8 +151,8 @@ async function rig(opts: { balance?: number; betIndex?: number; requireLimits?: 
   };
 }
 
-/** Force the next rounds of a mode onto book rows, in order. The template's math holds each
- *  outcome once (with its weight), so a run of losses repeats one losing row. */
+/** Force the next rounds of a mode onto book rows, in order. A run of losses repeats one losing
+ *  row. Force as many rounds as the run can play: a round that is not forced is drawn by weight. */
 function force(r: Rig, mode: string, rows: number[]): void {
   for (const row of rows) r.network.forceRow(mode, row);
 }
@@ -360,7 +360,7 @@ describe('autoplay: a run that cannot pay', () => {
     const r = await rig({ balance: 2.5 });
     const bet = r.stores.balance.bet.get();
     const losses = await r.rows('base', (m, b) => m === 0 && !b.includes('featureStart'));
-    force(r, 'base', Array(20).fill(losses[0]!));
+    force(r, 'base', Array(Math.floor(2.5 / bet) + 5).fill(losses[0]!));
     r.ui.autoplay.begin(100);
     await r.settled();
     expect(r.spins()).toBe(Math.floor(2.5 / bet));

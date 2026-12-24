@@ -19,17 +19,19 @@ const isWild = (s: Sym): boolean => s === WILD;
 
 /** Paytable in × LINE-BET, by matching count (3/4/5). */
 export const PAYTABLE: Record<Sym, Record<number, number>> = {
+  // Every pay is a multiple of 4 line bets, so every win is a multiple of 0.10× the total bet:
+  // whole cents on each bet of Artube's ladder at the default Bet Factor 1.0.
   H1: { 3: 60, 4: 200, 5: 800 },
-  H2: { 3: 50, 4: 150, 5: 500 },
-  H3: { 3: 30, 4: 80, 5: 300 },
-  H4: { 3: 20, 4: 50, 5: 200 },
-  M1: { 3: 14, 4: 30, 5: 150 },
-  M2: { 3: 10, 4: 20, 5: 100 },
-  A: { 3: 6, 4: 12, 5: 60 },
-  K: { 3: 6, 4: 12, 5: 60 },
-  Q: { 3: 4, 4: 10, 5: 40 },
-  J: { 3: 4, 4: 10, 5: 40 },
-  T: { 3: 4, 4: 10, 5: 40 },
+  H2: { 3: 48, 4: 160, 5: 500 },
+  H3: { 3: 32, 4: 80, 5: 300 },
+  H4: { 3: 20, 4: 48, 5: 200 },
+  M1: { 3: 16, 4: 32, 5: 140 },
+  M2: { 3: 12, 4: 20, 5: 100 },
+  A: { 3: 8, 4: 16, 5: 60 },
+  K: { 3: 8, 4: 16, 5: 60 },
+  Q: { 3: 4, 4: 12, 5: 40 },
+  J: { 3: 4, 4: 12, 5: 40 },
+  T: { 3: 4, 4: 12, 5: 40 },
   W: {},
   S: {},
 };
@@ -37,7 +39,7 @@ const PAYING: Sym[] = ['H1', 'H2', 'H3', 'H4', 'M1', 'M2', 'A', 'K', 'Q', 'J', '
 /** Scatter pays × TOTAL bet for 3/4/5 anywhere. */
 export const SCATTER_PAY: Record<number, number> = { 3: 5, 4: 5, 5: 5 };
 /** Scatter count → free-spins awarded. */
-export const FS_AWARD: Record<number, number> = { 3: 8, 4: 12, 5: 16 };
+export const FS_AWARD: Record<number, number> = { 3: 12, 4: 14, 5: 16 };
 
 // ── 40 paylines (row per reel, rows 0..3) ────────────────────────────────────
 // 4 horizontals + a canonical zig/zag set over a 5×4 board.
@@ -73,7 +75,8 @@ export const r6 = (x: number): number => Math.round(x * 1e6) / 1e6;
 // Every board cell is sampled INDEPENDENTLY from its reel's weighted distribution. There are no
 // strip runs, so no-win frames are varied (never a wall of identical full columns) and the shape
 // is easy to balance. Low cards are COMMON (frequent SMALL wins → a healthy, non-tail-heavy RTP);
-// cats are RARE. The generator pins the exact RTP afterwards; the WEIGHTS below set the SHAPE.
+// cats are RARE. The WEIGHTS below set the shape AND the level: each mode returns close to the
+// target by itself (`pnpm --filter artubeplate-math calibrate`), and the generator's pin only nails the last points.
 export interface ReelDist { syms: Sym[]; cum: number[]; total: number }
 export type ReelDists = ReelDist[];
 export type Weights = Partial<Record<Sym, number>>;
@@ -104,11 +107,14 @@ const reelWeights = (reel: number, scatter: number, wild: number, catBoost = 1):
   return w;
 };
 
-/** Base reels. Reel 0 is cat-heavy (respin), no wild; reels 1-4 carry the wild + a few scatters. */
-export const BASE_DISTS: ReelDists = [0, 1, 2, 3, 4].map((r) => buildDist(reelWeights(r, r === 0 ? 3 : 5, 7)));
-/** Lucky-bet ante: more scatters than base (more free-spins triggers) but tuned so its tail
- *  liability keeps a safe margin under the 0.80 cap; buyfs (100% free spins) owns the 5000x max. */
-export const LUCKY_DISTS: ReelDists = [0, 1, 2, 3, 4].map((r) => buildDist(reelWeights(r, r === 0 ? 4 : 6, 7)));
+/** Base reels. Reel 0 is cat-heavy (respin), no wild; reels 1-4 carry the wild + a few scatters.
+ *  The scatter weights set how often the feature starts (about 1 round in 118): with a feature
+ *  round worth about 58 bets, the base game returns close to 96.2% before the pin. */
+export const BASE_DISTS: ReelDists = [0, 1, 2, 3, 4].map((r) => buildDist(reelWeights(r, r === 0 ? 2.5 : 4.52, 7)));
+/** Lucky-bet ante: more scatters than base, so the feature starts about 1 round in 81. At its
+ *  1.25× price that is about 101 bets for one feature against 118 in the base game: the ante is
+ *  worth its price, and it returns the same 96.2%. buyfs (100% free spins) owns the 5000x max. */
+export const LUCKY_DISTS: ReelDists = [0, 1, 2, 3, 4].map((r) => buildDist(reelWeights(r, r === 0 ? 3.2 : 5.0, 7)));
 /** Free-spins reels: richer cats + a tunable wild density (`fsWild`). Sticky wilds make these
  *  powerful, so the wild weight + the sticky cap are the RTP/tail knobs the calibrator sweeps. */
 export function fsDists(fsWild: number): ReelDists {

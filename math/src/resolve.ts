@@ -11,10 +11,12 @@ import {
 
 export type Mode = 'base' | 'buyfs' | 'luckybet';
 /** RTP/tail knobs (free-spins wild density + sticky-wild cap). Bigger = bigger free-spins wins =
- *  a fatter tail (higher max win + ETL). The base game stays light (frequent small wins), so the
- *  ETL has lots of headroom; the excitement/max-win comes from stacking sticky wilds in free spins. */
+ *  a fatter tail (higher max win). `fsWild` 4.05 makes the bought feature (12, 14 or 16 spins)
+ *  worth about 103 bets for its price of 100, which the pin trims to 96.2%; a feature the base
+ *  game starts (mostly 12 spins) is worth about 58. The base game stays light (frequent small
+ *  wins); the excitement and the max win come from stacking sticky wilds in free spins. */
 export interface Tune { fsWild: number; stickyCap: number }
-export const DEFAULT_TUNE: Tune = { fsWild: 9, stickyCap: 10 };
+export const DEFAULT_TUNE: Tune = { fsWild: 4.05, stickyCap: 10 };
 export interface RoundResult { events: Ev[]; payoutMultiplier: number; win: number } // win × total bet
 export type Ev = Record<string, unknown> & { index: number; type: string };
 
@@ -76,23 +78,26 @@ export function resolveRound(mode: Mode, rng: () => number, tune: Tune = DEFAULT
     const count = Math.min(5, scats.length);
     win += SCATTER_PAY[count]!;
     push('scatterWin', { count, win: SCATTER_PAY[count], positions: scats.slice(0, count) });
-    win += runFreeSpins(FS_AWARD[count]!, tune, push, rng, (n) => win + n <= WIN_CAP);
+    // The feature may pay what is left under the cap, and it stops on the spin that reaches it.
+    win += runFreeSpins(FS_AWARD[count]!, tune, push, rng, WIN_CAP - win);
   }
 
-  win = Math.min(win, WIN_CAP);
+  win = Math.min(win, WIN_CAP); // a base spin cannot reach the cap; this is the guard, not the rule
   win = r6(win);
   push('finalWin', { amount: win });
   return { events, payoutMultiplier: Math.round(win * 100), win };
 }
 
 /** Free-spins feature: sticky wilds accumulate across spins; a full cat column on reel 0
- *  retriggers (+2). Returns the feature win (× total bet). */
-function runFreeSpins(
+ *  retriggers (+2). It pays at most `room` (what is left under the max win): the spin that
+ *  reaches it is the last one, and `freeSpinEnd` says so with `capped`. Returns the feature win
+ *  (× total bet). */
+export function runFreeSpins(
   award: number,
   tune: Tune,
   push: (type: string, extra?: Record<string, unknown>) => void,
   rng: () => number,
-  underCap: (n: number) => boolean,
+  room: number,
 ): number {
   const MAX_FS = 60; // hard bound so retriggers can't run away
   const dists = fsDists(tune.fsWild);
@@ -118,9 +123,11 @@ function runFreeSpins(
     const w = wins.reduce((s, x) => s + x.win, 0);
     if (wins.length) push('winInfo', { totalWin: r6(w), wins });
     total += w;
+    if (total >= room) break; // the max win is reached: the round ends on this spin
     if (fullCatColumn(b) && award < MAX_FS) { award += 2; remaining += 2; push('freeSpinTrigger', { add: 2, total: award }); }
-    if (!underCap(total)) break; // cap reached: stop the feature
   }
-  push('freeSpinEnd', { total });
+  const capped = total >= room;
+  if (capped) total = room;
+  push('freeSpinEnd', { total: r6(total), ...(capped ? { capped: true } : {}) });
   return total;
 }
