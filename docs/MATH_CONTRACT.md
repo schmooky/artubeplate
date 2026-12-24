@@ -39,16 +39,14 @@ The folder must hold nothing else: a stray `.DS_Store` fails the upload.
   "settings": {
     "betCredit": 100,
     "gameModes": [
-      { "name": "base",     "cost": 100,   "type": "None",     "rtp": 96.2, "volatility": "High" },
-      { "name": "luckybet", "cost": 125,   "type": "LuckyBet", "rtp": 96.2, "volatility": "High" },
-      { "name": "buyfs",    "cost": 10000, "type": "Purchase", "rtp": 96.2, "volatility": "Very High" }
+      { "name": "base",  "cost": 100,  "type": "None",     "rtp": 96.2, "volatility": "High" },
+      { "name": "buyfs", "cost": 7500, "type": "Purchase", "rtp": 96.2, "volatility": "Very High" }
     ],
-    "config": { "schema": "artubeplate/slot@1", "board": { "reels": 5, "rows": 4 }, "symbols": [] }
+    "config": { "schema": "artubeplate/slot@1", "board": { "reels": 6, "rows": 5 }, "symbols": [] }
   },
   "modes": [
-    { "name": "base",     "events": "books_base.jsonl.zst",     "weights": "lookUpTable_base_0.csv.zst" },
-    { "name": "luckybet", "events": "books_luckybet.jsonl.zst", "weights": "lookUpTable_luckybet_0.csv.zst" },
-    { "name": "buyfs",    "events": "books_buyfs.jsonl.zst",    "weights": "lookUpTable_buyfs_0.csv.zst" }
+    { "name": "base",  "events": "books_base.jsonl.zst",  "weights": "lookUpTable_base_0.csv.zst" },
+    { "name": "buyfs", "events": "books_buyfs.jsonl.zst", "weights": "lookUpTable_buyfs_0.csv.zst" }
   ]
 }
 ```
@@ -113,8 +111,8 @@ computed RTP = Σ(weight × multiplier) / Σ weight / cost × 100
 ```
 
 The computed RTP must match the declared `rtp` within **±0.50 percentage points** (both rounded
-to 2 decimals). RTP is taken against the mode's `cost`, not `betCredit`: a 100× buy feature needs
-100× bigger payouts to reach the same RTP.
+to 2 decimals). RTP is taken against the mode's `cost`, not `betCredit`: a 75× buy feature needs
+75× bigger payouts to reach the same RTP.
 
 Worked example: `cost: 100`, rows `0,1,0` and `1,1,192` give 192 / 2 / 100 × 100 = **96%**.
 
@@ -153,27 +151,30 @@ the rules with no code change.
 ```json
 {
   "schema": "artubeplate/slot@1",
-  "title": "Whisker Pharaoh",
-  "board": { "reels": 5, "rows": 4 },
+  "title": "Press Run",
+  "board": { "reels": 6, "rows": 5 },
   "symbols": [
-    { "id": "H1", "name": "Sacred cat", "kind": "high", "label": "😺", "color": "#c79a2e" },
-    { "id": "A",  "name": "Ace",        "kind": "low",  "label": "A" },
-    { "id": "W",  "name": "Wild",       "kind": "wild", "label": "W" },
-    { "id": "S",  "name": "Paw Scatter","kind": "scatter", "label": "🐾" }
+    { "id": "H1", "name": "Ampersand", "kind": "high",    "label": "&", "color": "#c8321f" },
+    { "id": "L1", "name": "Type R",    "kind": "low",     "label": "R", "color": "#3d4654" },
+    { "id": "W",  "name": "Wild",      "kind": "wild",    "label": "W", "color": "#f2f0e6" },
+    { "id": "S",  "name": "Scatter",   "kind": "scatter", "label": "★", "color": "#14161a" }
   ],
-  "pays": { "unit": "lineBet", "lines": 40, "table": { "H1": { "3": 60, "4": 200, "5": 800 } } },
-  "paylines": [[0, 0, 0, 0, 0], [1, 1, 1, 1, 1]],
-  "wild": { "symbol": "W", "reels": [1, 2, 3, 4], "multipliers": [2, 3], "multipliersAdd": true },
-  "scatter": { "symbol": "S", "pays": { "3": 5 }, "freeSpins": { "3": 8, "4": 12, "5": 16 } },
-  "freeSpins": { "retrigger": 2, "sticky": true },
+  "pays": { "unit": "totalBet", "ways": 15625, "table": { "H1": { "3": 0.5, "4": 1, "5": 2, "6": 5 } } },
+  "wild": { "symbol": "W", "reels": [1, 2, 3, 4, 5] },
+  "scatter": { "symbol": "S", "freeSpins": { "4": 10, "5": 12, "6": 14 } },
+  "freeSpins": { "retrigger": 5, "retriggers": { "3": 5, "4": 7, "5": 9, "6": 11 } },
+  "features": [
+    { "id": "cascade", "title": "Cascades", "text": "The symbols of every win leave the board. The symbols above fall into the gaps and new ones drop in from the top." },
+    { "id": "frames", "title": "Framed symbols", "text": "A framed symbol that is part of a win turns into a Wild where it stands.", "symbol": "W" }
+  ],
   "maxWin": 5000,
-  "modes": {
-    "buyfs":    { "name": "Free Spins", "description": "Buy the Free Spins round." },
-    "luckybet": { "name": "Lucky Bet",  "description": "A 1.25× ante that doubles the trigger rate." }
-  },
-  "texts": { "about": "{{title}} is a 5×4 video slot with 40 fixed paylines." }
+  "modes": { "buyfs": { "name": "Free Spins", "description": "Buy the free spins." } },
+  "texts": { "about": "{{title}} is a 6x5 slot with 15,625 ways." }
 }
 ```
+
+This is the showcase's config, shortened. A lines game sets `pays.unit: "lineBet"` with
+`pays.lines` and `paylines` in place of `pays.ways`.
 
 | Field | Required | Meaning |
 |---|---|---|
@@ -184,7 +185,8 @@ the rules with no code change.
 | `paylines` | no | `[line][reel] = row`, 0-based. Drawn in the rules. |
 | `wild` | no | The wild's id, the reels it lands on, its multipliers and whether several on one line add up. |
 | `scatter` | no | The scatter's id, its pays by count and the free spins it awards by count. |
-| `freeSpins` | no | `retrigger`: spins added by a retrigger. `sticky`: wilds stay for the rest of the round. |
+| `freeSpins` | no | `retrigger`: spins added by a retrigger. `retriggers`: spins added by scatter count (`{ "3": 5, "4": 7 }`), which the rules list count by count in place of the single number. `sticky`: wilds stay for the rest of the round. |
+| `features` | no | `[{ id?, title, text, symbol? }]`: a heading and a paragraph for each mechanic the other fields do not describe (a cascade, a multiplier trail, a symbol that changes). The rules show them after the paytable. `symbol` puts that symbol's tile beside the text. |
 | `bonus` | no | The bonus screens: `name` (big on its rules screen, default "Free spins") and `rules` (what the bonus does, a paragraph each; default `texts.freeSpins`, else derived from `wild` and `freeSpins`). |
 | `maxWin` | no | The round cap as × total bet. Shown in the HUD and the rules. |
 | `modes` | no | Card copy per mode id: `name`, `description`, `image`. |
@@ -192,8 +194,14 @@ the rules with no code change.
 | `intro` | no | The intro screen: `show: false` turns it off; `subtitle`; `slides: [{ title, text, image?, symbol?, badge? }]` (up to three; `symbol` uses that symbol's tile as art). Without `slides`, cards are derived from the wild, the free spins, the max win and the modes. |
 
 `buildSlotRules` (in `@artubeplate/core/rules`) turns this plus the session's modes into the INFO
-window: paytable, wild and scatter panels, paylines (or the ways), one section per extra mode with its price,
-free spins, the RTP and max-win grid, the controls and the legal text.
+window: paytable, wild and scatter panels, paylines (or the ways), the `features`, free spins, one
+section per extra mode with its price, the RTP and max-win grid, the controls and the legal text.
+`rulesGaps` lists what Artube's review asks of the rules and the config does not yet give.
+
+The core ignores fields the schema does not name, and they reach the client like the rest. The
+showcase carries three for its own scene: `cascade.trail` (the multiplier trail of the base game
+and of the free spins), `frames` (the reels a framed symbol lands on and what it becomes) and
+`awards` (the scatter counts that trigger and retrigger).
 
 **No config?** The client falls back to a 5×3 board of placeholder tiles and logs why. Run
 `npm run math:config` (`artubeplate math config math`) to write a starter config into
@@ -207,42 +215,57 @@ cannot infer the paytable: add `pays` and `paylines` (or `pays.ways` for a ways 
 ## 3. The book: what the template animates
 
 The platform delivers the book line untouched. The template's `interpretBook`
-(`src/game/model.ts`) folds it into a round model. It reads this event list:
+(`src/game/model.ts`) folds it into a round model: the opening spin, its cascades and the free
+spins, with every board the player sees worked out in advance. It reads this event list:
 
 ```json
 {
-  "id": 40,
-  "payoutMultiplier": 900,
+  "id": 8037,
+  "payoutMultiplier": 10,
   "events": [
-    { "type": "reveal", "gameType": "base", "board": [["T","S","S","J"], ["K","M2","W","S"], …],
-      "wilds": [{ "reel": 1, "row": 2, "mult": 2 }] },
-    { "type": "winInfo", "totalWin": 0.7,
-      "wins": [{ "line": 32, "symbol": "T", "count": 3, "win": 0.5, "mult": 5,
-                 "positions": [{ "reel": 0, "row": 0 }, { "reel": 1, "row": 2 }, { "reel": 2, "row": 0 }] }] },
-    { "type": "scatterWin", "count": 4, "win": 5, "positions": [{ "reel": 0, "row": 1 }, …] },
-    { "type": "featureStart", "totalSpins": 12 },
-    { "type": "reveal", "gameType": "free", "board": [...], "wilds": [...] },
-    { "type": "winInfo", "wins": [...] },
-    { "type": "freeSpinTrigger", "add": 2 },
-    { "type": "freeSpinEnd", "total": 3.3 },
-    { "type": "finalWin", "amount": 9 }
+    { "type": "reveal", "gameType": "base",
+      "board": [["L2","L5","H3","H3","H3"], ["L3","L3","L4","L4","L2"], ["L5","S","L2","L1","L4"], …],
+      "frames": [{ "reel": 2, "row": 2 }] },
+    { "type": "winInfo", "step": 1, "multiplier": 1, "totalWin": 0.1,
+      "wins": [{ "symbol": "L2", "count": 3, "ways": 1, "win": 0.1, "mult": 1,
+                 "positions": [{ "reel": 0, "row": 0 }, { "reel": 1, "row": 4 }, { "reel": 2, "row": 2 }] }] },
+    { "type": "cascade", "multiplier": 2, "toWild": [{ "reel": 2, "row": 2 }],
+      "drops": [["L5"], ["L3"], [], [], [], []] },
+    { "type": "finalWin", "amount": 0.1 }
   ]
 }
 ```
 
+A round with free spins goes on after the opening spin's last cascade:
+
+```json
+    { "type": "featureStart", "totalSpins": 10, "count": 4, "positions": [{ "reel": 0, "row": 1 }, …] },
+    { "type": "reveal", "gameType": "free", "board": […], "frames": […] },
+    { "type": "winInfo", "step": 1, "multiplier": 2, "totalWin": 1.2, "wins": […] },
+    { "type": "cascade", "multiplier": 4, "drops": […] },
+    { "type": "freeSpinTrigger", "add": 5, "total": 15, "count": 3, "positions": […] },
+    { "type": "freeSpinEnd", "total": 31.4 },
+    { "type": "finalWin", "amount": 31.5 }
+```
+
 | Event | Fields | What the client does |
 |---|---|---|
-| `reveal` | `board` (`[reel][row]` symbol ids), `gameType` (`base`, `respin`, `free…`), `wilds?` (`[{ reel, row, mult }]`) | Lands the reels. A `base` reveal is the base stage, `respin` adds a respin stage, `free…` adds a free spin. With `config.freeSpins.sticky`, free-spin wilds stay pinned until the feature ends. |
-| `winInfo` | `wins[]`: `{ line, symbol, count, win, mult, positions[] }` | Shows the wins of the stage just revealed. |
-| `scatterWin` | `count`, `win`, `positions[]` | Shows the scatter pay. |
-| `featureStart` | `totalSpins` | Starts free spins with that many spins. |
-| `freeSpinTrigger` | `add` | A retrigger, credited to the spin before it. |
-| anything else | | Ignored (`updateFreeSpin`, `freeSpinEnd`, `finalWin`, your own events). |
+| `reveal` | `gameType` (`base` or `free`), `board` (`[reel][row]` symbol ids, row 0 on top), `frames?` (`[{ reel, row }]`) | Lands a spin. The `base` reveal is the opening spin, each `free` one adds a free spin. `frames` are the framed cells. |
+| `winInfo` | `step` (1 to 4), `multiplier`, `totalWin`, `wins[]`: `{ symbol, count, ways, win, mult, positions[] }` | Shows the wins on the board in view. `step` is the step of the multiplier trail and `multiplier` its value, already inside every `win`. `count` is the reels in the run, from reel 1. |
+| `cascade` | `multiplier`, `toWild?`, `drops` (`[reel]`, top to bottom), `frames?` | Follows a `winInfo`. Every cell of its wins leaves, except the framed ones in `toWild`, which turn Wild where they are and lose the frame. The columns fall, and `drops` fill each from the top. `frames` are the framed cells among the new symbols, as cells of the board after the fall. `multiplier` is the trail value the next win is paid at. |
+| `featureStart` | `totalSpins`, `count`, `positions[]` | Starts free spins: `count` scatters at `positions` give `totalSpins` spins. |
+| `freeSpinTrigger` | `add`, `total`, `count`, `positions[]` | A retrigger, credited to the free spin before it: `count` scatters add `add` spins. |
+| `maxWin` | `amount` | The round reached the cap and ended there. |
+| anything else | | Ignored (`freeSpinEnd`, `finalWin`, your own events). |
 
 Rules:
 
-- **`win` values are × the base bet**: the round's whole bet across all lines, before any mode
-  price multiplier. A `win` of 0.5 at a 2.00 bet shows 1.00.
+- **`win` values are × the base bet**, before any mode price multiplier. A `win` of 0.5 at a 2.00
+  bet shows 1.00.
+- The book stores the board of each spin once. After a cascade `interpretBook` works the next
+  board out from the cells that leave, the fall and the `drops`.
+- A `winInfo` with no `cascade` after it ends the round: that is the cap. The wins are written in
+  full, a `maxWin` event follows, and the row pays the cap.
 - The line may be `{ "events": [...] }`, a bare array of events, or `{ "state": [...] }`.
   Extra top-level fields are fine.
 - If a book carries `payoutMultiplier`, the validator checks it against the row's multiplier and
@@ -252,14 +275,12 @@ Rules:
   win either way.
 - A book whose feature holds more spins than it announced still plays every spin.
 
-The template also reads the **Stake Engine math-sdk dialect**, so converted Stake math usually
-plays unchanged: `gameType: "basegame" | "freegame"`, board cells as `{ "name": "H1" }`, boards
-padded with one extra row above and below, `kind` for the count, `meta.lineIndex` /
-`meta.multiplier`, `freeSpinTrigger { totalFs, positions }` as the feature start, and wins written
-× 100. The unit is detected per round from the platform's `winMultiplier`.
+`src/game/scenarios.ts` names the rounds worth asking the mock server for (`dead`, `chain3`,
+`framedToWild`, `retrigger`, `cap` and more), each as a predicate over a row's payout and book line.
 
-Your own book format is fine too: write your own `interpretBook` and Present phase. The core only
-hands you `(payload, info)`.
+`interpretBook` reads these events and no other dialect. Math in another format, a set converted
+from Stake Engine included, needs its own `interpretBook` and Present phase. The core only hands
+you `(payload, info)`.
 
 ---
 
@@ -300,6 +321,9 @@ integers × 100. Artube adds four rules the Stake publish folder does not follow
 
 Other options: `--volatility High` (or per mode, `--volatility bonus="Very High"`),
 `--bet-credit <n>`. The result is validated right away.
+
+The converted set is ready to upload. To play it, write the game's own `interpretBook` for its
+events (section 3).
 
 ---
 
