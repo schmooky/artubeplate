@@ -1174,14 +1174,16 @@ ${ROOT}:not([data-channel="mobile"]) .BarToggle:hover:not(:disabled) { color: #f
 ${ROOT} .BarToggle--sound[aria-pressed="false"] { color: var(--hs-muted); }
 ${ROOT} .BarToggle--turbo[aria-pressed="true"], ${ROOT}:not([data-channel="mobile"]) .BarToggle--turbo[aria-pressed="true"]:hover:not(:disabled) { background: var(--hs-yellow); color: var(--hs-ink); }
 ${ROOT}[data-state^="feature"] .BarToggles { margin: -4px 0; }
-/* a phone: two 36px squares in a row over the strip, above the autoplay button (the corner
-   opposite the coin). They stay through a bonus, and step out under a sheet that covers the bar. */
+/* a phone: two 44px squares, the touch target ☰ and the autoplay button have, in a row at the
+   right, over the + button and the autoplay button (the corner opposite the coin): 6px clear of
+   + under them, and of SPIN beside them down to a 320px screen. They stay through a bonus, and
+   step out under a sheet that covers the bar. */
 ${ROOT}[data-channel="mobile"] .BarToggles {
-  position: absolute; left: auto; right: 8px; top: -100px; z-index: 2;
-  flex-direction: row; gap: 6px; width: auto; height: 36px; margin: 0; border: 0;
+  position: absolute; left: auto; right: 8px; top: -132px; z-index: 2;
+  flex-direction: row; gap: 6px; width: auto; height: 44px; margin: 0; border: 0;
 }
 ${ROOT}[data-channel="mobile"] .BarToggle {
-  flex: none; width: 36px; height: 36px; font-size: 24px;
+  flex: none; width: 44px; height: 44px; font-size: 24px;
   color: var(--hs-text); background: var(--hs-soft); border: 1px solid rgba(173, 181, 189, 0.35);
 }
 ${ROOT}[data-channel="mobile"] .BarToggle--sound[aria-pressed="false"] { color: var(--hs-muted); }
@@ -1189,8 +1191,8 @@ ${ROOT}[data-channel="mobile"] .BarToggle--turbo[aria-pressed="true"] { color: v
 ${ROOT}[data-channel="mobile"] .MainPanel.main-menu-active .BarToggles,
 ${ROOT}[data-channel="mobile"] .MainPanel.autoplay-menu-active .BarToggles,
 ${ROOT}[data-channel="mobile"]:has(#FeatureBuyWindow.is-visible) .BarToggles { visibility: hidden; }
-/* sideways: beside ☰ over the strip at the bottom-left, clear of the coin */
-${ROOT}[data-channel="mobile"][data-orientation="landscape"] .BarToggles { right: auto; left: calc(60px + env(safe-area-inset-left)); top: -48px; }
+/* sideways: beside ☰ and level with it, over the strip at the bottom-left, clear of the coin */
+${ROOT}[data-channel="mobile"][data-orientation="landscape"] .BarToggles { right: auto; left: calc(60px + env(safe-area-inset-left)); top: -52px; }
 @media (max-height: 259px) {
   ${ROOT}[data-channel="mobile"][data-orientation="landscape"] .BarToggles { left: calc(120px + env(safe-area-inset-left)); }
 }

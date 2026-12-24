@@ -249,6 +249,17 @@ describe('the skin draws them as plain squares with hard edges', () => {
     expect(artubeplateSkinCss).toMatch(/\.BarToggle \{[^}]*border-radius: 0;/);
     expect(artubeplateSkinCss).toMatch(/#AutoplayBtn\.is-counting \.AutoplayBtnStop \{[^}]*border-radius: 0;/);
   });
+
+  it('gives each a full touch target on a phone: 44 by 44 at least, as ☰ and the autoplay button have', () => {
+    const body = (selector: string): string => new RegExp(`\\[data-channel="mobile"\\] ${selector} \\{([^}]*)\\}`).exec(artubeplateSkinCss)?.[1] ?? '';
+    const px = (rule: string, prop: string): number => Number(new RegExp(`(?:^|[;\\s])${prop}:\\s*([\\d.]+)px`).exec(rule)?.[1]);
+    const button = body('\\.BarToggle');
+    expect(px(button, 'width')).toBeGreaterThanOrEqual(44);
+    expect(px(button, 'height')).toBeGreaterThanOrEqual(44);
+    // The row is as tall as its buttons, and stays a row of squares.
+    expect(px(body('\\.BarToggles'), 'height')).toBe(px(button, 'height'));
+    expect(button).not.toMatch(/border-radius/);
+  });
 });
 
 describe('the autoplay button is the run’s STOP (TRC rows 8 and 9)', () => {
