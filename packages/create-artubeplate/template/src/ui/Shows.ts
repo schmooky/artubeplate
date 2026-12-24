@@ -64,6 +64,11 @@ export class Shows {
     return this.stage.busy;
   }
 
+  /** The card that is up has landed and waits for the player. */
+  get waiting(): boolean {
+    return !!this.release;
+  }
+
   skip(): void {
     if (!this.stage.busy) return;
     const now = performance.now();

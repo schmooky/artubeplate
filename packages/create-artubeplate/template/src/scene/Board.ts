@@ -201,6 +201,15 @@ export class Board extends Container {
     this.stopTease();
   }
 
+  /** Every symbol on the board is a still block (what a round must leave behind, skipped or not). */
+  get atRest(): boolean {
+    let rest = !this.moving;
+    this.each((symbol) => {
+      if (!symbol.resting) rest = false;
+    });
+    return rest;
+  }
+
   /** The reels are turning or falling. */
   get moving(): boolean {
     return !!this.pending || !!this.falling;

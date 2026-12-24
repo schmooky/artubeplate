@@ -17,9 +17,10 @@
 
 import { Container } from 'pixi.js';
 import { SilkGraphics } from 'pixi-silk';
-import { drawText } from 'pixi-silk/text';
+import { SdfAtlas, drawText } from 'pixi-silk/text';
 import { ReelSymbol, type ReelLandingContext } from 'pixi-reels';
 import { tweens, type Timeline } from '@artubeplate/core/motion';
+import { rebindSilkGlyphs } from '@artubeplate/core/silk';
 import type { Pace } from '../pace';
 import { FONT, INK, STROKE, lookOf, type SymbolLook } from '../theme';
 import { SYMBOL } from '../timing';
@@ -61,6 +62,9 @@ export class TypeSymbol extends ReelSymbol {
 
   // ── pixi-reels' side ───────────────────────────────────────────────────────
   protected onActivate(symbolId: string): void {
+    // A symbol waits in the pool off the stage, where the kit's glyph guard cannot reach it: if
+    // the text atlas grew meanwhile (a menu full of new characters), point its shapes at the new one.
+    rebindSilkGlyphs(this.view, SdfAtlas.shared.source);
     this.look = lookOf(symbolId);
     this.rest();
     this.paint();
@@ -228,6 +232,11 @@ export class TypeSymbol extends ReelSymbol {
         .set(this.flash, { alpha: i === t.beats - 1 ? 1 : 0 }, at + t.up + t.down - 0.02);
     }
     return this.run(tl);
+  }
+
+  /** The still block: nothing playing, nothing lit, nothing dimmed or hidden. */
+  get resting(): boolean {
+    return !this.anim && !this.fade && !this.loop && this.view.alpha === 1 && this.body.alpha === 1 && this.body.scale.x === 1 && this.body.scale.y === 1 && this.flash.alpha === 0;
   }
 
   /** Jump whatever is playing to its last frame (a slam). */

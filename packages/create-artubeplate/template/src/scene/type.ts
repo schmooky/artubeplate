@@ -6,7 +6,8 @@ import { FONT } from '../theme';
 
 /** A line of type, centred on its position unless `anchor` says otherwise. */
 export function type(text: string, size: number, fill: number, opts: Partial<SilkTextOptions> = {}): SilkText {
-  return new SilkText({ text, fontFamily: FONT.stack, fontWeight: FONT.weight.bold, fontSize: size, fill, anchor: 0.5, ...opts });
+  // A line that has a `maxWidth` gets smaller to fit it; it is never cut.
+  return new SilkText({ text, fontFamily: FONT.stack, fontWeight: FONT.weight.bold, fontSize: size, fill, anchor: 0.5, shrinkToFit: true, ...opts });
 }
 
 /** A whole number with thousands separators: 15,625. */

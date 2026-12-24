@@ -18,6 +18,7 @@ import { loadAssets } from '@artubeplate/core/assets';
 // The manifest of raw-assets/, built by the asset pipeline (the artubeplate Vite plugin).
 import assets from 'artubeplate:assets';
 import { ensureFonts } from '@artubeplate/core/ui';
+import { prebakeGlyphs } from '@artubeplate/core/silk';
 import { formatAmount } from '@open-slot-ui/core';
 import { Scene } from './scene/Scene';
 import { makePhases } from './phases/round';
@@ -61,11 +62,15 @@ const game = createArtubeGame<SpinModel, Scene, unknown>({
     const slot = slotFromSession(ctx.gameConfig);
     const ss = ctx.session.sessionSettings;
     const currency = currencyFor(ss.currency, ss.currencyMinimalUnit);
+    const format = (n: number): string => formatAmount(n, currency);
+    // Every character the canvas will draw, baked now: the text atlas reaches its size under the
+    // loader, not in the middle of a spin (docs/FONTS.md).
+    prebakeGlyphs(GLYPHS + format(1234567890.12), [FONT.weight.medium, FONT.weight.bold].map((fontWeight) => ({ fontFamily: FONT.stack, fontWeight })));
     // The scene draws on the core's Pixi application (`ctx.app`), under the HUD's own layer.
     scene = new Scene(host, ctx, {
       title: ctx.config.title,
       facts: factsOf(ctx.gameConfig, slot),
-      format: (n) => formatAmount(n, currency),
+      format,
       maxWin: slot.maxWin ?? 0,
       wide: ORIENTATION === 'any',
       intro: introFor(slot, ctx),

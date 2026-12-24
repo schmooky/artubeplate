@@ -177,6 +177,8 @@ export class Scene implements ViewHooks {
       trailStep: this.trail.step,
       freeSpins: { played: this.spins.played, total: this.spins.total, left: Math.max(0, this.spins.total - this.spins.played) },
       overlay: this.shows.current,
+      overlayWaiting: this.shows.waiting,
+      rest: this.board.atRest,
       slammed: this.pace.skipped,
       moving: this.board.moving,
       board: this.board.grid,
