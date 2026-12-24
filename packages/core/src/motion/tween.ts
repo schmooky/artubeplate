@@ -14,9 +14,18 @@
 // where the property starts. Time is in seconds.
 //
 // What is not here is left out on purpose: plugins, CSS, keyframes, function values, playing in
-// reverse. A setting this file does not take, a property that is not a number, or an ease it
-// cannot read throws when the tween is made. A callback that throws is reported and stops only
-// its own animation.
+// reverse, a place on a timeline before its start (a position below 0). A setting this file does
+// not take, a property that is not a number, a position or an ease it cannot read throws when
+// the tween is made. A callback that throws is reported and stops only its own animation.
+//
+// Where it departs from GSAP, it does so on purpose (each case is pinned in tests/tween.test.ts):
+// - A timeline that repeats starts every play clean. A frame or a `totalProgress(1)` that jumps
+//   over the end of a play plays each play it crosses, and the timeline completes; GSAP fires the
+//   first play's callbacks only and never completes it.
+// - A timeline with no length that repeats (calls and sets with a repeat delay) completes too.
+// - Time only plays forward: a move back shows the earlier pose and fires nothing.
+// - A target killed out of a tween of several is no longer tweening, and one target of a stagger
+//   can always be killed.
 //
 // An animation only moves when its clock does (see clock.ts): a hidden tab, a paused game or a
 // test that ticks by hand all see the same motion. A running tween allocates nothing per frame.

@@ -341,7 +341,8 @@ Before 4.0 the kit animated with GSAP, which a game had to install. The calls, t
 ease names and the timing are the same, so moving a game over is a change of import:
 `gsap.to(...)` becomes `tweens.to(...)`, `gsap.core.Timeline` becomes `Timeline`. What the
 tweener leaves out is listed at the top of `motion/tween.ts` (plugins, keyframes, function
-values, playing in reverse); a game that needs those can keep GSAP for its own animations.
+values, playing in reverse, timeline positions below 0), with the few places where it departs
+from GSAP on purpose; a game that needs what is left out can keep GSAP for its own animations.
 
 ## Real RGS or mock
 
