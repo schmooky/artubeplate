@@ -18,6 +18,7 @@ import { FONT, INK } from '../theme';
 import { Shows } from '../ui/Shows';
 import { Backdrop } from './Backdrop';
 import { Board } from './Board';
+import { measureHudStrip } from './hud-strip';
 import { Masthead } from './Masthead';
 import { SpinsCounter } from './SpinsCounter';
 import { Trail, type Mode } from './Trail';
@@ -193,7 +194,7 @@ export class Scene implements ViewHooks {
     const pa = this.playArea;
     if (!(pa.width > 0) || !(pa.height > 0)) return;
     const area = { x: pa.x, y: pa.y, width: pa.width, height: pa.height };
-    const a = arrange(area, this.grid, this.o.wide, this.o.wide ? measureHudKeepOut(this.host) : []);
+    const a = arrange(area, this.grid, this.o.wide, { controls: this.o.wide ? measureHudKeepOut(this.host) : [], strip: measureHudStrip(this.host) });
     this.arrangement = a;
     this.view.position.set(a.x, a.y);
     this.view.scale.set(a.scale);

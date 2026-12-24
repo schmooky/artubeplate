@@ -17,21 +17,18 @@
 
 import { Container } from 'pixi.js';
 import { SilkGraphics } from 'pixi-silk';
-import { SdfAtlas, drawText } from 'pixi-silk/text';
+import { SdfAtlas } from 'pixi-silk/text';
 import { ReelSymbol, type ReelLandingContext } from 'pixi-reels';
 import { tweens, type Timeline } from '@artubeplate/core/motion';
 import { rebindSilkGlyphs } from '@artubeplate/core/silk';
 import type { Pace } from '../pace';
-import { FONT, INK, STROKE, lookOf, type SymbolLook } from '../theme';
+import { lookOf, type SymbolLook } from '../theme';
 import { SYMBOL } from '../timing';
+import type { CellData } from './board-grid';
+import { paintBlock, type BlockParts } from './symbol-paint';
 
 export interface TypeSymbolOptions {
   pace: Pace;
-}
-
-/** What a cell's payload says (`ColumnTarget.data`): the symbol stands in a frame. */
-export interface CellData {
-  framed?: boolean;
 }
 
 export class TypeSymbol extends ReelSymbol {
@@ -41,6 +38,7 @@ export class TypeSymbol extends ReelSymbol {
   private readonly frame = new SilkGraphics();
   private readonly glyph = new SilkGraphics();
   private readonly flash = new SilkGraphics();
+  private readonly parts: BlockParts = { block: this.block, frame: this.frame, glyph: this.glyph, flash: this.flash };
   private w = 0;
   private h = 0;
   private look: SymbolLook = lookOf('');
@@ -283,21 +281,7 @@ export class TypeSymbol extends ReelSymbol {
 
   /** Draw the block for the look it has now. `blank`: the paper flash of a pop. */
   private paint(blank = false): void {
-    const { w, h, look } = this;
     this.blank = blank;
-    if (!w || !h) return;
-    const x = -w / 2;
-    const y = -h / 2;
-    this.block.clear().rect(x, y, w, h).fill(blank ? INK.paper : look.block);
-    if (look.edge !== null && !blank) this.block.rect(x, y, w, h).stroke({ width: STROKE.block, color: look.edge, alignment: 'inside' });
-    this.frame.clear();
-    this.glyph.clear();
-    this.flash.clear().rect(x, y, w, h).stroke({ width: STROKE.flash, color: look.tier === 'low' ? INK.paper : INK.ground, alignment: 'inside' });
-    if (blank) return;
-    const inset = STROKE.frameInset;
-    if (this.framed) this.frame.rect(x + inset, y + inset, w - 2 * inset, h - 2 * inset).stroke({ width: STROKE.frame, color: look.ink, alignment: 'inside' });
-    // A framed character is a size smaller: it has to stand inside the frame.
-    const size = h * look.size * (this.framed ? 0.8 : 1);
-    drawText(this.glyph, look.glyph, 0, h * look.dy * (this.framed ? 0.8 : 1), { fontFamily: FONT.stack, fontWeight: look.weight, fontSize: size, anchor: 0.5 }).fill(look.ink);
+    paintBlock(this.parts, { w: this.w, h: this.h, look: this.look, framed: this.framed, blank });
   }
 }

@@ -13,7 +13,7 @@
 
 import { Container, type Ticker } from 'pixi.js';
 import { SilkGraphics } from 'pixi-silk';
-import { ReelSetBuilder, anticipationForScatters, type ColumnTarget, type ReelSet } from 'pixi-reels';
+import { ReelSetBuilder, anticipationForScatters, type ReelSet } from 'pixi-reels';
 import type { AudioPort } from '@artubeplate/core';
 import { slamReels } from '@artubeplate/core/scenes';
 import type { Board as Grid, Cell } from '../game/model';
@@ -22,24 +22,16 @@ import type { Pace } from '../pace';
 import { INK, STROKE } from '../theme';
 import { DROP_STEP_MS, REELS, SPEED_BY_LEVEL, TEASE, TUMBLE } from '../timing';
 import { wireBoardAudio } from './board-audio';
+import { at, idleBoard, middleOf, toGrid, type Shape } from './board-grid';
 import { Stamp } from './Stamp';
 import type { Mode } from './Trail';
-import { TypeSymbol, type CellData } from './TypeSymbol';
+import { TypeSymbol } from './TypeSymbol';
 
-export interface BoardOptions {
-  reels: number;
-  rows: number;
-  /** Every symbol id of the math, and which of them are the wild and the scatter. */
-  ids: string[];
-  wild: string;
-  scatter: string;
+export interface BoardOptions extends Shape {
   pace: Pace;
   ticker: Ticker;
   audio: AudioPort | null;
 }
-
-const FRAMED: CellData = { framed: true };
-const at = (cells: readonly Cell[], reel: number, row: number): boolean => cells.some((c) => c.reel === reel && c.row === row);
 
 export class Board extends Container {
   readonly reels: ReelSet;
@@ -79,7 +71,7 @@ export class Board extends Container {
       // What scrolls past while the reels spin: the paying symbols, few wilds, fewer scatters.
       .weights(Object.fromEntries(options.ids.map((id) => [id, id === options.scatter ? 1 : id === options.wild ? 2 : 10])))
       .tumble(TUMBLE)
-      .initialFrame(this.toGrid(this.idleBoard(), []))
+      .initialFrame(toGrid(options, idleBoard(options), []))
       .ticker(options.ticker)
       .build();
     const reels = this.reels as unknown as Container;
@@ -126,7 +118,7 @@ export class Board extends Container {
    */
   async land(board: Grid, frames: readonly Cell[], need: number): Promise<void> {
     if (!this.pending) this.spin();
-    const grid = this.toGrid(board, frames);
+    const grid = toGrid(this.o, board, frames);
     this.reels.setResult(grid);
     if (this.pace.level === 0 && !this.pace.skipped && need > 1) {
       const tease = anticipationForScatters(grid, { symbol: this.o.scatter, trigger: need - 1 });
@@ -140,7 +132,7 @@ export class Board extends Container {
   /** Put a board on the reels at once, with no spin (a round resumed after a reload). */
   show(board: Grid, frames: readonly Cell[]): void {
     this.calm();
-    this.reels.restore({ grid: this.toGrid(board, frames), pins: [] });
+    this.reels.restore({ grid: toGrid(this.o, board, frames), pins: [] });
   }
 
   // ── a cascade ──────────────────────────────────────────────────────────────
@@ -171,7 +163,7 @@ export class Board extends Container {
     const falling = new AbortController();
     this.falling = falling;
     try {
-      await this.reels.refill({ winners: left.map((c) => ({ reel: c.reel, cell: c.row })), grid: this.toGrid(after, frames), signal: falling.signal });
+      await this.reels.refill({ winners: left.map((c) => ({ reel: c.reel, cell: c.row })), grid: toGrid(this.o, after, frames), signal: falling.signal });
     } finally {
       if (this.falling === falling) this.falling = null;
     }
@@ -215,17 +207,9 @@ export class Board extends Container {
     return !!this.pending || !!this.falling;
   }
 
-  // ── geometry ───────────────────────────────────────────────────────────────
   /** The middle of a set of cells, in the board's own units (where the amount is stamped). */
   middleOf(cells: readonly Cell[]): { x: number; y: number } {
-    let x = 0;
-    let y = 0;
-    for (const c of cells) {
-      x += BED + c.reel * (CELL.w + CELL.gap) + CELL.w / 2;
-      y += BED + c.row * (CELL.h + CELL.gap) + CELL.h / 2;
-    }
-    const n = Math.max(1, cells.length);
-    return { x: x / n, y: y / n };
+    return middleOf(cells);
   }
 
   /** What the reels show now, as symbol ids (`[reel][row]`). */
@@ -260,29 +244,5 @@ export class Board extends Container {
   private stopTease(): void {
     for (const symbol of this.teasing) symbol.stopTease();
     this.teasing.length = 0;
-  }
-
-  /** A board as pixi-reels takes it: the ids per reel, and each framed cell's payload. */
-  private toGrid(board: Grid, frames: readonly Cell[]): ColumnTarget[] {
-    const known = this.o.ids;
-    return Array.from({ length: this.o.reels }, (_, reel) => {
-      const col = board[reel] ?? [];
-      return {
-        visible: Array.from({ length: this.o.rows }, (_, row) => (known.includes(col[row] ?? '') ? col[row]! : known[0]!)),
-        data: Array.from({ length: this.o.rows }, (_, row) => (at(frames, reel, row) ? FRAMED : undefined)),
-      };
-    });
-  }
-
-  /**
-   * The board before the first spin: stacks of two, no wild, no scatter, and nothing on reel 2
-   * that reel 1 shows, so it never looks like a win nobody was paid.
-   */
-  private idleBoard(): Grid {
-    const pay = this.o.ids.filter((id) => id !== this.o.wild && id !== this.o.scatter);
-    const half = Math.max(1, Math.floor(pay.length / 2));
-    return Array.from({ length: this.o.reels }, (_, reel) =>
-      Array.from({ length: this.o.rows }, (_, row) => pay[((reel % 2) * half + ((reel * 2 + Math.floor((row + reel) / 2)) % half)) % pay.length] ?? pay[0]!),
-    );
   }
 }

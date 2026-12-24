@@ -79,9 +79,11 @@ export const gridSize = (reels: number, rows: number): { w: number; h: number } 
   h: rows * CELL.h + (rows - 1) * CELL.gap,
 });
 
-/** The column: everything stacked over and under the board, as wide as the screen. */
-function upright(area: ScreenRect, grid: { w: number; h: number }): Arrangement {
+/** The column: everything stacked over and under the board, as wide as the screen, under the HUD's top strip. */
+function upright(full: ScreenRect, grid: { w: number; h: number }, hudStrip: ScreenRect | null): Arrangement {
   const u = UPRIGHT;
+  const top = hudStrip ? Math.max(0, hudStrip.y + hudStrip.height - full.y) : 0;
+  const area = { x: full.x, y: full.y + top, width: full.width, height: Math.max(1, full.height - top) };
   const boardH = grid.h + 2 * BED;
   const need = 2 * u.margin + u.strip + boardH + u.winBar + u.trail + 3 * u.gap;
   let scale = area.width / u.width;
@@ -113,9 +115,10 @@ function upright(area: ScreenRect, grid: { w: number; h: number }): Arrangement 
 /**
  * The wide layout: the board in the middle at full height, a panel each side. `keepOut` are the
  * HUD's controls that stand over the play area (a phone held sideways: the spin lane at the right
- * edge, the menu at the left); the design stays between them.
+ * edge, the menu at the left); the design stays between them. The masthead starts under the
+ * HUD's top strip when the strip stands over its panel.
  */
-function wide(area: ScreenRect, grid: { w: number; h: number }, keepOut: readonly ScreenRect[]): Arrangement {
+function wide(area: ScreenRect, grid: { w: number; h: number }, keepOut: readonly ScreenRect[], hudStrip: ScreenRect | null): Arrangement {
   const d = WIDE;
   const mid = area.x + area.width / 2;
   let left = area.x;
@@ -134,14 +137,17 @@ function wide(area: ScreenRect, grid: { w: number; h: number }, keepOut: readonl
   const top = d.margin;
   const inner = height - 2 * d.margin;
   const rightX = d.margin + panel + d.gap + boardW + d.gap;
+  const x = left + (room - width * scale) / 2;
+  const y = area.y + (area.height - height * scale) / 2;
+  const over = hudStrip && hudStrip.x + hudStrip.width > x + d.margin * scale ? Math.max(0, (hudStrip.y + hudStrip.height - y) / scale - top) : 0;
   return {
     wide: true,
     scale,
-    x: left + (room - width * scale) / 2,
-    y: area.y + (area.height - height * scale) / 2,
+    x,
+    y,
     width,
     height,
-    masthead: { x: d.margin, y: top, w: panel, h: inner - d.strip - d.gap },
+    masthead: { x: d.margin, y: top + over, w: panel, h: inner - d.strip - d.gap - over },
     strip: { x: d.margin, y: top + inner - d.strip, w: panel, h: d.strip },
     board: { x: d.margin + panel + d.gap, y: top, w: boardW, h: inner },
     trail: { x: rightX, y: top, w: panel, h: inner - d.winBar - d.gap },
@@ -149,10 +155,16 @@ function wide(area: ScreenRect, grid: { w: number; h: number }, keepOut: readonl
   };
 }
 
+/** What the HUD puts over the play area: its controls (a phone held sideways) and its top strip. */
+export interface HudOver {
+  controls: readonly ScreenRect[];
+  strip: ScreenRect | null;
+}
+
 /**
  * Boxes for the parts of the game in `area`. `allowWide` is the game's `orientation: 'any'`: with
  * it a screen wider than it is tall gets the wide layout; without it the column is all there is.
  */
-export function arrange(area: ScreenRect, grid: { w: number; h: number }, allowWide: boolean, keepOut: readonly ScreenRect[] = []): Arrangement {
-  return allowWide && area.width > area.height * 1.15 ? wide(area, grid, keepOut) : upright(area, grid);
+export function arrange(area: ScreenRect, grid: { w: number; h: number }, allowWide: boolean, hud: HudOver = { controls: [], strip: null }): Arrangement {
+  return allowWide && area.width > area.height * 1.15 ? wide(area, grid, hud.controls, hud.strip) : upright(area, grid, hud.strip);
 }
