@@ -17,7 +17,7 @@ import { createArtubeGame, type ArtubeGame, type CreateArtubeGameOptions, type V
 import type { LoadedArtifact } from '../math/artifact';
 import { MockRgs, type MockRgsOptions } from '../rgs/MockRgs';
 import { auditTimeline, type AuditOptions, type AuditReport } from './audit';
-import type { CaseSelector, TestCase } from './cases';
+import type { CaseScenario, CaseSelector, TestCase } from './cases';
 import { installVirtualClock, type VirtualClock } from './clock';
 import type { BridgeAction, BridgeNotice, BridgeProbe, BridgeResult, BridgeState, TestBridge, TestKit } from './kit';
 import { roundsOf, TimelineRecorder, type RoundView, type StepKind, type Timeline, type TimelineEvent, type TimelineEventType } from './timeline';
@@ -88,8 +88,12 @@ export interface ScenarioOptions<T = unknown, V = unknown, P = unknown> {
   clock?: 'virtual' | 'real';
   /** Audit options for every round played (waivers, limits), on top of the game's `config.audit`. */
   audit?: AuditOptions;
+  /** Rounds the game names (`{ name, mode, where }`): `play('trigger')` finds them, `pickCases` lists them. */
+  scenarios?: ReadonlyArray<CaseScenario>;
   /** Boot at once (default true). `false`: call `boot()` yourself (a test of the intro). */
   boot?: boolean;
+  /** How many events the recorder keeps (default 20 000). The round in play is kept whole past it. */
+  limit?: number;
 }
 
 export interface Scenario {
@@ -159,7 +163,7 @@ export async function createScenario<T = unknown, V = unknown, P = unknown>(opti
   // time the virtual clock had got to.
   await Promise.all([...options.math.modes.values()].map((m) => m.books.load()));
   const clock = options.clock === 'real' ? null : installVirtualClock();
-  const recorder = new TimelineRecorder({ clock: clock ? 'virtual' : 'real' });
+  const recorder = new TimelineRecorder({ clock: clock ? 'virtual' : 'real', ...(options.limit ? { limit: options.limit } : {}) });
   const rgs = new MockRgs({ balance: 1000, latency: 0, seed: 1, ...options.mock, math: options.math });
   // A reload disposes the page's connection, never the server.
   const realDispose = rgs.dispose.bind(rgs);
@@ -193,7 +197,12 @@ export async function createScenario<T = unknown, V = unknown, P = unknown>(opti
       mountView: g.mountView ?? ((_host: HTMLElement, _ctx: ViewContext) => ({}) as V),
       loader: { ...g.loader, artube: false, studio: false, manual: false },
       network: rgs,
-      testing: { recorder, meta: { loader: { artube: g.loader?.artube !== false } } },
+      testing: {
+        recorder,
+        meta: { loader: { artube: g.loader?.artube !== false } },
+        // the game's own named rounds, and the test's
+        scenarios: [...((typeof g.testing === 'object' && g.testing.scenarios) || []), ...(options.scenarios ?? [])],
+      },
     });
   };
 

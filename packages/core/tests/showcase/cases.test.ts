@@ -1,8 +1,8 @@
 // The case picker: representative rounds of a math folder, by mode, feature and win tier.
 import { beforeAll, describe, expect, it } from 'vitest';
-import type { LoadedArtifact } from '../src/math/artifact';
-import { caseFacts, findCase, pickCases, type TestCase } from '../src/testing/cases';
-import { loadTemplateMath } from './helpers';
+import type { LoadedArtifact } from '../../src/math/artifact';
+import { caseFacts, findCase, pickCases, type TestCase } from '../../src/testing/cases';
+import { loadTemplateMath } from '../helpers';
 
 let math: LoadedArtifact;
 let cases: TestCase[];

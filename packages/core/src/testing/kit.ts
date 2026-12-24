@@ -14,6 +14,7 @@
 //   timeline(opts)          the recorded events
 //   audit(opts)             the TRC timeline audit of what was recorded
 //   cases() / play(case)    the rounds worth seeing, from the math, and a way to play one (mock RGS)
+//   scenarios(list)         the rounds the game names itself: add to them, or read them
 //   mock(method, ...args)   script the mock RGS: failNext, simulateOutage, closeSession…
 //
 // Actions go through the HUD's own logic (the same calls a tap ends in), so they obey the same
@@ -27,7 +28,7 @@ import type { LoaderOptions } from '../game/loader';
 import type { MockRgs } from '../rgs/MockRgs';
 import type { RgsTransport } from '../rgs/network';
 import { auditTimeline, type AuditOptions, type AuditReport } from './audit';
-import { caseFacts, findCase, pickCases, type CaseOptions, type CaseSelector, type TestCase } from './cases';
+import { caseFacts, findCase, pickCases, type CaseOptions, type CaseScenario, type CaseSelector, type TestCase } from './cases';
 import { instrumentRound, type InstrumentedRound } from './instrument';
 import { TimelineRecorder, type CaseFacts, type InputAction, type Timeline, type TimelineMeta, type TimelineRecorderOptions } from './timeline';
 
@@ -183,8 +184,13 @@ export interface TestBridge {
   probe(opts?: { frames?: boolean }): BridgeProbe;
   /** The menu's tabs (settings, paytable, rules) as data. Null when the game has a menu of its own. */
   menu(): BridgeMenuSection[] | null;
-  /** The representative rounds of the math (mock RGS only). */
+  /** The representative rounds of the math, and the game's named scenarios (mock RGS only). */
   cases(opts?: CaseOptions): Promise<TestCase[]>;
+  /**
+   * The rounds the game names itself. With a list, those are added (one of the same name and mode
+   * is replaced): a driver outside the page gives them with `where` as text. Returns what is known.
+   */
+  scenarios(add?: ReadonlyArray<CaseScenario>): Array<{ name: string; mode: string; about?: string }>;
   /** The next round of the case's mode is that row. Nothing starts. Mock RGS only. */
   force(what: CaseSelector): Promise<BridgeResult & { case?: TestCase }>;
   /** `force`, then start the round the way a player reaches that mode: a spin, a boost and a spin, or a buy. */
@@ -224,6 +230,11 @@ export interface TestingOptions {
   recorder?: TimelineRecorder | TimelineRecorderOptions;
   /** Facts for the audit that the game's own options do not say (a test that boots without a loader). */
   meta?: Partial<TimelineMeta>;
+  /**
+   * The rounds this game names itself (`{ name, mode, where }`): they join the cases the bridge
+   * offers, so the suites, the review and an agent play them without knowing the game.
+   */
+  scenarios?: ReadonlyArray<CaseScenario>;
 }
 
 /** What the core hands the kit about one game. */
@@ -782,6 +793,21 @@ export function installTestKit(game: KitGame, options: TestingOptions = {}): Tes
     };
   };
 
+  /** The game's own scenarios, and those a driver added, ride along with whatever the caller asks for. */
+  const named: CaseScenario[] = [...(options.scenarios ?? [])];
+  const caseOptions = (opts: CaseOptions = {}): CaseOptions => ({ ...opts, ...(named.length || opts.scenarios?.length ? { scenarios: [...named, ...(opts.scenarios ?? [])] } : {}) });
+  const scenarios = (add: ReadonlyArray<CaseScenario> = []): Array<{ name: string; mode: string; about?: string }> => {
+    for (const one of add) {
+      if (!one || typeof one.name !== 'string' || typeof one.mode !== 'string' || (typeof one.where !== 'string' && typeof one.where !== 'function')) {
+        throw new Error('[artubeplate] a scenario is { name, mode, where }, with `where` a function or the text of a JavaScript expression (a function does not cross into a page: give it to the game, `testing: { scenarios }`)');
+      }
+      const at = named.findIndex((x) => x.name === one.name && x.mode === one.mode);
+      if (at >= 0) named[at] = one;
+      else named.push(one);
+    }
+    return named.map((x) => ({ name: x.name, mode: x.mode, ...(x.about ? { about: x.about } : {}) }));
+  };
+
   const needMock = (): MockRgs => {
     const m = mock();
     if (!m) throw new Error('[artubeplate] this needs the mock RGS: a real session cannot be scripted');
@@ -793,7 +819,7 @@ export function installTestKit(game: KitGame, options: TestingOptions = {}): Tes
     if (!m) return no('only the mock RGS can force a round');
     let found: TestCase | null;
     try {
-      found = await findCase(await m.math(), what);
+      found = await findCase(await m.math(), what, caseOptions());
     } catch (e) {
       return no(e instanceof Error ? e.message : String(e));
     }
@@ -842,7 +868,8 @@ export function installTestKit(game: KitGame, options: TestingOptions = {}): Tes
     mark: (name, data) => recorder.mark(name, data),
     probe,
     menu,
-    cases: async (opts) => pickCases(await needMock().math(), opts),
+    cases: async (opts) => pickCases(await needMock().math(), caseOptions(opts)),
+    scenarios,
     force,
     play,
     mock(method, ...args) {

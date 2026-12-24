@@ -3,11 +3,11 @@
 // The test bridge: the JSON surface a Playwright test or an agent drives the game through
 // (docs/TESTING.md). Everything it returns is plain data; everything it takes is a name and data.
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
-import type { LoadedArtifact } from '../src/math/artifact';
-import { BRIDGE_GLOBAL, BRIDGE_VERSION, MOCK_METHODS, type TestBridge } from '../src/testing/kit';
-import { createScenario, type Scenario } from '../src/testing/scenario';
-import { roundsOf } from '../src/testing/timeline';
-import { loadTemplateMath } from './helpers';
+import type { LoadedArtifact } from '../../src/math/artifact';
+import { BRIDGE_GLOBAL, BRIDGE_VERSION, MOCK_METHODS, type TestBridge } from '../../src/testing/kit';
+import { createScenario, type Scenario } from '../../src/testing/scenario';
+import { roundsOf } from '../../src/testing/timeline';
+import { loadTemplateMath } from '../helpers';
 import { showcase } from './showcase-headless';
 
 let math: LoadedArtifact;
@@ -33,7 +33,7 @@ describe('the bridge', () => {
     expect(BRIDGE_GLOBAL).toBe('__ARTUBEPLATE__');
     expect(onWindow).toBe(scenario.bridge);
     expect(onWindow!.version).toBe(BRIDGE_VERSION);
-    expect(Object.keys(onWindow!).sort()).toEqual(['act', 'audit', 'cases', 'controls', 'force', 'mark', 'menu', 'mock', 'play', 'probe', 'rows', 'state', 'timeline', 'version']);
+    expect(Object.keys(onWindow!).sort()).toEqual(['act', 'audit', 'cases', 'controls', 'force', 'mark', 'menu', 'mock', 'play', 'probe', 'rows', 'scenarios', 'state', 'timeline', 'version']);
     scenario.dispose();
     s = null;
     expect((window as unknown as Record<string, unknown>)[BRIDGE_GLOBAL]).toBeUndefined();

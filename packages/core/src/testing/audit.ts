@@ -20,10 +20,11 @@ export interface AuditLimits {
    */
   skipHonouredMs: number;
   /**
-   * No phase runs longer than this unless it waits for the player (a notice with buttons, a screen
-   * marked `waits: 'player'`), ms. ASSUMPTION. Default 60 000.
+   * No phase goes longer than this with nothing happening on the timeline, unless it waits for the
+   * player (a notice with buttons, a screen marked `waits: 'player'`), ms. A long round is fine: a
+   * bonus of fifty free spins keeps the timeline moving. ASSUMPTION. Default 60 000.
    */
-  phaseMaxMs: number;
+  stuckMs: number;
   /**
    * During autoplay or free rounds a screen goes on by itself within this, ms. ASSUMPTION: the TRC
    * says such screens continue by themselves and names no time. Default 8 000.
@@ -55,7 +56,7 @@ export interface AuditLimits {
 
 export const DEFAULT_LIMITS: AuditLimits = {
   skipHonouredMs: 2000,
-  phaseMaxMs: 60_000,
+  stuckMs: 60_000,
   autoContinueMs: 8000,
   minRoundMs: null,
   waitingNoticeMs: 5000,
@@ -68,7 +69,7 @@ export const DEFAULT_LIMITS: AuditLimits = {
 };
 
 /** The limits no TRC source gives a number for. Every one is a default a game may change. */
-export const ASSUMED_LIMITS: ReadonlyArray<keyof AuditLimits> = ['skipHonouredMs', 'phaseMaxMs', 'autoContinueMs', 'waitingNoticeSlackMs', 'winBalanceGapMs', 'loadMaxMs', 'loadFrameGapMs', 'frameStallMs'];
+export const ASSUMED_LIMITS: ReadonlyArray<keyof AuditLimits> = ['skipHonouredMs', 'stuckMs', 'autoContinueMs', 'waitingNoticeSlackMs', 'winBalanceGapMs', 'loadMaxMs', 'loadFrameGapMs', 'frameStallMs'];
 
 export interface AuditFinding {
   message: string;
@@ -316,22 +317,37 @@ const roundAlwaysEnds: AuditRule = {
   },
 };
 
+/** What shows a round is going on. A press, a lost frame or the network coming back is not the round moving. */
+const MOVES = new Set<TimelineEvent['type']>(['phase', 'step', 'reel:stop', 'sound', 'view', 'win', 'counter', 'balance', 'report', 'notice', 'notice:end', 'request', 'response', 'hud:state', 'hud:spin', 'mark']);
+
 const phaseNeverStuck: AuditRule = {
   id: 'phase.never-stuck',
-  title: 'No phase runs longer than the limit unless it waits for the player.',
+  title: 'A round keeps moving: no phase goes longer than the limit with nothing happening, unless it waits for the player.',
   source: 'TRC Spin: State recovery; the accident list ("nothing times a stuck phase out")',
-  assumes: 'phaseMaxMs (60 000 ms): the longest a phase may run by itself',
+  assumes: 'stuckMs (60 000 ms): the longest a phase may go with nothing on the timeline',
   check({ rounds, limits, timeline }) {
     const findings: AuditFinding[] = [];
     let checked = 0;
     for (const r of rounds) {
       const upTo = r.end ?? timeline.takenAt;
       const waits = playerWaits(r, upTo);
+      // A round may be long (free spins with dozens of steps, a cascade chain): what is measured
+      // is the longest silence in a phase, not how long the phase took.
+      const moves = r.events.filter((e) => MOVES.has(e.type) || (e.type === 'turbo' && e.what !== 'skip')).map((e) => e.t);
       for (const p of r.phases) {
         checked++;
         const end = p.end ?? upTo;
-        const ran = end - p.start - covered(waits, p.start, end) - stalled(timeline, p.start, end);
-        if (ran > limits.phaseMaxMs) findings.push({ round: r.n, t: p.start, message: `"${p.name}" ran for ${ms(ran)}${p.end === null ? ' and was still running when the timeline was taken' : ''} (limit ${ms(limits.phaseMaxMs)})` });
+        const marks = [p.start, ...moves.filter((t) => t > p.start && t < end), end];
+        let worst = 0;
+        let at = p.start;
+        for (let i = 1; i < marks.length; i++) {
+          const quiet = marks[i]! - marks[i - 1]! - covered(waits, marks[i - 1]!, marks[i]!) - stalled(timeline, marks[i - 1]!, marks[i]!);
+          if (quiet > worst) {
+            worst = quiet;
+            at = marks[i - 1]!;
+          }
+        }
+        if (worst > limits.stuckMs) findings.push({ round: r.n, t: at, message: `nothing happened in "${p.name}" for ${ms(worst)}${p.end === null ? ', and it was still running when the timeline was taken' : ''} (limit ${ms(limits.stuckMs)})` });
       }
     }
     return { checked, findings };
@@ -777,7 +793,11 @@ const fsTotalWin: AuditRule = {
         continue;
       }
       const amount = total.data?.amount;
-      if (typeof amount === 'number' && r.totalWin !== undefined && !r.maxWinReached && Math.abs(amount - r.totalWin) > Math.max(limits.moneyEpsilon, 1e-4)) findings.push({ round: r.n, t: total.start, message: `the total win announcer showed ${money(amount)}; the round won ${money(r.totalWin)}` });
+      if (typeof amount !== 'number' || r.totalWin === undefined || r.maxWinReached) continue;
+      const eps = Math.max(limits.moneyEpsilon, 1e-4);
+      // A game whose screen shows what the free spins paid, without the spin that triggered them,
+      // says so (`of: 'feature'`): that amount can be under the round's win, never over it.
+      if (total.data?.of === 'feature' ? amount > r.totalWin + eps : Math.abs(amount - r.totalWin) > eps) findings.push({ round: r.n, t: total.start, message: `the total win announcer showed ${money(amount)}; the round won ${money(r.totalWin)}` });
     }
     return { checked, findings };
   },

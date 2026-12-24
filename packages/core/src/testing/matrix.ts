@@ -11,6 +11,7 @@
 import type { CaseTag, TestCase } from './cases';
 import type { BridgeAction } from './kit';
 import type { Moment, PlayResult, Scenario, ScriptedInput } from './scenario';
+import type { RoundView } from './timeline';
 
 export interface MatrixMoment {
   id: string;
@@ -19,6 +20,8 @@ export interface MatrixMoment {
   at: Moment;
   /** The kind of round that has this moment. */
   needs: 'any' | 'win' | 'big' | 'bonus' | 'retrigger';
+  /** The round to play for it, when it is one in particular (`base:144`, a scenario's name): it overrules `needs`. */
+  case?: string;
   /** How many presses, and how far apart. Default: one. */
   times?: number;
   everyMs?: number;
@@ -31,7 +34,7 @@ export const SKIP_MOMENTS: MatrixMoment[] = [
   { id: 'before-answer', title: 'the spin is sent, the server has not answered', at: { event: 'request', where: (e) => e.type === 'request' && e.method === 'spin' }, needs: 'any' },
   { id: 'reel-spin', title: 'the reels spin, the answer is in', at: stoppable, needs: 'any' },
   { id: 'reel-stop', title: 'the first reel has stopped', at: { event: 'reel:stop' }, needs: 'any' },
-  { id: 'wins', title: 'the lines or clusters show', at: { step: 'wins' }, needs: 'win' },
+  { id: 'wins', title: 'the wins show', at: { step: 'wins' }, needs: 'win' },
   { id: 'bigwin', title: 'a big win counts up', at: { step: 'bigwin' }, needs: 'big' },
   { id: 'announce', title: 'an announcer is up', at: { step: 'announce' }, needs: 'bonus' },
   { id: 'bonus-enter', title: 'the bonus starts', at: { step: 'bonus:enter' }, needs: 'bonus' },
@@ -87,7 +90,7 @@ async function run(scenario: Scenario, moments: MatrixMoment[], options: MatrixO
   const cases = options.cases ?? (await scenario.bridge.cases(options.modes ? { modes: options.modes } : {}));
   const rows: MatrixRow[] = [];
   for (const moment of moments) {
-    const c = caseFor(cases, moment.needs);
+    const c = moment.case !== undefined ? { id: moment.case } : caseFor(cases, moment.needs);
     if (!c) {
       rows.push({ moment: moment.id, title: moment.title, case: '-', reached: false, taken: 0, presses: 0, ms: null, ok: true, problems: [] });
       continue;
@@ -108,6 +111,27 @@ async function run(scenario: Scenario, moments: MatrixMoment[], options: MatrixO
     });
   }
   return rows;
+}
+
+/**
+ * The moments a played round names itself: every kind of step on its timeline, the first time it
+ * came and the last. A game whose round is a chain of steps of its own (cascades, a multiplier
+ * trail, respins) plays the round once, and gets a matrix row for each without listing them:
+ *
+ *   const { round } = await s.play('retrigger');
+ *   const rows = await skipMatrix(s, { moments: momentsOf(round!) });
+ */
+export function momentsOf(round: RoundView, id?: string): MatrixMoment[] {
+  const play = id ?? round.case?.id;
+  const counts = new Map<string, number>();
+  for (const step of round.steps) counts.set(step.kind, (counts.get(step.kind) ?? 0) + 1);
+  const out: MatrixMoment[] = [];
+  for (const [kind, n] of counts) {
+    const base = { needs: 'any' as const, ...(play !== undefined ? { case: play } : {}) };
+    out.push({ ...base, id: `step:${kind}`, title: `the step "${kind}" starts`, at: { step: kind } });
+    if (n > 1) out.push({ ...base, id: `step:${kind}:last`, title: `the last "${kind}" of ${n} starts`, at: { step: kind, nth: n } });
+  }
+  return out;
 }
 
 /**

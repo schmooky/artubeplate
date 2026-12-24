@@ -1,12 +1,19 @@
 // The showcase game without its scene: its real Present phases and its real book reader, on a
 // stand-in scene that waits where the real one animates (through `ctx.turbo.delay`, so speed and
 // skips act on it as they do on the real thing). What the headless tests play.
-import type { ViewContext } from '../src/game/createArtubeGame';
-import type { GameConfig } from '../src/game/config';
-import type { ScenarioOptions } from '../src/testing/scenario';
-import { makePresentPhases, type PresentDeps } from '../../create-artubeplate/template/src/phases/present';
-import { interpretBook, type SpinModel } from '../../create-artubeplate/template/src/game/model';
-import type { Scene } from '../../create-artubeplate/template/src/scene/Scene';
+//
+// THIS FOLDER IS THE ONE PLACE IN THE CORE'S TESTS THAT KNOWS THE SHOWCASE GAME. This file imports
+// the template's phases and book reader; the tests next to it name its modes (`base`, `luckybet`,
+// `buyfs`), its rows (`base:5`, `base:144`) and its payouts. When the showcase game is replaced,
+// this file is rewritten for the new game (a stand-in scene for its Present phase) and the rows
+// in the tests are renamed; nothing under src/testing knows any of it. gameplay.test.ts is also
+// what answers the headless rows of the showcase's TRC report (e2e/trc.spec.ts reads its results).
+import type { ViewContext } from '../../src/game/createArtubeGame';
+import type { GameConfig } from '../../src/game/config';
+import type { ScenarioOptions } from '../../src/testing/scenario';
+import { makePresentPhases, type PresentDeps } from '../../../create-artubeplate/template/src/phases/present';
+import { interpretBook, type SpinModel } from '../../../create-artubeplate/template/src/game/model';
+import type { Scene } from '../../../create-artubeplate/template/src/scene/Scene';
 
 export interface StandIn {
   slams: number;

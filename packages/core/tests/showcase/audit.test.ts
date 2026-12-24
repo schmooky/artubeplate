@@ -5,11 +5,11 @@
 // `feature(false)`, its own settle phase…) is played for real in gameplay.test.ts; here the rules,
 // the waivers, the limits and the report are tested as code.
 import { beforeAll, describe, expect, it } from 'vitest';
-import { ASSUMED_LIMITS, DEFAULT_LIMITS, DEFAULT_RULES, assertAudit, auditRule, auditTimeline, formatAudit, mergeAudits, type AuditRule } from '../src/testing/audit';
-import { createScenario } from '../src/testing/scenario';
-import { TimelineRecorder, type Timeline, type TimelineEvent, type TimelineEventBody } from '../src/testing/timeline';
-import { TRC } from '../src/testing/trc';
-import { loadTemplateMath } from './helpers';
+import { ASSUMED_LIMITS, DEFAULT_LIMITS, DEFAULT_RULES, assertAudit, auditRule, auditTimeline, formatAudit, mergeAudits, type AuditRule } from '../../src/testing/audit';
+import { createScenario } from '../../src/testing/scenario';
+import { TimelineRecorder, type Timeline, type TimelineEvent, type TimelineEventBody } from '../../src/testing/timeline';
+import { TRC } from '../../src/testing/trc';
+import { loadTemplateMath } from '../helpers';
 import { showcase } from './showcase-headless';
 
 let clean: Timeline;
@@ -64,7 +64,7 @@ describe('the default rules', () => {
     for (const r of assuming) expect(ASSUMED_LIMITS.some((k) => r.assumes!.startsWith(k)), r.id).toBe(true);
     // the TRC names no minimum round time: none is enforced until a market sets one
     expect(DEFAULT_LIMITS.minRoundMs).toBeNull();
-    expect(DEFAULT_LIMITS).toMatchObject({ skipHonouredMs: 2000, phaseMaxMs: 60_000, autoContinueMs: 8000, waitingNoticeMs: 5000, loadMaxMs: 10_000, loadFrameGapMs: 2000 });
+    expect(DEFAULT_LIMITS).toMatchObject({ skipHonouredMs: 2000, stuckMs: 60_000, autoContinueMs: 8000, waitingNoticeMs: 5000, loadMaxMs: 10_000, loadFrameGapMs: 2000 });
   });
 
   it('the rows of the checklist a rule names are the rows of the manifest that name the rule', () => {
@@ -136,7 +136,7 @@ describe('one thing broken at a time', () => {
 describe('limits', () => {
   it('a limit is the game\'s to set: the same rounds fail a stricter one', () => {
     expect(statusOf(clean, 'phase.never-stuck')).toBe('pass');
-    expect(statusOf(clean, 'phase.never-stuck', { limits: { phaseMaxMs: 10 } })).toBe('fail');
+    expect(statusOf(clean, 'phase.never-stuck', { limits: { stuckMs: 10 } })).toBe('fail');
   });
 
   it('a minimum round time is checked once a market sets one', () => {
@@ -149,12 +149,12 @@ describe('limits', () => {
 
   it('what the game declares in its config travels with the timeline', () => {
     const t = copy();
-    t.meta.audit = { limits: { phaseMaxMs: 10 }, waive: { 'phase.never-stuck': 'an instant game: one phase is the whole round' } };
+    t.meta.audit = { limits: { stuckMs: 10 }, waive: { 'phase.never-stuck': 'an instant game: one phase is the whole round' } };
     const report = auditTimeline(t);
     expect(report.ok).toBe(true);
     expect(report.waived).toEqual([{ id: 'phase.never-stuck', reason: 'an instant game: one phase is the whole round', wouldFail: true }]);
     // the test that audits can still overrule it
-    expect(auditTimeline(t, { limits: { phaseMaxMs: 60_000 } }).waived[0]!.wouldFail).toBe(false);
+    expect(auditTimeline(t, { limits: { stuckMs: 60_000 } }).waived[0]!.wouldFail).toBe(false);
   });
 });
 

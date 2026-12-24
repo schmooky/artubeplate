@@ -6,15 +6,15 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import type { Phase } from '../src/engine/fsm';
-import type { LoadedArtifact } from '../src/math/artifact';
-import { auditTimeline, formatAudit } from '../src/testing/audit';
-import { pickCases, type TestCase } from '../src/testing/cases';
-import { BRIDGE_GLOBAL } from '../src/testing/kit';
-import { formatMatrix, resizeMatrix, skipMatrix } from '../src/testing/matrix';
-import { createScenario, soak, type Scenario } from '../src/testing/scenario';
-import { roundsOf, type TimelineEvent } from '../src/testing/timeline';
-import { loadTemplateMath } from './helpers';
+import type { Phase } from '../../src/engine/fsm';
+import type { LoadedArtifact } from '../../src/math/artifact';
+import { auditTimeline, formatAudit } from '../../src/testing/audit';
+import { pickCases, type TestCase } from '../../src/testing/cases';
+import { BRIDGE_GLOBAL } from '../../src/testing/kit';
+import { formatMatrix, resizeMatrix, skipMatrix } from '../../src/testing/matrix';
+import { createScenario, soak, type Scenario } from '../../src/testing/scenario';
+import { roundsOf, type TimelineEvent } from '../../src/testing/timeline';
+import { loadTemplateMath } from '../helpers';
 import { showcase, type ShowcaseOptions } from './showcase-headless';
 
 let math: LoadedArtifact;
@@ -58,7 +58,7 @@ function trc(ref: string, title: string, run: () => Promise<void>, timeout?: num
 afterAll(() => {
   // A run of some of the cases (`-t`) says nothing about the others: it leaves the last whole run's results.
   if ([...trcDeclared].some((ref) => !trcResults[ref])) return;
-  const dir = join(__dirname, '../node_modules/.artubeplate');
+  const dir = join(__dirname, '../../node_modules/.artubeplate');
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, 'trc-headless.json'), JSON.stringify(trcResults, null, 2));
 });
@@ -652,7 +652,7 @@ describe('the accidents that fail a TRC, and what the audit says about each', ()
     await s.advance(90_000);
     const rule = s.audit().results.find((x) => x.id === 'phase.never-stuck')!;
     expect(rule.status).toBe('fail');
-    expect(rule.findings[0]!.message).toMatch(/"present" ran for 90,000 ms and was still running/);
+    expect(rule.findings[0]!.message).toMatch(/nothing happened in "present" for 90,000 ms, and it was still running/);
   });
 });
 
@@ -686,8 +686,8 @@ describe('a game that is different on purpose declares it', () => {
 
 describe('off by default', () => {
   it('a game that does not ask for the kit has none: no recorder, no bridge, no ctx.timeline', async () => {
-    const { createArtubeGame } = await import('../src/game/createArtubeGame');
-    const { MockRgs } = await import('../src/rgs/MockRgs');
+    const { createArtubeGame } = await import('../../src/game/createArtubeGame');
+    const { MockRgs } = await import('../../src/rgs/MockRgs');
     let seen: unknown = 'unset';
     const game = createArtubeGame({
       config: { title: 'T' },

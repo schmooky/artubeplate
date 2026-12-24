@@ -30,8 +30,8 @@ describe('the manifest', () => {
     for (const r of TRC) for (const v of r.verify) if (v.kind === 'audit') expect(rules.has(v.ref), `row ${r.n}: ${v.ref}`).toBe(true);
   });
 
-  it('a headless row names a test of tests/gameplay.test.ts, a browser row a check of the conformance suites, a static row a static check', () => {
-    const gameplay = read('gameplay.test.ts');
+  it('a headless row names a test of tests/showcase/gameplay.test.ts, a browser row a check of the conformance suites, a static row a static check', () => {
+    const gameplay = read('showcase/gameplay.test.ts');
     const suites = read('../src/testing/playwright/suites.ts');
     const statics = read('../src/testing/node/static.ts');
     for (const r of TRC) {

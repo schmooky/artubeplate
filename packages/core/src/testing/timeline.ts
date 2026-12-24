@@ -59,6 +59,9 @@ export interface CaseFacts {
   feature?: boolean;
   freeSpins?: number;
   retriggers?: number;
+  /** The scenario's name, when the game named the round, and its one line. */
+  name?: string;
+  about?: string;
   label?: string;
 }
 
@@ -197,7 +200,7 @@ export interface TimelineRecorderOptions {
   /** Milliseconds, monotonic. Default `performance.now()`. */
   now?: () => number;
   clock?: 'real' | 'virtual';
-  /** Most events kept; the oldest go first. Default 20 000. */
+  /** Most events kept; the oldest go first, and the round in play is kept whole. Default 20 000. */
   limit?: number;
   meta?: Partial<TimelineMeta>;
 }
@@ -229,6 +232,29 @@ export class TimelineRecorder implements RoundTimeline {
     this.meta = { ...DEFAULT_META, ...opts.meta };
   }
 
+  /**
+   * Drop the oldest events. The round in play stays whole however long it is (a bonus of dozens of
+   * free spins, each a chain of cascades): a round cut in the middle could not be audited. Only a
+   * round that runs away, past five times the limit, is cut.
+   */
+  private trim(): void {
+    let cut = this.events.length - this.limit;
+    if (this.round > 0 && this.events.length < this.limit * 5) {
+      let first = this.events.findIndex((e) => e.round === this.round);
+      // The case the round was armed with sits just before it, with the press that started it.
+      for (let i = first - 1; i >= 0 && i >= first - 16 && this.events[i]!.round === 0; i--) {
+        if (this.events[i]!.type === 'case') {
+          first = i;
+          break;
+        }
+      }
+      if (first >= 0) cut = Math.min(cut, first);
+    }
+    if (cut <= 0) return;
+    this.events.splice(0, cut);
+    this.dropped += cut;
+  }
+
   /** Milliseconds since the recording started. */
   time(): number {
     return Math.round((this.now() - this.t0) * 1000) / 1000;
@@ -237,11 +263,7 @@ export class TimelineRecorder implements RoundTimeline {
   record<E extends TimelineEventBody>(body: E): Base & E {
     const event = { seq: ++this.seq, t: this.time(), round: this.round, ...body };
     this.events.push(event as unknown as TimelineEvent);
-    if (this.events.length > this.limit) {
-      const cut = this.events.length - this.limit;
-      this.events.splice(0, cut);
-      this.dropped += cut;
-    }
+    if (this.events.length > this.limit) this.trim();
     for (const fn of [...this.listeners]) {
       try {
         fn(event as unknown as TimelineEvent);
