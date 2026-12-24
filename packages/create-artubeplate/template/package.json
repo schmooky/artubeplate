@@ -17,7 +17,7 @@
   "dependencies": {
     "@artube/loader": "^2.1.2",
     "@artubeplate/core": "workspace:*",
-    "@fontsource/montserrat": "^5.3.1",
+    "@fontsource-variable/stack-sans-notch": "^5.3.1",
     "@open-slot-ui/core": "^0.18.5",
     "@open-slot-ui/dom": "^0.18.12",
     "@schmooky/zvuk": "^2.0.1",

@@ -1,20 +1,27 @@
 // Static game configuration. Almost everything the player sees comes from the SESSION (bets,
 // currency, modes, prices, RTP: the platform's) and from the math's `settings.config` (board,
-// symbols, paytable, card copy, rules text: yours, delivered with the math). This file only says
-// how to read them, plus the few knobs the platform cannot know.
+// symbols, paytable, the multiplier trail, card copy, rules text: yours, delivered with the
+// math). This file only says how to read them, plus the few knobs the platform cannot know.
 
 import type { AudioSpec, GameConfig } from '@artubeplate/core';
-import { symbolTile } from '@artubeplate/core/rules';
+import { buildSlotRules } from '@artubeplate/core/rules';
 import { slotFromSession } from './game/slot';
-// The manifest of raw-assets/ (the asset pipeline): textures for Pixi, sounds for zvuk.
+// The manifest of raw-assets/ (the asset pipeline): the sounds for zvuk.
 import assets from 'artubeplate:assets';
 import { soundsFromManifest } from '@artubeplate/core/assets';
+import { FONT, INK, css } from './theme';
+import { themedSlot, tileOf } from './ui/tiles';
 
-// A simple gradient card for a mode (buy feature / lucky bet). Replace with real art.
-const cardArt = (glyph: string, from: string, to: string): string =>
-  `data:image/svg+xml,${encodeURIComponent(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${from}"/><stop offset="1" stop-color="${to}"/></linearGradient></defs><rect width="320" height="200" fill="url(#g)"/><text x="160" y="132" font-family="system-ui,sans-serif" font-size="84" font-weight="900" text-anchor="middle" fill="#fff" stroke="rgba(0,0,0,0.5)" stroke-width="8" paint-order="stroke">${glyph}</text></svg>`,
-  )}`;
+/**
+ * The game's shape on screen. `portrait`: an upright game, a column centred on a wide window with
+ * the backdrop at its sides (docs/PORTRAIT.md). `any`: the same column on an upright screen, and
+ * a wide layout with side panels on a wide one (src/layout.ts). On the dev server
+ * `?orientation=any` (or `=portrait`) overrides it, to look at both.
+ */
+const SHAPE: 'portrait' | 'any' = 'portrait';
+
+const asked = import.meta.env.DEV ? new URLSearchParams(window.location.search).get('orientation') : null;
+export const ORIENTATION: 'portrait' | 'any' = asked === 'any' || asked === 'portrait' ? asked : SHAPE;
 
 export const GAME_CONFIG: GameConfig = {
   title: '{{name}}',
@@ -24,6 +31,16 @@ export const GAME_CONFIG: GameConfig = {
   // in `.env` only covers hand-made local URLs without one.
   ...(import.meta.env.VITE_GAME_SERVER_ID ? { gameServerId: import.meta.env.VITE_GAME_SERVER_ID } : {}),
   autoplay: { lossLimits: [5, 20, 50, 100], winLimits: [10, 50, 100] },
+  // The free spins can be hurried like the base game: the spacebar, or a tap on the game.
+  bonusSkip: true,
+  // The bar and its menus in the game's face and colours (src/theme.ts).
+  spec: {
+    theme: {
+      color: { accent: css(INK.lime), accentText: css(INK.olive), bonus: css(INK.fuchsia), featureBuy: css(INK.fuchsia), featureBuyText: css(INK.ground) },
+      radius: { pill: 0, card: 0 },
+      type: { family: FONT.stack },
+    },
+  },
   // Everything else is read from the math once the session arrives.
   fromSession: (session) => {
     const slot = slotFromSession(session.gameSettings.config);
@@ -31,11 +48,11 @@ export const GAME_CONFIG: GameConfig = {
     const modes: GameConfig['modes'] = {};
     for (const m of session.gameSettings.gameModes) {
       const copy = slot.modes?.[m.id];
-      const scatter = slot.symbols.find((s) => s.kind === 'scatter');
       modes[m.id] = {
         ...(copy?.name ? { name: copy.name } : {}),
         ...(copy?.description ? { description: copy.description } : {}),
-        image: copy?.image ?? (m.type === 'BuyFeature' ? (scatter ? symbolTile(scatter, 320) : cardArt('★', '#3a404c', '#15181e')) : cardArt('+', '#2ea043', '#14532d')),
+        // A bought feature's card shows the symbol that starts it.
+        ...(copy?.image ? { image: copy.image } : m.type === 'BuyFeature' && slot.scatter ? { image: tileOf(slot.scatter.symbol, 320) } : {}),
       };
     }
     return {
@@ -45,14 +62,16 @@ export const GAME_CONFIG: GameConfig = {
       ...(slot.scatter?.freeSpins ? { freeSpins: { count: Math.min(...Object.values(slot.scatter.freeSpins)), retrigger: !!slot.freeSpins?.retrigger } } : { freeSpins: false as const }),
     };
   },
-  // No `rules` here: the core writes them from the session and the math's `settings.config`, the
-  // way Artube's TRC asks (the paytable with an example in money, the modes and their prices, the
-  // RTP, the maximum multiplier, the free spins trigger, every control that is on, the disclaimer
-  // in each language the game has `messages` for), and says in the console, with the checklist row, what it could
-  // not write. To add your own sections, write them yourself and keep the rest:
-  //   rules: (session, kit) => buildSlotRules({ slot, modes, title, money: kit.money,
-  //     extras: kit.extras, language: kit.language, extraRules: [/* your blocks */] }),
-  // with `buildSlotRules` from '@artubeplate/core/rules'. Rules you write are yours to keep true.
+  // The rules are the core's, written from the session and the math's `settings.config` the way
+  // Artube's TRC asks (the paytable with an example in money, the modes and their prices, the
+  // RTP, the maximum multiplier, the free spins trigger, every control that is on, the
+  // disclaimer). The one thing this game adds: the paytable shows the blocks the board draws
+  // (`themedSlot`), not the kit's stand-in tiles. To add sections of your own, pass `extraRules`.
+  rules: (session, kit) => {
+    const slot = themedSlot(slotFromSession(session.gameSettings.config));
+    const title = slot.title && !slot.title.includes('{{') ? slot.title : '{{name}}';
+    return buildSlotRules({ slot, modes: session.gameSettings.gameModes, title, money: kit.money, extras: kit.extras, language: kit.language, ...(slot.maxWin ? { maxWinX: slot.maxWin } : {}) });
+  },
 };
 
 // Audio. Every file in raw-assets/audio{m}/ is a sound (the asset pipeline encodes it to webm +
@@ -60,9 +79,10 @@ export const GAME_CONFIG: GameConfig = {
 // (a different take on every play), `music/base` and `music/bonus` are the two tracks. The core
 // mixes them through zvuk: a compressor on every bus, a limiter on the master, the music ducking
 // under the wins bus, the HUD's SOUND / MUSIC rows and mute (saved), sound paused while the tab
-// is hidden, and the base track started on the first tap. The scene plays `spin-loop`,
-// `reel-stop` and `scatter` as the reels move; the Present phases play `winline`, `big-win`,
-// `fs-start`, `retrigger` and `fs-end`, and crossfade `base` ↔ `bonus`.
+// is hidden, and the base track started on the first tap. The board plays `spin-loop`,
+// `reel-stop`, `scatter` and `anticipation` as the reels move (scene/board-audio.ts); the phases
+// play `winline`; the cards play `big-win`, `fs-start`, `retrigger` and `fs-end` (ui/Shows.ts);
+// the free spins crossfade `base` ↔ `bonus`.
 export const AUDIO: AudioSpec = {
   sounds: soundsFromManifest(assets),
   // `button` covers every HUD button, the bet ▲ / ▼ included (keyboard too), so there is no `bet`

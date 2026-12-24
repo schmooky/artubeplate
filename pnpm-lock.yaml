@@ -98,7 +98,7 @@ importers:
       '@artubeplate/core':
         specifier: workspace:*
         version: link:../../core
-      '@fontsource/montserrat':
+      '@fontsource-variable/stack-sans-notch':
         specifier: ^5.3.1
         version: 5.3.1
       '@open-slot-ui/core':
@@ -447,6 +447,9 @@ packages:
 
   '@fontsource-variable/geist@5.3.1':
     resolution: {integrity: sha512-s87HOQJ5W0CjbcUleorSPFCZHs/P8i/a3Pl/OWU6U0LAKJAY01HuwVe2JRshu0agZCQnuf8SYDZDp0RuBWN38w==}
+
+  '@fontsource-variable/stack-sans-notch@5.3.1':
+    resolution: {integrity: sha512-xl/Haej0odK4pouDRfj1yXz5qGBU4MTCJjh0osHgEd77V1tf9RqxnBufmuqxdi6/LtMzFMGjQQTbjwby8nvNKQ==}
 
   '@fontsource/montserrat@5.3.1':
     resolution: {integrity: sha512-VdIu3cnNYsyqT7MNt6IV9vLdSjFnoI+ZoZwSoY6Rs28fWKsd9kZ76JcwE2i9ONC98Tkadvrhjy838WMnGa+NwQ==}
@@ -4230,6 +4233,8 @@ snapshots:
   '@floating-ui/utils@0.2.13': {}
 
   '@fontsource-variable/geist@5.3.1': {}
+
+  '@fontsource-variable/stack-sans-notch@5.3.1': {}
 
   '@fontsource/montserrat@5.3.1': {}
 

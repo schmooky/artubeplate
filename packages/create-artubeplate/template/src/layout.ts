@@ -1,42 +1,158 @@
-// Where everything sits: the one file to edit to move or resize the logo, the board, the win
-// box and the announcements, separately for a phone held upright and for everything else.
+// Where everything sits. One pure function, `arrange`, turns the play area (the screen above the
+// HUD bar) into boxes for the parts of the game, in design units; the scene puts each part in
+// its box and scales the whole design to the screen.
 //
-// The game draws in the PLAY AREA: the screen above the HUD bar and its message line. Each
-// orientation has a design CANVAS that is fitted into the play area (contain, centred), and every
-// object is a SmartContainer pin in that canvas's units (`@artubeplate/core/scenes`):
-//   align / valign   the point of the canvas it hangs from (default: the centre)
-//   offsetX/offsetY  design units from that point
-//   scale            its size in design units
-//   portrait / landscape   overrides for one orientation
-// So a number here means the same on every screen of that orientation: 100 units is 36 px on a
-// 390 px-wide phone and 65 px on a 1280×800 desktop.
+//   upright (the default: a portrait game)      wide (`orientation: 'any'` on a wide screen)
 //
-// On a phone held sideways the HUD's controls stand over the play area (the SPIN lane at the right
-// edge, ☰ and the coin at the left). There the scene (`Scene.pins()`) slides the board into the
-// free middle beside the lane and moves the win box and the banner with it; everywhere else these
-// numbers are the layout.
+//     masthead      when there is room            masthead │           │ trail
+//     strip         ways, free spins              strip    │   board   │
+//     board                                                │           │ win bar
+//     win bar
+//     trail
+//
+// The board is the same in both: only the boxes around it move. To move or resize a part, change
+// the numbers here; nothing else in the game holds a position.
 
-import type { PinChildArgs } from '@artubeplate/core/scenes';
+export interface Box {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
 
-/** The design canvases [width, height]: portrait ≈ a phone's play area, landscape ≈ a desktop's. */
-export const CANVAS: { portrait: [number, number]; landscape: [number, number] } = {
-  portrait: [1080, 1830],
-  landscape: [1920, 1000],
-};
+/** A rectangle in CSS pixels (the play area, a HUD control). */
+export interface ScreenRect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
 
-export const PINS = {
-  /** The game's name (the logo), hanging from the top edge. */
-  logo: { valign: 'top', portrait: { offsetY: 230, scale: 1 }, landscape: { offsetY: 80, scale: 1 } },
-  /** The board (frame + reels + the FREE SPINS plaque), by the centre of the reel grid. */
-  board: { portrait: { offsetY: 15, scale: 1.36 }, landscape: { offsetY: 100, scale: 1.34 } },
-  /** The win box: under the board on a phone, over the middle of the board elsewhere. */
-  winBox: { portrait: { offsetY: 585, scale: 1.4 }, landscape: { offsetY: 100, scale: 1.3 } },
-  /** FREE SPINS / BIG WIN / TOTAL WIN over the board. */
-  banner: { portrait: { offsetY: 15, scale: 1 }, landscape: { offsetY: 60, scale: 1 } },
-} satisfies Record<string, PinChildArgs>;
+/** A symbol block and the space between two, in design units. Type is taller than it is wide. */
+export const CELL = { w: 162, h: 170, gap: 8 } as const;
 
-/** The widest the logo may be, in design units (a long title shrinks to fit). */
-export const LOGO_MAX_WIDTH = 980;
+/** The bed around the grid: the board's own padding. */
+export const BED = 14;
 
-/** Line-win amounts floating over the cells: their size per orientation, and how far they rise (canvas units). */
-export const LINE_WIN = { scale: { portrait: 1.7, landscape: 1.3 }, rise: 40 };
+const UPRIGHT = {
+  /** The design's width: the board plus a margin each side. */
+  width: 1080,
+  margin: 16,
+  gap: 14,
+  strip: 72,
+  winBar: 132,
+  trail: 96,
+  /** The masthead shows when at least `mastMin` is left over, and takes up to `mastMax`. */
+  mastMin: 96,
+  mastMax: 210,
+} as const;
+
+const WIDE = {
+  margin: 24,
+  gap: 28,
+  /** A side panel's width: at least `panelMin`, more when the screen has it. */
+  panelMin: 380,
+  panelMax: 520,
+  strip: 250,
+  winBar: 230,
+} as const;
+
+export interface Arrangement {
+  /** The wide layout (side panels) or the upright one (a column). */
+  wide: boolean;
+  /** Design units to CSS pixels, and where the design's top left corner goes on the screen. */
+  scale: number;
+  x: number;
+  y: number;
+  /** The design's size, in its own units. */
+  width: number;
+  height: number;
+  masthead: Box | null;
+  strip: Box;
+  board: Box;
+  winBar: Box;
+  trail: Box;
+}
+
+export const gridSize = (reels: number, rows: number): { w: number; h: number } => ({
+  w: reels * CELL.w + (reels - 1) * CELL.gap,
+  h: rows * CELL.h + (rows - 1) * CELL.gap,
+});
+
+/** The column: everything stacked over and under the board, as wide as the screen. */
+function upright(area: ScreenRect, grid: { w: number; h: number }): Arrangement {
+  const u = UPRIGHT;
+  const boardH = grid.h + 2 * BED;
+  const need = 2 * u.margin + u.strip + boardH + u.winBar + u.trail + 3 * u.gap;
+  let scale = area.width / u.width;
+  let height = area.height / scale;
+  // A short screen: the stack sets the scale, and the column is narrower than the screen.
+  if (height < need) {
+    scale = area.height / need;
+    height = need;
+  }
+  const spare = height - need;
+  const mast = spare >= u.mastMin + u.gap ? Math.min(u.mastMax, spare - u.gap) : 0;
+  // What is still left goes above and below, a little more below: the board sits high.
+  let y = u.margin + (spare - (mast ? mast + u.gap : 0)) * 0.4;
+  const x = (u.width - grid.w - 2 * BED) / 2;
+  const w = grid.w + 2 * BED;
+  const next = (h: number): Box => {
+    const box = { x, y, w, h };
+    y += h + u.gap;
+    return box;
+  };
+  const masthead = mast ? next(mast) : null;
+  const strip = next(u.strip);
+  const board = next(boardH);
+  const winBar = next(u.winBar);
+  const trail = next(u.trail);
+  return { wide: false, scale, x: area.x + (area.width - u.width * scale) / 2, y: area.y, width: u.width, height, masthead, strip, board, winBar, trail };
+}
+
+/**
+ * The wide layout: the board in the middle at full height, a panel each side. `keepOut` are the
+ * HUD's controls that stand over the play area (a phone held sideways: the spin lane at the right
+ * edge, the menu at the left); the design stays between them.
+ */
+function wide(area: ScreenRect, grid: { w: number; h: number }, keepOut: readonly ScreenRect[]): Arrangement {
+  const d = WIDE;
+  const mid = area.x + area.width / 2;
+  let left = area.x;
+  let right = area.x + area.width;
+  for (const k of keepOut) {
+    if (k.x + k.width / 2 < mid) left = Math.max(left, k.x + k.width);
+    else right = Math.min(right, k.x);
+  }
+  const room = Math.max(1, right - left);
+  const boardW = grid.w + 2 * BED;
+  const height = grid.h + 2 * BED + 2 * d.margin;
+  const minWidth = boardW + 2 * (d.panelMin + d.gap) + 2 * d.margin;
+  const scale = Math.min(area.height / height, room / minWidth);
+  const panel = Math.min(d.panelMax, Math.max(d.panelMin, (room / scale - boardW - 2 * d.gap - 2 * d.margin) / 2));
+  const width = boardW + 2 * (panel + d.gap) + 2 * d.margin;
+  const top = d.margin;
+  const inner = height - 2 * d.margin;
+  const rightX = d.margin + panel + d.gap + boardW + d.gap;
+  return {
+    wide: true,
+    scale,
+    x: left + (room - width * scale) / 2,
+    y: area.y + (area.height - height * scale) / 2,
+    width,
+    height,
+    masthead: { x: d.margin, y: top, w: panel, h: inner - d.strip - d.gap },
+    strip: { x: d.margin, y: top + inner - d.strip, w: panel, h: d.strip },
+    board: { x: d.margin + panel + d.gap, y: top, w: boardW, h: inner },
+    trail: { x: rightX, y: top, w: panel, h: inner - d.winBar - d.gap },
+    winBar: { x: rightX, y: top + inner - d.winBar, w: panel, h: d.winBar },
+  };
+}
+
+/**
+ * Boxes for the parts of the game in `area`. `allowWide` is the game's `orientation: 'any'`: with
+ * it a screen wider than it is tall gets the wide layout; without it the column is all there is.
+ */
+export function arrange(area: ScreenRect, grid: { w: number; h: number }, allowWide: boolean, keepOut: readonly ScreenRect[] = []): Arrangement {
+  return allowWide && area.width > area.height * 1.15 ? wide(area, grid, keepOut) : upright(area, grid);
+}
