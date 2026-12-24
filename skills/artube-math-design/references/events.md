@@ -1,7 +1,7 @@
 # Mechanics and artubeplate book events
 
 The contract (`reveal`, `winInfo`, `scatterWin`, `featureStart`, `freeSpinTrigger` and their config
-fields) is in `artube-math-books`, `references/event-contract.md`. The platform never parses a book,
+fields) is in `artube-math-build`, `references/event-contract.md`. The platform never parses a book,
 so any event type may be added; the client runs no evaluator, so every win, position and count the
 player sees is in the book. The showcase config also carries `respin { reel, symbols, max }`.
 
@@ -43,7 +43,7 @@ Covered: done end to end. Data fits: events hold it, the client needs work. New 
 ## When a mechanic needs a new event
 
 1. Tell the human first: a new event type is a new Present phase in the client.
-2. Design it with `artube-math-books`, `references/new-event.md`. Names the analyzer already reads
+2. Design it with `artube-math-build`, `references/new-event.md`. Names the analyzer already reads
    as steps: `cascade`, `tumble`, `tumbleBoard`, `holdStart`, `holdSpin`, `holdEnd`, `collect`,
    `pick`, `wheel`.
 3. Any other name goes in the reader's `stepEvents` with its `mechanic`, or the mechanic hides its

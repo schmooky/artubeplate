@@ -39,8 +39,8 @@ Pace (`thrillPerMinute`), tease (`teaseRate`, `meanTeaseReels`), tingle, compoun
 
 ## Effect and usual role by family
 
-Role: the usual channel role (`prospect.channels[].role`) from `docs/guides/FEEL.md`, section 7, of
-the artubeplate repository. A dash: none assigned, read the report. Watch: the first number that shows a problem.
+Role: the usual role the report gives the mechanic (`prospect.channels[].role`, the chart "Which
+mechanic does the work?"). A dash: none assigned, read the report. Watch: the first number that shows a problem.
 
 | Family | Usual role | Variance goes to | Teases | Level 0 effect | Watch |
 |---|---|---|---|---|---|

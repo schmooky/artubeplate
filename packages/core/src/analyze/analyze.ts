@@ -1,6 +1,7 @@
 // `analyzeMath`: the whole method in the order the series works (Part 12): the payout, the events,
 // belief, the round audit, the sessions, then the tests and the findings. One pass over the books
-// of a mode fills flat arrays (table.ts); every later step walks those arrays.
+// of a mode fills flat arrays (table.ts); every later step walks those arrays. The last step is
+// the overview: the verdict, what to fix, the headline numbers and the coverage checklist.
 //
 // The report is deterministic: the same artifact, options and seed give the same JSON. It holds
 // no time stamp and no duration.
@@ -10,10 +11,13 @@ import type { LoadedArtifact, LoadedMode } from '../math/artifact';
 import { roundAudit } from './audit';
 import { beliefPass, fmt } from './belief';
 import { compareMode } from './compare';
+import { coreNumbers } from './core';
+import { coverageOf } from './coverage';
 import { feelLimits } from './feel';
 import { buildIssues } from './issues';
 import { eventMetrics } from './level1';
 import { DEFAULT_TIERS, payoutMetrics } from './level0';
+import { buildOverview } from './overview';
 import { prospectPass } from './prospect';
 import { artubeBookReader, readerSettings, type BookReader } from './reader';
 import { sessionMetrics } from './sessions';
@@ -162,6 +166,7 @@ async function analyzeMode(mode: LoadedMode, artifact: LoadedArtifact, options: 
   const report: ModeReport = {
     name: mode.name,
     type: String(mode.type),
+    declaredVolatility: typeof mode.volatility === 'string' && mode.volatility ? mode.volatility : null,
     price,
     books: n,
     effectiveBooks: effectiveSize(w),
@@ -321,6 +326,12 @@ export async function analyzeMath(artifact: LoadedArtifact, options: AnalyzeOpti
 
   const title = typeof config === 'object' && config !== null && typeof (config as { title?: unknown }).title === 'string' ? ((config as { title: string }).title as string) : null;
   const settings = readerSettings(config, options);
+  const targets = options.targets ?? {};
+  const core = coreNumbers(modes, targets);
+  const coverage = coverageOf({ modes, manifestModes: all, sessions: r.sessions, ...(options.contract ? { contract: options.contract } : {}) });
+  // The findings about the whole game come first within their severity.
+  const perMode = buildIssues(modes, targets, options.feel);
+  const issues = (['error', 'warn', 'info'] as const).flatMap((s) => [...coverage.issues, ...perMode].filter((i) => i.severity === s));
   return {
     version: REPORT_VERSION,
     generator: '@artubeplate/core/analyze',
@@ -341,7 +352,9 @@ export async function analyzeMath(artifact: LoadedArtifact, options: AnalyzeOpti
       feel: feelLimits(options.feel),
     },
     modes,
-    issues: buildIssues(modes, options.targets ?? {}, options.feel),
+    issues,
+    overview: buildOverview(modes, issues, core, coverage.items),
+    manifestModes: all,
     limits: [...LIMITS],
   };
 }

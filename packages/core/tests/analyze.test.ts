@@ -18,13 +18,17 @@ import {
   tierEntropy,
   buildTable,
   beliefPass,
+  CORE_IDS,
+  COVERAGE_IDS,
+  coverageComplete,
   DEFAULT_TIMING,
+  overviewOf,
   type AnalysisReport,
   type ModeReport,
 } from '../src/analyze';
 import { runAnalyze } from '../src/cli/analyze';
 import type { LoadedArtifact } from '../src/math/artifact';
-import { loadArtifactDir } from '../src/node';
+import { loadArtifactDir, validateDir } from '../src/node';
 import { artifact, loadTemplateMath, onDisk, TEMPLATE_MATH, type ModeSpec } from './helpers';
 
 const load = (modes: ModeSpec[], config?: unknown): Promise<LoadedArtifact> => loadArtifactDir(onDisk(artifact(modes, config === undefined ? {} : { config })));
@@ -114,7 +118,16 @@ describe('level 0: the payout', () => {
     expect(m.payout.rtp).toBeCloseTo(0.9, 12);
     expect([m.events, m.belief, m.audit, m.sessions]).toEqual([null, null, null, null]);
     expect(m.notes.join(' ')).toMatch(/only the payout level/);
-    expect(issue(report, 'no-events')?.severity).toBe('info');
+    // Without events most of the analysis is missing: a warning, and the coverage says what was skipped.
+    expect(issue(report, 'no-events')?.severity).toBe('warn');
+    const line = (id: string) => report.overview!.coverage.find((c) => c.id === id)!;
+    expect(line('books').status).toBe('warn');
+    expect(line('rtp').status).toBe('pass');
+    // The headline numbers the payout cannot give say so instead of showing a guess.
+    const core = Object.fromEntries(report.overview!.core.map((c) => [c.id, c.values[0]!]));
+    expect(core['rtp']).toMatchObject({ text: '90%', status: 'pass' });
+    expect(core['featureShare']!.status).toBe('skip');
+    expect(core['triggerRate']!.status).toBe('skip');
     expect(check(m, 'T1').pass).toBe(true);
     expect(unbalanced(renderReportHtml(report))).toBeNull();
   });
@@ -209,7 +222,10 @@ describe('level 2: belief', () => {
     expect(m2.belief!.released).toBeCloseTo(m2.payout.variance + 2 * gateVariance, 10);
     expect(check(m2, 'T3').pass).toBe(false);
     expect(issue(bad, 'law-2')).toMatchObject({ severity: 'warn' });
-    expect(issue(bad, 'law-2')!.knob).toMatch(/fact is missing/);
+    expect(issue(bad, 'law-2')!.knob).toMatch(/missing fact/);
+    // One thing to fix, whatever the number of laws that fail, and the coverage line of trust warns.
+    expect(bad.overview!.fixes.filter((f) => f.id === 'thin-data')).toHaveLength(1);
+    expect(bad.overview!.coverage.find((c) => c.id === 'trust')!.status).toBe('warn');
     // Law 3 and "good news = bad news" are identities of the record: they hold for any key.
     expect(check(m2, 'T4').pass).toBe(true);
     expect(check(m2, 'L13').pass).toBe(true);
@@ -301,10 +317,15 @@ describe('findings on a bad table', () => {
     expect(issue(report, 'rtp-declared')).toMatchObject({ severity: 'error', mode: 'base', metric: 'rtp' });
     expect(issue(report, 'rtp-declared')!.value).toBeCloseTo(0.925, 12);
     expect(issue(report, 'payout-above-cap')).toMatchObject({ severity: 'error', value: 80 });
-    expect(issue(report, 'ldw')).toMatchObject({ severity: 'info' });
-    expect(issue(report, 'ldw')!.value).toBeCloseTo(0.33, 12);
-    expect(issue(report, 'ldw')!.expected).toMatch(/39\.9%.*reference, not a norm/);
-    expect(issue(report, 'blank-teases')!.value).toBeCloseTo(0.18, 12);
+    // A headline number outside its range is a finding: 33% of the rounds win below the price, 2% win it back.
+    expect(issue(report, 'real-wins-rare')).toMatchObject({ severity: 'warn', metric: 'realWinRate' });
+    expect(issue(report, 'real-wins-rare')!.value).toBeCloseTo(0.02, 12);
+    expect(issue(report, 'real-wins-rare')!.message).toMatch(/^Real win rate is 2%\. Below 10%\. 33% of the /);
+    expect(m.payout.ldwRate).toBeCloseTo(0.33, 12);
+    expect(m.events!.blankTeaseRate).toBeCloseTo(0.18, 12);
+    expect(issue(report, 'feature-heavy')).toMatchObject({ severity: 'warn', metric: 'featureShare' });
+    // A number nobody acts on is measured and shown in the details, and is no finding.
+    for (const gone of ['ldw', 'blank-teases', 'dry-spell', 'tease-budget', 'tail-share', 'refund']) expect(issue(report, gone), gone).toBeUndefined();
     // Tingle below 1 together with blank teases: the series' "teases annoy the player".
     expect(issue(report, 'tingle')).toMatchObject({ severity: 'warn' });
     expect(m.belief!.tingle).toBeLessThan(1);
@@ -318,6 +339,40 @@ describe('findings on a bad table', () => {
     expect(report.issues[0]!.severity).toBe('error');
     expect(hasIssueAtLeast(report, 'error')).toBe(true);
     expect(check(m, 'T1').pass).toBe(false);
+  });
+
+  it('gives the verdict, the fixes in the order to work in, and the coverage', () => {
+    const o = report.overview!;
+    expect(o.verdict).toMatchObject({ status: 'fail', title: 'Not sound' });
+    expect(o.verdict.summary).toMatch(/^The math or the data is wrong: 2 errors to correct before anything else\./);
+    expect(o.verdict.profile).toHaveLength(1);
+    // Errors first, then the data that cannot be trusted, then the headline numbers in their order.
+    expect(o.fixes.map((f) => f.id).slice(0, 4)).toEqual(['rtp-declared', 'payout-above-cap', 'thin-data', 'feature-thin']);
+    const order = o.fixes.map((f) => f.id);
+    expect(order.indexOf('feature-heavy')).toBeLessThan(order.indexOf('real-wins-rare'));
+    expect(order.indexOf('real-wins-rare')).toBeLessThan(order.indexOf('tingle'));
+    for (const f of o.fixes) {
+      expect(f.wrong.length, f.id).toBeGreaterThan(10);
+      expect(f.change.length, f.id).toBeGreaterThan(10);
+    }
+    const line = Object.fromEntries(o.coverage.map((c) => [c.id, c]));
+    expect(Object.keys(line)).toEqual([...COVERAGE_IDS]);
+    expect(line['rtp']).toMatchObject({ status: 'fail' });
+    expect(line['rtp']!.reason).toMatch(/92\.5000%.*declares 96%/);
+    expect(line['maxWin']).toMatchObject({ status: 'fail' });
+    expect(line['maxWin']!.reason).toMatch(/1 book of "base" pays more than the cap of 50×/);
+    expect(line['books']!.status).toBe('pass');
+    expect(line['features']!.status).toBe('warn'); // the feature is in 2 books
+    expect(line['trust']!.status).toBe('warn');
+    expect(line['price']!.status).toBe('skip'); // one mode: no price to compare
+    expect(line['contract']!.status).toBe('skip'); // the library does not validate: the command does
+    expect(coverageComplete(o.coverage)).toBe(false);
+    // The headline numbers that are off name the finding they raise.
+    const core = Object.fromEntries(o.core.map((c) => [c.id, c.values[0]!]));
+    expect(core['rtp']).toMatchObject({ status: 'fail', finding: 'rtp-declared', text: '92.5%' });
+    expect(core['maxWin']).toMatchObject({ status: 'fail', finding: 'payout-above-cap' });
+    expect(core['hitRate']).toMatchObject({ status: 'pass', text: '35%' });
+    expect(core['triggerRate']).toMatchObject({ status: 'warn', text: '1 in 50' });
   });
 
   it('audits the rounds: shares add up, rules name their clusters, the far book is listed', () => {
@@ -474,7 +529,7 @@ describe('the report', () => {
   }, 60_000);
 
   it('analyzes the showcase set without a NaN anywhere', () => {
-    expect(report.version).toBe(2);
+    expect(report.version).toBe(3);
     expect(report.title).toBe('Whisker Pharaoh');
     expect(report.modes.map((m) => m.name).sort()).toEqual(['base', 'buyfs', 'luckybet']);
     expect(badNumbers(report)).toEqual([]);
@@ -517,10 +572,9 @@ describe('the report', () => {
     // No request leaves the page: no link, no image, no font, no url(). One inline script, no src.
     expect(html).not.toMatch(/<link|<img|<iframe|@import|url\(|https?:\/\//i);
     expect(html.match(/<script\b[^>]*>/gi)).toEqual(['<script>']);
-    expect(html).toContain('prefers-color-scheme:dark');
     expect(html).toContain('name="viewport"');
     expect(html).toContain('<svg');
-    for (const heading of ['Findings', 'The numbers on one page', 'Mode: base', 'Win tiers', 'The round audit', 'budget of variance', 'Silhouette by k', 'Archetype profiles', 'Limits']) expect(html, heading).toContain(heading);
+    for (const heading of ['Verdict', 'What to fix', 'Headline numbers', 'Coverage', 'Details', 'Where does the RTP come from?', 'Which win sizes pay the RTP?', 'How long does the bankroll last?', 'What these numbers do not measure']) expect(html, heading).toContain(heading);
     // Text from the data is escaped.
     const hostile = structuredClone(report);
     hostile.title = '<script>alert(1)</script>';
@@ -531,33 +585,120 @@ describe('the report', () => {
     expect(unbalanced(out)).toBeNull();
   });
 
-  it('prints a summary: headline numbers, the prospect, then the findings in three lines', () => {
+  // What a newcomer gets from one command on the showcase math: every headline number with its
+  // explanation, and a coverage checklist with every line filled in.
+  it('shows every headline number with its explanation, and a complete coverage checklist', async () => {
+    // The command itself, as a newcomer runs it: it validates the folder, then analyses it.
+    const out = mkdtempSync(join(tmpdir(), 'artubeplate-analysis-'));
+    const same = (x: string): string => x;
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+    let text = '';
+    try {
+      expect(await runAnalyze({ dir: TEMPLATE_MATH, out, sessions: '3000', paint: { bold: same, dim: same, red: same, yellow: same, green: same, cyan: same } })).toBe(0);
+      text = String(log.mock.calls[0]![0]);
+    } finally {
+      log.mockRestore();
+    }
+    const full = JSON.parse(readFileSync(join(out, 'report.json'), 'utf8')) as AnalysisReport;
+    const html = readFileSync(join(out, 'report.html'), 'utf8');
+    expect((await validateDir(TEMPLATE_MATH)).ok).toBe(true);
+    const o = full.overview!;
+    const modes = full.modes.map((m) => m.name);
+
+    // The headline numbers: the whole set, in order, a value for every mode.
+    expect(o.core.map((c) => c.id)).toEqual([...CORE_IDS]);
+    expect(o.core.length).toBeGreaterThanOrEqual(6);
+    expect(o.core.length).toBeLessThanOrEqual(10);
+    for (const n of o.core) {
+      expect(n.values.map((v) => v.mode), n.id).toEqual(modes);
+      for (const v of n.values) {
+        expect(v.text.length, `${n.id} ${v.mode}`).toBeGreaterThan(0);
+        expect(['pass', 'warn', 'fail', 'skip'], `${n.id} ${v.mode}`).toContain(v.status);
+        // A value that is off, or not judged, says why in its own line.
+        if (v.status !== 'pass') expect(v.note.length, `${n.id} ${v.mode}`).toBeGreaterThan(10);
+      }
+      // The explanation: the question, what it means, what is healthy and why, what the player
+      // feels when it is off, the lever that moves it. Each is a sentence, not a word.
+      expect(n.question, n.id).toMatch(/\?$/);
+      for (const part of [n.means, n.healthy, n.feels, n.lever]) {
+        expect(part.length, n.id).toBeGreaterThan(40);
+        expect(part, n.id).toMatch(/\.$/);
+        expect(part, n.id).not.toMatch(/[—–·]/);
+      }
+      expect(n.range.length, n.id).toBeGreaterThan(3);
+    }
+    // The showcase is in the base game what the numbers say: 96.2% and a feature 1 in 161 rounds.
+    const value = (id: string, mode: string) => o.core.find((c) => c.id === id)!.values.find((v) => v.mode === mode)!;
+    expect(value('rtp', 'base')).toMatchObject({ text: '96.2%', status: 'pass' });
+    expect(value('triggerRate', 'base')).toMatchObject({ text: '1 in 161', status: 'pass' });
+    expect(value('volatility', 'base').text).toMatch(/^17\.8 \(High\)$/);
+    expect(value('triggerRate', 'buyfs').text).toBe('every round');
+
+    // The coverage: every line is there and filled in, none skipped, each with its reason.
+    expect(o.coverage.map((c) => c.id)).toEqual([...COVERAGE_IDS]);
+    for (const c of o.coverage) {
+      expect(['pass', 'warn', 'fail'], c.id).toContain(c.status);
+      expect(c.label.length, c.id).toBeGreaterThan(8);
+      expect(c.reason.length, c.id).toBeGreaterThan(20);
+    }
+    const line = Object.fromEntries(o.coverage.map((c) => [c.id, c]));
+    expect(line['modes']).toMatchObject({ status: 'pass' });
+    expect(line['modes']!.reason).toMatch(/All 3 modes of the manifest/);
+    expect(line['rtp']!.status).toBe('pass');
+    expect(line['books']!.status).toBe('pass');
+    expect(line['features']!.status).toBe('pass');
+    expect(line['sessions']!.status).toBe('pass');
+    expect(line['selfCheck']!.status).toBe('pass');
+    // What the showcase does not pass, it says: no book pays the cap, and 850 books are a sketch.
+    expect(line['maxWin']).toMatchObject({ status: 'warn' });
+    expect(line['maxWin']!.reason).toMatch(/No book pays the stated cap of 5,000×/);
+    expect(line['trust']!.status).toBe('warn');
+    expect(line['contract']!.status).toBe('warn');
+    expect(coverageComplete(o.coverage)).toBe(false);
+    expect(o.verdict).toMatchObject({ status: 'warn', title: 'Valid, needs work' });
+    expect(o.verdict.profile.map((p) => p.mode)).toEqual(modes);
+
+    // The page shows all of it: each number with its four lines, each coverage line with its reason.
+    for (const n of o.core) {
+      const card = new RegExp(`<article class="num [a-z]+" id="n-${n.id}"[^>]*>([\\s\\S]*?)</article>`).exec(html)?.[1] ?? '';
+      expect(card, n.id).toContain(`<h3>${n.label}</h3>`);
+      for (const v of n.values) expect(card, `${n.id} ${v.mode}`).toContain(`${v.text}`);
+      for (const [name, text] of [['Means', n.means], ['Healthy', n.healthy], ['When off', n.feels], ['Lever', n.lever]] as const) expect(card, `${n.id} ${name}`).toContain(`<dt>${name}</dt><dd>${text.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#39;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</dd>`);
+    }
+    for (const c of o.coverage) expect(html, c.id).toContain(`data-coverage="${c.id}" data-status="${c.status}"`);
+    // And so does the terminal: one row for each number, the coverage lines that do not pass.
+    for (const n of o.core) expect(text, n.id).toContain(`  ${n.label} `);
+    for (const c of o.coverage) expect(text.includes(c.label), c.id).toBe(c.status !== 'pass');
+  }, 60_000);
+
+  it('prints a summary that fits one screen: verdict, fixes, headline numbers, coverage', () => {
     const text = renderSummary(report);
-    expect(text).toMatch(/^Math analysis: Whisker Pharaoh/);
-    expect(text).toMatch(/base price 1×, 284 books/);
-    expect(text).toMatch(/RTP 96\.2% \(declared 96\.2%\)/);
+    expect(text).toMatch(/^Math analysis: Whisker Pharaoh \(3 modes, 850 books, seed 1, 3,000 sessions\)/);
     expect(text).not.toMatch(/NaN|undefined|null|Infinity/);
     expect(text).not.toMatch(/[—–·]/);
-    // The prospect of a mode: the feature, each chain, each mechanic.
-    expect(text).toMatch(/ {2}prospect: .* of the steps are played after the result is decided/);
-    expect(text).toMatch(/ {4}feature: (explosive|swingy|reliable|decided), 8 in 10 pay/);
-    expect(text).toMatch(/ {4}chain Free spin: [\d.]+ links, one more after link 1 in 100%, news (rising|flat|falling)/);
-    expect(text).toMatch(/ {4}mechanic freeSpins: (floor|ceiling|both), \w+, [\d.]+% of the steps, [\d.]+% of the money, [\d.]+% of the news/);
-    expect(text).toMatch(/ {4}mechanic reels: pace, [\d.]+% of the steps, 0% of the money/);
-    // A finding: what is wrong, what the player feels, what to change.
     const lines = text.split('\n');
-    const first = lines.findIndex((l) => l.startsWith('  ▲ '));
-    expect(first).toBeGreaterThan(lines.findIndex((l) => l.startsWith('Warnings (')));
+    expect(lines.length).toBeLessThanOrEqual(60);
+    expect(lines.find((l) => l.includes('Valid, needs work'))).toMatch(/The RTP is 96\.2% in all 3 modes and the sums add up\./);
+    // The sections come in the order of the report.
+    const at = ['What to fix', 'Headline numbers', 'Coverage', 'Also noted'].map((h) => lines.findIndex((l) => l.startsWith(h)));
+    expect(at.every((i) => i > 0)).toBe(true);
+    expect([...at].sort((a, b) => a - b)).toEqual(at);
+    // A fix: what is wrong, what the player feels, what to change.
+    const first = lines.findIndex((l) => /^ {2}1 [▲✕] /.test(l));
+    expect(first).toBeGreaterThan(at[0]!);
     expect(lines[first + 1]).toMatch(/^ {6}feels: \S/);
     expect(lines[first + 2]).toMatch(/^ {6}change: \S/);
-    // The findings of severity info are a count, and a list on request.
+    // A row for each headline number: one column for each mode, then the healthy range.
+    expect(lines.find((l) => l.startsWith('  RTP '))).toMatch(/96\.2% ✓ +96\.2% ✓ +96\.2% ✓ +declared, within 0\.1/);
+    expect(lines.find((l) => l.startsWith('  Feature frequency '))).toMatch(/1 in 161 ✓ +every round +1 in 142 ▲/);
+    // The notes are a count, and a list on request.
     const infos = report.issues.filter((i) => i.severity === 'info').length;
     expect(infos).toBeGreaterThan(0);
-    expect(text).toContain(`To look at: ${infos} more finding`);
-    expect(text).not.toContain('To look at (');
+    expect(text).toContain(`Also noted: ${infos} smaller finding`);
     const verbose = renderSummary(report, undefined, { verbose: true });
-    expect(verbose).toContain(`To look at (${infos})`);
-    expect(verbose.split('\n').filter((l) => /^ {6}feels: /.test(l))).toHaveLength(report.issues.length);
+    expect(verbose).toContain(`Also noted (${infos})`);
+    expect(verbose).toContain(`What to fix (${overviewOf(report).fixes.length})`);
+    expect(verbose.split('\n').filter((l) => /^ {4}lever: /.test(l))).toHaveLength(CORE_IDS.length);
   });
 
   it('keeps the centres of a baseline and reports how the shares moved', async () => {
@@ -581,7 +722,7 @@ describe('the report', () => {
     expect(moved.metrics.find((x) => x.id === 'rtp')!.after).toBeLessThan(moved.metrics.find((x) => x.id === 'rtp')!.before!);
     expect(moved.notes.join(' ')).toMatch(/RTP of the two versions differs/);
     expect(unbalanced(renderReportHtml(after))).toBeNull();
-    expect(renderReportHtml(after)).toContain('Against the baseline');
+    expect(renderReportHtml(after)).toContain('What moved since the baseline?');
   });
 
   it('rejects a mode the artifact does not have', async () => {
@@ -602,7 +743,7 @@ describe('artubeplate math analyze', () => {
       const code = await runAnalyze({ dir: TEMPLATE_MATH, out, sessions: '500', modes: ['base'], paint });
       expect(code).toBe(0); // findings never fail the command by default
       const saved = JSON.parse(readFileSync(join(out, 'report.json'), 'utf8')) as AnalysisReport;
-      expect(saved.version).toBe(2);
+      expect(saved.version).toBe(3);
       expect(saved.modes.map((m) => m.name)).toEqual(['base']);
       expect(readFileSync(join(out, 'report.html'), 'utf8')).toContain('<!doctype html>');
       const printed = log.mock.calls.map((c) => String(c[0])).join('\n');

@@ -47,8 +47,8 @@ same feel (`mode-efficiency`).
 - Ante: `conversion` and `tingle` not below the base mode. An ante that sells teases with no
   better chance is the pattern to avoid.
 - `thrillPerStakeLost` not below a stated share of the base mode.
-- The feel of the bought feature: the same floor and ceiling rows as section 1 of the brief,
-  measured in the buy mode.
+- The bought feature is judged in its own mode: the headline numbers "Real win rate" (purchases
+  that pay their price back) and "Typical feature" (the median purchase against its price).
 
 Ask the human: is a buy allowed in every target market (the game must be complete without it),
 is the price fixed with the feature tuned to it or the other way, is each buy-menu item at the same RTP?

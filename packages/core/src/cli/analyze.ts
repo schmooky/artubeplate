@@ -4,8 +4,8 @@
 
 import { mkdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
-import { loadArtifactDir } from '../node';
-import { analyzeMath, FEEL_LIMITS, hasIssueAtLeast, headlineSpec, readerOptionsFromJson, renderReportHtml, renderSummary, REPORT_VERSION, type AnalysisReport, type AnalyzeOptions, type ArtubeReaderOptions, type SummaryPaint, type Target } from '../analyze';
+import { loadArtifactDir, validateDir } from '../node';
+import { analyzeMath, BASELINE_VERSIONS, FEEL_LIMITS, hasIssueAtLeast, headlineSpec, readerOptionsFromJson, renderReportHtml, renderSummary, REPORT_VERSION, type AnalysisReport, type AnalyzeOptions, type ArtubeReaderOptions, type ContractResult, type SummaryPaint, type Target } from '../analyze';
 
 export interface AnalyzeCommand {
   dir: string;
@@ -15,14 +15,16 @@ export interface AnalyzeCommand {
   sessions?: string;
   seed?: string;
   baseline?: string;
-  /** A JSON file of limits on the headline numbers: `{ "ldwRate": { "max": 0.3 }, "base.rtp": { "min": 0.96 } }`. */
+  /** A JSON file of your own limits: `{ "hitRate": { "min": 0.25 }, "base.rtp": { "min": 0.96 } }`. A limit on a headline number replaces its built-in healthy range. */
   targets?: string;
   /** A JSON file of reader options: which symbol starts the feature, which events are steps. See `readReader`. */
   reader?: string;
   /** A JSON file of limits of the feel rules: `{ "deadSteps": 0.2, "oneJump": 0.8 }`. See `readFeel`. */
   feel?: string;
-  /** List the findings of severity info too. */
+  /** Print every fix, the full explanation of every headline number, every coverage line and the notes. */
   verbose?: boolean;
+  /** Skip the Hub upload checks (`math validate`) that fill the first line of the coverage checklist. */
+  noValidate?: boolean;
   json?: boolean;
   noHtml?: boolean;
   failOn?: string;
@@ -54,7 +56,7 @@ async function readTargets(path: string): Promise<Record<string, Target>> {
   const out: Record<string, Target> = {};
   for (const [key, value] of Object.entries(data)) {
     const metric = key.slice(key.indexOf('.') + 1);
-    if (!headlineSpec(metric)) throw new Error(`--targets: "${key}" names no metric (see docs/ANALYZER.md for the ids, for example rtp, ldwRate, blankTeaseRate, lasting)`);
+    if (!headlineSpec(metric)) throw new Error(`--targets: "${key}" names no metric (see docs/ANALYZER.md for the ids, for example rtp, hitRate, featureShare, lasting)`);
     const limit = value as { min?: unknown; max?: unknown } | null;
     const ok = (v: unknown): boolean => v === undefined || (typeof v === 'number' && Number.isFinite(v));
     if (!limit || typeof limit !== 'object' || !ok(limit.min) || !ok(limit.max) || (limit.min === undefined && limit.max === undefined)) throw new Error(`--targets: "${key}" must be { "min": number } and/or { "max": number }`);
@@ -124,8 +126,20 @@ async function readBaseline(path: string, options: AnalyzeOptions, progress: (m:
   }
   const r = report as Partial<AnalysisReport> | null;
   if (!r || typeof r !== 'object' || !Array.isArray(r.modes)) throw new Error(`--baseline: ${path} is not a report of \`artubeplate math analyze\``);
-  if (r.version !== REPORT_VERSION) throw new Error(`--baseline: ${path} is report version ${String(r.version)}; this tool reads version ${REPORT_VERSION}. Analyze the baseline folder again.`);
+  if (!BASELINE_VERSIONS.includes(r.version as number)) throw new Error(`--baseline: ${path} is report version ${String(r.version)}; this tool reads versions ${BASELINE_VERSIONS.join(' and ')} (it writes ${REPORT_VERSION}). Analyze the baseline folder again.`);
   return r as AnalysisReport;
+}
+
+/** The Hub's upload checks on the folder, as the coverage checklist reads them. */
+async function contractOf(dir: string, progress: (m: string) => void): Promise<ContractResult> {
+  const v = await validateDir(dir, { onProgress: (m) => progress(`validate ${m}`) });
+  // The same message in several modes is one line.
+  const lines = (level: 'error' | 'warn'): string[] => {
+    const byText = new Map<string, string[]>();
+    for (const i of v.issues) if (i.level === level) byText.set(i.message, [...(byText.get(i.message) ?? []), ...(i.mode ? [i.mode] : [])]);
+    return [...byText].map(([message, modes]) => (modes.length ? `${modes.join(', ')}: ${message}` : message));
+  };
+  return { ok: v.ok, errors: lines('error'), warnings: lines('warn') };
 }
 
 /** Runs the command. Returns the exit code: 1 when a finding at or above `--fail-on` exists. */
@@ -165,9 +179,18 @@ export async function runAnalyze(cmd: AnalyzeCommand): Promise<number> {
   // The loader reports a missing folder as a failed fetch of index.json; say it in plain words.
   const folder = await stat(dir).catch(() => null);
   if (!folder?.isDirectory()) throw new Error(`no such math folder: ${cmd.dir}`);
-  const artifact = await loadArtifactDir(dir);
+  // The Hub's upload checks first: they are the first line of the coverage checklist, and a set
+  // they reject may not load at all.
+  const contract = cmd.noValidate ? undefined : await contractOf(dir, progress);
+  let artifact: Awaited<ReturnType<typeof loadArtifactDir>>;
+  try {
+    artifact = await loadArtifactDir(dir);
+  } catch (err) {
+    if (contract?.errors.length) throw new Error(`the math folder does not pass \`artubeplate math validate\` and cannot be analysed: ${contract.errors[0]}`);
+    throw err;
+  }
   const baseline = cmd.baseline ? await readBaseline(cmd.baseline, options, progress) : undefined;
-  const report = await analyzeMath(artifact, { ...options, ...(baseline ? { baseline } : {}) });
+  const report = await analyzeMath(artifact, { ...options, ...(baseline ? { baseline } : {}), ...(contract ? { contract } : {}) });
 
   await mkdir(out, { recursive: true });
   const jsonPath = join(out, 'report.json');

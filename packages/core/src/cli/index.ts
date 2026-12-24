@@ -5,7 +5,7 @@
 //   artubeplate math stats <dir>               the same report without failing
 //   artubeplate math from-stake <dir> --out <dir> [options]
 //   artubeplate math pack <dir> --out <dir>    compress/normalize a hand-made set
-//   artubeplate math analyze <dir>             what is wrong with the math, as numbers
+//   artubeplate math analyze <dir>             is the math sound, how will it feel, what to change
 //
 // Zero dependencies beyond Node ≥ 22.15 (node:zlib zstd).
 
@@ -37,7 +37,8 @@ ${bold('Usage')}
   artubeplate math config ${cyan('<dir>')} [--force] [--title <name>]
   artubeplate math analyze ${cyan('<dir>')} [--mode <name>]... [--out <dir>] [--k <n>] [--sessions <n>]
                            [--seed <n>] [--baseline <dir>] [--targets <file.json>] [--reader <file.json>]
-                           [--feel <file.json>] [--verbose] [--json] [--no-html] [--fail-on error|warn]
+                           [--feel <file.json>] [--verbose] [--json] [--no-html] [--no-validate]
+                           [--fail-on error|warn]
 
 ${bold('validate')}   runs every check Artube Hub runs on upload: the file set (index.json + a
              weights/books pair per mode, nothing extra), one zstd stream per file, the
@@ -51,12 +52,11 @@ ${bold('validate')}   runs every check Artube Hub runs on upload: the file set (
 ${bold('config')}     writes a starter settings.config (board + symbols, inferred from the base
              mode's books) into index.json when the set has none. The client needs it.
 
-${bold('analyze')}    measures what the math does to a player, for each bet mode: the payout (RTP,
-             volatility, win tiers, wins below the price), the events (trigger rate, teases,
-             the feature's share), belief (travel, letdown, delight, the budget of variance),
-             the types of round (clusters, rules, far books) and simulated sessions. Writes
-             report.html and report.json to --out and prints the findings, each with the
-             knob to try. See docs/ANALYZER.md.
+${bold('analyze')}    says whether the math is sound, what it will feel like and what to change, on
+             one screen: a verdict, what to fix, nine headline numbers for each bet mode
+             (each with what it means and its healthy range) and a coverage checklist that
+             shows the analysis is complete. Writes report.html and report.json to --out;
+             the report keeps every other measurement, collapsed. See docs/ANALYZER.md.
   --out <dir>               where the report goes (default: <dir>-analysis, next to the math
                             folder; a folder inside <dir> is refused: a math folder holds
                             only the set, and it is what you upload)
@@ -66,17 +66,20 @@ ${bold('analyze')}    measures what the math does to a player, for each bet mode
   --seed <n>                seed of every random draw (default 1): same seed, same report
   --baseline <dir>          the previous version: its centres and scale are kept, and the
                             report shows how the shares moved (a saved report.json works too)
-  --targets <file.json>     your own limits: { "ldwRate": { "max": 0.3 }, "base.rtp": { "min": 0.96 } };
-                            a number outside its limit is a warning
+  --targets <file.json>     your own limits: { "hitRate": { "min": 0.25 }, "base.rtp": { "min": 0.96 } };
+                            a number outside its limit is a warning, and a limit on a headline
+                            number replaces its built-in healthy range
   --reader <file.json>      how to read the books of this game: the scatter, the event that starts
                             the feature, and the events that are steps of a round, for example
                             { "stepEvents": { "respin": { "label": "Respin", "mechanic": "holdAndWin",
                             "fact": "left", "money": "win" } } }
   --feel <file.json>        your own limits of the feel rules, for example { "deadSteps": 0.2,
                             "hopeTime": 0.02 }; the report records the limits it used
-  --verbose                 list the findings of severity info too (the summary counts them)
+  --verbose                 print every fix, the full explanation of every headline number,
+                            every coverage line and the smaller notes
   --json                    print the JSON report instead of the summary
   --no-html                 write report.json only
+  --no-validate             skip the Hub upload checks (the first line of the coverage checklist)
   --fail-on error|warn      exit code 1 when a finding of that severity or worse exists
 
 ${bold('from-stake')} options
@@ -162,6 +165,7 @@ async function main(): Promise<void> {
       seed: { type: 'string' },
       baseline: { type: 'string' },
       'no-html': { type: 'boolean' },
+      'no-validate': { type: 'boolean' },
       'fail-on': { type: 'string' },
       targets: { type: 'string' },
       reader: { type: 'string' },
@@ -236,7 +240,7 @@ async function main(): Promise<void> {
   }
 
   if (cmd === 'analyze') {
-    if (!dir) throw new Error('usage: artubeplate math analyze <dir> [--mode <name>]... [--out <dir>] [--k <n>] [--sessions <n>] [--seed <n>] [--baseline <dir>] [--targets <file.json>] [--reader <file.json>] [--feel <file.json>] [--verbose] [--json] [--no-html] [--fail-on error|warn]');
+    if (!dir) throw new Error('usage: artubeplate math analyze <dir> [--mode <name>]... [--out <dir>] [--k <n>] [--sessions <n>] [--seed <n>] [--baseline <dir>] [--targets <file.json>] [--reader <file.json>] [--feel <file.json>] [--verbose] [--json] [--no-html] [--no-validate] [--fail-on error|warn]');
     const code = await runAnalyze({
       dir,
       ...(values.mode ? { modes: values.mode } : {}),
@@ -251,6 +255,7 @@ async function main(): Promise<void> {
       ...(values.verbose ? { verbose: true } : {}),
       ...(values.json ? { json: true } : {}),
       ...(values['no-html'] ? { noHtml: true } : {}),
+      ...(values['no-validate'] ? { noValidate: true } : {}),
       ...(values['fail-on'] !== undefined ? { failOn: values['fail-on'] } : {}),
       paint: { bold, dim, red, yellow, green, cyan },
     });

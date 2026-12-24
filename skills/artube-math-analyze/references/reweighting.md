@@ -1,4 +1,4 @@
-# Linear targets and how to hit them
+# Reweighting: move a number without changing a book
 
 A target on a weighted average over books is one linear equation in the weights (Ludomancy Parts 1
 and 2). The solver and the row-count method are this skill's own.
@@ -82,4 +82,4 @@ how many rows each kind of book has.
 
 - Reweighting cannot create a round that was not simulated, and cannot change what happens inside a book: the order of events, the number of steps, where the scatters land.
 - It cannot move two numbers bound by a law apart: tease rate × conversion = trigger rate when every trigger passes through a tease.
-- It changes every belief. After the solve: write, validate, run the book check, analyze again, confirm each linear target at levels 0 and 1, and read every other number afresh.
+- It changes how often every book is drawn, so the round details and the sessions change too. After the solve: write, validate, run the book check of `artube-math-build`, analyze again with `--baseline`, and read all nine headline numbers afresh.
