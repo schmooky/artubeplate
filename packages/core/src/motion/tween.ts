@@ -713,6 +713,8 @@ export class Tween extends Playback {
 
   /** @internal */
   render(totalTime: number, suppressEvents = false, force = false): this {
+    // Killed by one of its own callbacks, it stops there. Killed before and now moved by hand, its callbacks still fire (it writes nothing: it let go of its targets).
+    const wasKilled = this._killed;
     const prevTime = this._time;
     const tDur = this._tDur;
     const dur = this._dur;
@@ -762,12 +764,12 @@ export class Tween extends Playback {
       if (!this._act && this._ts) this._act = true;
       if (!prevTime && tTime && !suppressEvents && !prevIteration) {
         this._fire('onStart');
-        if (this._tTime !== tTime || this._killed) return this;
+        if (this._tTime !== tTime || (this._killed && !wasKilled)) return this;
       }
       if (this._tl) this._tl.render(this._tl._dur * ratio, suppressEvents, force);
       else this._write(ratio);
       if (this._onUpdate && !suppressEvents) this._fire('onUpdate');
-      if (this._killed) return this;
+      if (this._killed && !wasKilled) return this;
       if ((tTime === this._tDur || !tTime) && this._tTime === tTime) {
         if (totalTime && tTime === this._tDur && this._ts > 0) removeFromParent(this, true);
         if (!suppressEvents && (tTime || prevTime || isYoyo) && tTime === tDur) {
@@ -1172,6 +1174,8 @@ export class Timeline extends Playback {
 
   /** @internal */
   render(totalTime: number, suppressEvents = false, force = false): this {
+    // Killed by one of its own callbacks, it stops there. Killed before and now moved by hand, it plays what it is asked to.
+    const wasKilled = this._killed;
     let prevTime = this._time;
     let tDur = this._root ? 0 : this._dirty ? this.totalDuration() : this._tDur;
     let dur = this._dur;
@@ -1227,7 +1231,7 @@ export class Timeline extends Playback {
             this.render(dur, suppressEvents);
             this._lock = 0;
             this._tTime = tTime;
-            if (dur !== this._time || prevPaused !== !this._ts || this._killed) return this;
+            if (dur !== this._time || prevPaused !== !this._ts || (this._killed && !wasKilled)) return this;
             dur = this._dur;
             tDur = this._tDur;
           }
@@ -1246,7 +1250,7 @@ export class Timeline extends Playback {
       }
       if (!prevTime && tTime && dur && !suppressEvents && !prevIteration) {
         this._fire('onStart');
-        if (this._tTime !== tTime || this._killed) return this;
+        if (this._tTime !== tTime || (this._killed && !wasKilled)) return this;
       }
       let child = this._first;
       while (child) {
@@ -1266,7 +1270,7 @@ export class Timeline extends Playback {
       }
       if (this._root) return this;
       if (this._onUpdate && !suppressEvents) this._fire('onUpdate');
-      if (this._killed) return this;
+      if (this._killed && !wasKilled) return this;
       if (((tTime === tDur && this._tTime >= this.totalDuration()) || (!tTime && prevTime)) && (prevStart === this._start || Math.abs(timeScale) !== Math.abs(this._ts)) && !this._lock) {
         if ((totalTime || !dur) && tTime === tDur && this._ts > 0) removeFromParent(this, true);
         if (!suppressEvents && !(totalTime < 0 && !prevTime) && (tTime || prevTime || !tDur) && tTime === tDur && totalTime >= 0) {

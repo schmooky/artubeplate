@@ -646,6 +646,38 @@ describe('promises and kills', () => {
     expect(o.x).toBeLessThan(1);
   });
 
+  it('a killed animation moved to its end by hand completes: its onComplete fires and it settles', async () => {
+    // What a skip does (`progress(1)`) to an animation something else has already stopped.
+    const clock = manual();
+    const o = { x: 0, y: 0 };
+    const fired: string[] = [];
+    let settled = 0;
+    const tl = clock.tweens.timeline({ onComplete: () => fired.push('timeline complete'), onInterrupt: () => fired.push('timeline interrupt') });
+    tl.to(o, { x: 100, duration: 1, ease: 'none', onComplete: () => fired.push('x complete') });
+    void tl.then(() => settled++);
+    clock.tick(200);
+    tl.kill();
+    expect(o.x).toBe(20);
+    tl.progress(1);
+    expect(o.x).toBe(100);
+    expect(fired).toEqual(['timeline interrupt', 'x complete', 'timeline complete']);
+    for (let i = 0; i < 5; i++) await Promise.resolve();
+    expect(settled).toBe(1);
+    clock.tick(2000); // it is off the clock: nothing more happens
+    expect(fired).toHaveLength(3);
+
+    // A tween let go of its targets when it was killed: it writes nothing, and its callback still fires.
+    const t = clock.tweens.to(o, { y: 100, duration: 1, ease: 'none', onComplete: () => fired.push('y complete') });
+    void t.then(() => settled++);
+    clock.tick(200);
+    t.kill();
+    t.progress(1);
+    expect(o.y).toBe(20);
+    expect(fired.at(-1)).toBe('y complete');
+    for (let i = 0; i < 5; i++) await Promise.resolve();
+    expect(settled).toBe(2);
+  });
+
   it('killTweensOf reaches tweens on timelines, paused ones too, and leaves other targets alone', () => {
     const clock = manual();
     const a = { x: 0 };
@@ -702,6 +734,37 @@ describe('where it does not do what GSAP did, on purpose', () => {
     // Step 41 is the first frame of the fourth play, the same as the first frame of the second (15).
     expect(trace.samples[42]).toEqual(trace.samples[16]);
     expect(trace.samples[42]!.slice(0, 5)).toEqual([25, 0, 0, -5, 8]);
+  });
+
+  it('a jump over the end of a play plays every play it crosses, and the timeline completes', () => {
+    // GSAP fires the first play's callbacks only and never completes the timeline (what awaits
+    // it waits for ever) when one frame, or `totalProgress(1)`, takes a timeline that repeats
+    // with no repeat delay from the middle of a play to its very end.
+    const clock = manual();
+    const o = { x: 0 };
+    const fired: string[] = [];
+    const twice = () =>
+      clock.tweens
+        .timeline({ repeat: 1, onComplete: () => fired.push('complete') })
+        .to(o, { x: 100, duration: 1, ease: 'none', onStart: () => fired.push('x start'), onComplete: () => fired.push('x complete') })
+        .call(() => fired.push('call'), [], 0.5);
+    const both = ['x complete', 'call', 'x start', 'x complete', 'call', 'complete'];
+
+    const skipped = twice();
+    clock.tick(200);
+    expect(fired).toEqual(['x start']);
+    fired.length = 0;
+    skipped.totalProgress(1);
+    expect(fired).toEqual(both);
+    expect(o.x).toBe(100);
+
+    fired.length = 0;
+    twice();
+    clock.tick(200);
+    fired.length = 0;
+    clock.tick(5000); // one frame longer than both plays (a clock ticked by hand does not cap a frame)
+    expect(fired).toEqual(both);
+    expect(clock.animations()).toHaveLength(0);
   });
 
   it('a timeline with no length that repeats fires what it holds once a play, and completes', () => {

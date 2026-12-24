@@ -311,7 +311,8 @@ await tl.play();
   with `.in`, `.out`, `.inOut`, `steps(n)`, or your own function.
 - An animation can `pause()`, `resume()`, `play(from)`, `kill()`, be moved with `time()`,
   `progress()`, `totalProgress()`, sped up with `timeScale()`, and awaited. A killed animation
-  never settles its promise: give it an `onInterrupt` if something waits on it.
+  never settles its promise unless it is then moved to its end by hand (`progress(1)`): give it
+  an `onInterrupt` if something waits on it.
 - A setting it does not take, a property that is not a number or an ease it cannot read throws
   when the tween is made. A callback that throws, or a target that can no longer be written (a
   destroyed sprite), stops its own tween and is reported; the frame and the other tweens go on.
