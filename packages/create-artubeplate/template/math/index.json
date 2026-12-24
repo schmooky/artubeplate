@@ -245,12 +245,8 @@
         {
           "id": "frames",
           "title": "Framed symbols",
-          "text": "A paying symbol on reels 2 to 5 can land in a frame. When a framed symbol is part of a win it does not leave: it turns into a Wild where it stands, for the next cascade. The frame is used up by that."
-        },
-        {
-          "id": "maxWin",
-          "title": "Maximum win",
-          "text": "A round can pay 5,000x the bet at most. A round that reaches it ends at once, and the free spins left are not played."
+          "text": "A paying symbol on reels 2 to 5 can land in a frame. When a framed symbol is part of a win it does not leave: it turns into a Wild where it stands, for the next cascade. The frame is used up by that.",
+          "symbol": "W"
         }
       ],
       "bonus": {

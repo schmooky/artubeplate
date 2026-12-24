@@ -184,13 +184,21 @@ const info = (mode: string, multiplier: number): RoundInfo => {
 };
 
 const source = dirSource(dir);
-const manifest = JSON.parse(await source.text('index.json')) as { modes: Array<{ name: string; events: string; weights: string }> };
+const manifest = JSON.parse(await source.text('index.json')) as { settings: { gameModes: Array<{ name: string; cost: number }> }; modes: Array<{ name: string; events: string; weights: string }> };
 let failed = 0;
 /** The set as the mock server holds it: per mode, each row's payout in credits and its book line. */
 const table = new Map<string, { payouts: number[]; lines: string[] }>();
 for (const mode of manifest.modes) {
   const payouts: number[] = [];
-  for await (const line of source.lines(mode.weights)) payouts.push(Number(line.split(',')[2]));
+  const weights: number[] = [];
+  for await (const line of source.lines(mode.weights)) {
+    const [, weight, multiplier] = line.split(',');
+    weights.push(Number(weight));
+    payouts.push(Number(multiplier));
+  }
+  // What the table gives a player, from the weights the platform draws by.
+  const price = (manifest.settings.gameModes.find((m) => m.name === mode.name)?.cost ?? BET_CREDIT) / BET_CREDIT;
+  const featureWins: Array<[win: number, weight: number]> = [];
   let row = 0;
   let bad = 0;
   let cascades = 0;
@@ -225,6 +233,7 @@ for (const mode of manifest.modes) {
       }
     }
     if (wildWon) turned++;
+    if (model.free) featureWins.push([model.free.win, weights[row]!]);
     if (!problem && walk(credits, line) !== wildWon) problem = `the framedToWild scenario says ${!wildWon}, the model says ${wildWon}`;
     if (problem) {
       if (bad < 5) console.error(`[verify] ${mode.name} row ${row}: ${problem}`);
@@ -238,6 +247,35 @@ for (const mode of manifest.modes) {
   }
   failed += bad;
   console.log(`[verify] ${mode.name}: ${row} books, ${spins} spins, ${cascades} paying cascades, ${turned} books where a turned Wild wins: ${bad ? `${bad} FAILED` : 'all agree with their rows'}`);
+
+  let total = 0, paid = 0, paidSq = 0, hit = 0, overPrice = 0, top = 0, topWeight = 0;
+  payouts.forEach((credits, i) => {
+    const w = weights[i]!;
+    const x = credits / BET_CREDIT;
+    total += w;
+    paid += w * x;
+    paidSq += w * x * x;
+    if (x > 0) hit += w;
+    if (x >= price) overPrice += w;
+    if (x > top) { top = x; topWeight = 0; }
+    if (x === top) topWeight += w;
+  });
+  const mean = paid / total;
+  featureWins.sort((a, b) => a[0] - b[0]);
+  const featureWeight = featureWins.reduce((s, [, w]) => s + w, 0);
+  let seen = 0, median = 0, under10 = 0, featureOverPrice = 0, featureSum = 0;
+  for (const [win, w] of featureWins) {
+    if (seen < featureWeight / 2 && seen + w >= featureWeight / 2) median = win;
+    seen += w;
+    featureSum += win * w;
+    if (win < 10) under10 += w;
+    if (win >= BUY_COST) featureOverPrice += w;
+  }
+  const share = (v: number, d = 1): string => `${(v * 100).toFixed(d)}%`;
+  console.log(
+    `[verify] ${mode.name}: RTP ${share(mean / price, 3)}, hit ${share(hit / total)}, pays the price or more ${share(overPrice / total)}, SD ${(Math.sqrt(paidSq / total - mean * mean) / price).toFixed(1)} x the price, top ${top}x 1 in ${Math.round(total / topWeight).toLocaleString('en-US')}` +
+      `\n[verify] ${mode.name}: free spins 1 in ${(total / featureWeight).toFixed(1)}, mean ${(featureSum / featureWeight).toFixed(1)}x, median ${median}x, under 10x ${share(under10 / featureWeight)}, ${BUY_COST}x or more ${share(featureOverPrice / featureWeight)} (${featureWins.length} books)`,
+  );
 }
 
 // ── the named scenarios ──────────────────────────────────────────────────────

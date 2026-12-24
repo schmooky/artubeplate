@@ -52,7 +52,6 @@ const TEXTS = {
     `In the free spins the multiplier trail is ${TRAIL.free.map((m) => `x${m}`).join(', ')}, framed symbols land more often, and ${FS_RETRIGGER} or more Scatters add spins: ${retriggers}. ` +
     'The free spins play at the bet of the round that won them.',
   buy: `Buy the free spins: the round opens on ${FS_TRIGGER} or more Scatters and the free spins start at once.`,
-  maxWin: `A round can pay ${WIN_CAP.toLocaleString('en-US')}x the bet at most. A round that reaches it ends at once, and the free spins left are not played.`,
 };
 
 export const CLIENT_CONFIG = {
@@ -72,8 +71,7 @@ export const CLIENT_CONFIG = {
   features: [
     { id: 'cascade', title: 'Cascades', text: TEXTS.cascade },
     { id: 'trail', title: 'Multiplier trail', text: TEXTS.trail },
-    { id: 'frames', title: 'Framed symbols', text: TEXTS.frames },
-    { id: 'maxWin', title: 'Maximum win', text: TEXTS.maxWin },
+    { id: 'frames', title: 'Framed symbols', text: TEXTS.frames, symbol: 'W' },
   ],
   bonus: {
     name: 'Free spins',

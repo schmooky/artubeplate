@@ -43,28 +43,28 @@ const SCARCE: Sym[][] = [['L1', 'L4', 'H2'], ['L2', 'L5', 'H3'], ['L3', 'H4', 'H
 // seldom goes far, a high run starts seldom and goes far when it does.
 //                           H1   H2  H3   H4  L1  L2  L3  L4  L5
 export const BASE: ReelRecipe = {
-  symbols: [1, 1.5, 2, 2.5, 10, 10, 11, 12, 12],
-  right: [6, 7, 8, 9, 1.2, 1.2, 1.2, 1.2, 1.2],
+  symbols: [0.8, 1.2, 1.6, 2, 10, 10, 11, 12, 12],
+  right: [5, 6, 7, 8, 0.6, 0.6, 0.6, 0.6, 0.6],
   wild: 0.5,
-  scatter: 1.625,
+  scatter: 1.3935,
   scarce: SCARCE,
   scarcity: 0.145,
   stack: 0.3,
   frame: [0, 0.06, 0.06, 0.06, 0.06, 0],
 };
 export const FREE: ReelRecipe = {
-  symbols: [2, 3, 3.5, 4, 10, 10, 11, 12, 12],
+  symbols: [1.5, 2, 2.5, 3, 10, 10, 11, 12, 12],
   right: [6, 7, 8, 9, 2, 2, 2, 2, 2],
-  wild: 1,
+  wild: 0.3,
   scatter: 1,
   scarce: SCARCE,
-  scarcity: 0.3,
-  stack: 0.35,
-  frame: [0, 0.15, 0.15, 0.15, 0.15, 0],
+  scarcity: 0.4203,
+  stack: 0.2,
+  frame: [0, 0.1, 0.1, 0.1, 0.1, 0],
 };
 
 /** What a bought round opens on: scatters on the board → weight. */
-export const BUY_SCATTERS: Record<number, number> = { 4: 80, 5: 17, 6: 3 };
+export const BUY_SCATTERS: Record<number, number> = { 4: 930, 5: 67, 6: 3 };
 
 export interface Tune {
   base: ReelRecipe;
