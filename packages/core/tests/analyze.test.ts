@@ -111,11 +111,11 @@ describe('level 0: the payout', () => {
   });
 
   it('reports the payout level alone when the books have no events, and says so', async () => {
-    const art = await load([{ name: 'base', cost: 100, rows: [[0, 7, 0], [1, 2, 200], [2, 1, 500]] }]);
+    const art = await load([{ name: 'base', cost: 100, rows: [[0, 7, 0], [1, 2, 230], [2, 1, 500]] }]);
     const report = await analyzeMath(art, { sessions: 200 });
     const m = report.modes[0]!;
     expect(m.level).toBe(0);
-    expect(m.payout.rtp).toBeCloseTo(0.9, 12);
+    expect(m.payout.rtp).toBeCloseTo(0.96, 12);
     expect([m.events, m.belief, m.audit, m.sessions]).toEqual([null, null, null, null]);
     expect(m.notes.join(' ')).toMatch(/only the payout level/);
     // Without events most of the analysis is missing: a warning, and the coverage says what was skipped.
@@ -123,9 +123,13 @@ describe('level 0: the payout', () => {
     const line = (id: string) => report.overview!.coverage.find((c) => c.id === id)!;
     expect(line('books').status).toBe('warn');
     expect(line('rtp').status).toBe('pass');
+    expect(line('rtpRange')).toMatchObject({ status: 'pass', reason: 'base 96%: inside 95% to 98%, and within 0.1 points of the declared RTP.' });
+    // The rows of the TRC that need the manifest and every book come from `math validate`: the library alone skips them.
+    expect(line('featureBuy').status).toBe('skip');
+    expect(line('rulesInputs').status).toBe('skip');
     // The headline numbers the payout cannot give say so instead of showing a guess.
     const core = Object.fromEntries(report.overview!.core.map((c) => [c.id, c.values[0]!]));
-    expect(core['rtp']).toMatchObject({ text: '90%', status: 'pass' });
+    expect(core['rtp']).toMatchObject({ text: '96%', status: 'pass' });
     expect(core['featureShare']!.status).toBe('skip');
     expect(core['triggerRate']!.status).toBe('skip');
     expect(check(m, 'T1').pass).toBe(true);
@@ -344,10 +348,13 @@ describe('findings on a bad table', () => {
   it('gives the verdict, the fixes in the order to work in, and the coverage', () => {
     const o = report.overview!;
     expect(o.verdict).toMatchObject({ status: 'fail', title: 'Not sound' });
-    expect(o.verdict.summary).toMatch(/^The math or the data is wrong: 2 errors to correct before anything else\./);
+    expect(o.verdict.summary).toMatch(/^The math or the data is wrong: 3 errors to correct before anything else\./);
     expect(o.verdict.profile).toHaveLength(1);
     // Errors first, then the data that cannot be trusted, then the headline numbers in their order.
-    expect(o.fixes.map((f) => f.id).slice(0, 4)).toEqual(['rtp-declared', 'payout-above-cap', 'thin-data', 'feature-thin']);
+    // The weights pay 92.5%: outside Artube's 95% to 98% (TRC row 68), and not what the manifest declares.
+    expect(o.fixes.map((f) => f.id).slice(0, 5)).toEqual(['rtp-range', 'rtp-declared', 'payout-above-cap', 'thin-data', 'feature-thin']);
+    expect(o.fixes[0]).toMatchObject({ severity: 'error', modes: ['base'] });
+    expect(o.fixes[0]!.wrong).toMatch(/The weights pay 92\.5%, below Artube's 95% to 98% \(declared: 96%\)/);
     const order = o.fixes.map((f) => f.id);
     expect(order.indexOf('feature-heavy')).toBeLessThan(order.indexOf('real-wins-rare'));
     expect(order.indexOf('real-wins-rare')).toBeLessThan(order.indexOf('tingle'));
@@ -359,6 +366,8 @@ describe('findings on a bad table', () => {
     expect(Object.keys(line)).toEqual([...COVERAGE_IDS]);
     expect(line['rtp']).toMatchObject({ status: 'fail' });
     expect(line['rtp']!.reason).toMatch(/92\.5000%.*declares 96%/);
+    expect(line['rtpRange']).toMatchObject({ status: 'fail' });
+    expect(line['rtpRange']!.reason).toMatch(/^base: The weights pay 92\.5%, below Artube's 95% to 98%/);
     expect(line['maxWin']).toMatchObject({ status: 'fail' });
     expect(line['maxWin']!.reason).toMatch(/1 book of "base" pays more than the cap of 50×/);
     expect(line['books']!.status).toBe('pass');
@@ -369,7 +378,7 @@ describe('findings on a bad table', () => {
     expect(coverageComplete(o.coverage)).toBe(false);
     // The headline numbers that are off name the finding they raise.
     const core = Object.fromEntries(o.core.map((c) => [c.id, c.values[0]!]));
-    expect(core['rtp']).toMatchObject({ status: 'fail', finding: 'rtp-declared', text: '92.5%' });
+    expect(core['rtp']).toMatchObject({ status: 'fail', finding: 'rtp-range', text: '92.5%' });
     expect(core['maxWin']).toMatchObject({ status: 'fail', finding: 'payout-above-cap' });
     expect(core['hitRate']).toMatchObject({ status: 'pass', text: '35%' });
     expect(core['triggerRate']).toMatchObject({ status: 'warn', text: '1 in 50' });
@@ -663,7 +672,7 @@ describe('the report', () => {
       const card = new RegExp(`<article class="num [a-z]+" id="n-${n.id}"[^>]*>([\\s\\S]*?)</article>`).exec(html)?.[1] ?? '';
       expect(card, n.id).toContain(`<h3>${n.label}</h3>`);
       for (const v of n.values) expect(card, `${n.id} ${v.mode}`).toContain(`${v.text}`);
-      for (const [name, text] of [['Means', n.means], ['Healthy', n.healthy], ['When off', n.feels], ['Lever', n.lever]] as const) expect(card, `${n.id} ${name}`).toContain(`<dt>${name}</dt><dd>${text.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#39;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</dd>`);
+      for (const [name, text] of [['Means', n.means], ['Healthy', n.healthy], ['When off', n.feels], ['Lever', n.lever]] as const) expect(card, `${n.id} ${name}`).toContain(`<dt>${name}</dt><dd>${text.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</dd>`);
     }
     for (const c of o.coverage) expect(html, c.id).toContain(`data-coverage="${c.id}" data-status="${c.status}"`);
     // And so does the terminal: one row for each number, the coverage lines that do not pass.
@@ -689,7 +698,7 @@ describe('the report', () => {
     expect(lines[first + 1]).toMatch(/^ {6}feels: \S/);
     expect(lines[first + 2]).toMatch(/^ {6}change: \S/);
     // A row for each headline number: one column for each mode, then the healthy range.
-    expect(lines.find((l) => l.startsWith('  RTP '))).toMatch(/96\.2% ✓ +96\.2% ✓ +96\.2% ✓ +declared, within 0\.1/);
+    expect(lines.find((l) => l.startsWith('  RTP '))).toMatch(/96\.2% ✓ +96\.2% ✓ +96\.2% ✓ +95% to 98%, as declared/);
     expect(lines.find((l) => l.startsWith('  Feature frequency '))).toMatch(/1 in 161 ✓ +every round +1 in 142 ▲/);
     // The notes are a count, and a list on request.
     const infos = report.issues.filter((i) => i.severity === 'info').length;

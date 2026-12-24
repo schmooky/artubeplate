@@ -38,6 +38,8 @@ export class WeightsAccumulator {
   private readonly byM = new Map<bigint, { weight: bigint; count: number; firstLine: number }>();
   /** Multiplier per row, in order, kept (as numbers) so books can be cross-checked. */
   readonly multipliers: number[] = [];
+  /** Weight per row, in order, kept (as numbers) with the multipliers: a share of rounds needs them. */
+  readonly weights: number[] = [];
 
   constructor(
     private readonly mode: string,
@@ -108,7 +110,10 @@ export class WeightsAccumulator {
     this.sumWM2 += weight * mult * mult;
     if (mult > 0n) this.hitW += weight;
     if (mult > this.maxM) this.maxM = mult;
-    if (this.opts.keepMultipliers !== false) this.multipliers.push(Number(mult));
+    if (this.opts.keepMultipliers !== false) {
+      this.multipliers.push(Number(mult));
+      this.weights.push(Number(weight));
+    }
   }
 
   /** Close the table: the checks that need every row. */

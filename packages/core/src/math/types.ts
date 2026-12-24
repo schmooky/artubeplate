@@ -9,6 +9,7 @@
 // Source of truth: https://docs-review.artube-888.live/en/backend/rgs/preparing-math/
 
 import type { PayoutStep } from './payoutStep';
+import type { TrcCheck } from './trc';
 
 /** Every documented limit, in one place (the Hub rejects a set that breaks any of them). */
 export const LIMITS = Object.freeze({
@@ -112,11 +113,22 @@ export interface ModeReport {
   weightsBytes: number;
   /** The payouts' step and the Bet Factor it needs (null: the mode never pays). */
   payoutStep: PayoutStep | null;
+  /**
+   * Bonus feature id (`freeSpins`, `holdAndWin`, `pick`, `wheel`, `feature`) to the share of the
+   * mode's rounds, by weight, that enter it first. Missing when the books were not read.
+   */
+  bonusFeatures?: Record<string, number>;
 }
 
 export interface ValidationReport {
+  /** The Hub would accept the upload: no issue of level `error`. The TRC rows are not part of it (see `trc`). */
   ok: boolean;
   manifest?: ArtubeManifest;
   modes: ModeReport[];
   issues: Issue[];
+  /**
+   * The rows of Artube's TRC a math folder can prove, each with a stable id and `pass`, `warn`,
+   * `fail` or `skip` (see `./trc`). Missing only when index.json could not be read.
+   */
+  trc?: TrcCheck[];
 }

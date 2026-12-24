@@ -12,6 +12,7 @@
 // a headline number that is off.
 
 import { odds, oddsShort, plain, share as percent } from './headline';
+import { rtpRangeOf } from '../math/trc';
 import type { CoreNumber, CoreValue, ModeKind, ModeReport, Status, Target } from './types';
 
 export const CORE_IDS = ['rtp', 'featureShare', 'hitRate', 'realWinRate', 'volatility', 'maxWin', 'triggerRate', 'typicalFeature', 'lasting'] as const;
@@ -113,16 +114,19 @@ const SPECS: Spec[] = [
     label: 'RTP',
     question: 'Does the game pay what it declares?',
     means: 'The share of all money bet that the game pays back in the long run, exact from the weights.',
-    healthy: 'Within 0.1 points of the RTP the manifest declares. The Hub rejects a set that is more than 0.5 points off, and every mode of one game should pay the same share.',
+    healthy: "Inside Artube's 95% to 98%, and within 0.1 points of the RTP the manifest declares. Artube's review rejects a mode outside the range, the Hub rejects a set that is more than 0.5 points off, and every mode of one game should pay the same share.",
     feels: 'One session never shows it. Over months a lower RTP is shorter sessions for everyone, and a mode that pays less than the others is a trap.',
     lever: 'The weights. Scale the weight of the paying books against the dead ones, or reweight in your generator with the declared RTP as the target.',
-    range: 'declared, within 0.1',
+    range: '95% to 98%, as declared',
     read: (m, c) => {
       const p = m.payout;
       const diff = round2(p.rtp * 100) - round2(p.declaredRtp * 100);
       const a = Math.abs(diff);
       const text = rtpText(p.rtp);
       const where = a < 0.005 ? `Equal to the declared ${rtpText(p.declaredRtp)}.` : `${a.toFixed(2)} points ${diff > 0 ? 'above' : 'below'} the declared ${rtpText(p.declaredRtp)}.`;
+      // Row 68 of Artube's TRC: a hard rule, so a target of your own does not replace it.
+      const allowed = rtpRangeOf(p.declaredRtp * 100, p.rtp * 100);
+      if (allowed.code === 'range') return { value: p.rtp, text, status: 'fail', note: `${allowed.reason} Artube's review rejects it (TRC row 68).`, finding: 'rtp-range' };
       if (a > CORE_RANGES.rtpLimit + 1e-9) return { value: p.rtp, text, status: 'fail', note: `${where} The Hub rejects more than 0.5 points.`, finding: 'rtp-declared' };
       const own = c.own('rtp');
       if (own) {

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // artubeplate: the math tooling CLI.
 //
-//   artubeplate math validate <dir>            the Hub's checks, locally (exit 1 on failure)
+//   artubeplate math validate <dir>            the Hub's checks and the math rows of Artube's TRC, locally (exit 1 on failure)
 //   artubeplate math stats <dir>               the same report without failing
 //   artubeplate math from-stake <dir> --out <dir> [options]
 //   artubeplate math pack <dir> --out <dir>    compress/normalize a hand-made set
@@ -14,8 +14,9 @@ import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { validateDir, convertStake, packDir, ensureConfig } from '../node';
 import { oddsText } from '../math/validate';
-import { runAnalyze } from './analyze';
+import { readReader, runAnalyze } from './analyze';
 import { MANIFEST_MODE_TYPES, VOLATILITIES, type ManifestModeType, type ValidationReport, type Volatility } from '../math/types';
+import { trcFailed, type TrcStatus } from '../math/trc';
 
 const useColor = process.stdout.isTTY && !process.env.NO_COLOR;
 const paint = (code: string) => (s: string | number): string => (useColor ? `\x1b[${code}m${s}\x1b[0m` : String(s));
@@ -30,7 +31,7 @@ const HELP = `
 ${bold('artubeplate')}: Artube RGS math tooling
 
 ${bold('Usage')}
-  artubeplate math validate ${cyan('<dir>')} [--json] [--no-books-check]
+  artubeplate math validate ${cyan('<dir>')} [--json] [--no-books-check] [--reader <file.json>]
   artubeplate math stats ${cyan('<dir>')}
   artubeplate math from-stake ${cyan('<stake publish_files>')} --out ${cyan('<dir>')} [options]
   artubeplate math pack ${cyan('<dir>')} --out ${cyan('<dir>')}
@@ -47,7 +48,15 @@ ${bold('validate')}   runs every check Artube Hub runs on upload: the file set (
              ≤ 96 KiB, depth ≤ 64), positional line counts, RTP recomputed exactly
              from the weights (±0.50 pp), and the payout step (whole cents on Artube's
              bet ladder: 0.10× is fine at Bet Factor 1.0, 0.05/0.04/0.02× warn with the
-             Bet Factor to ask for, finer fails). Exit code 1 if the Hub would reject the set.
+             Bet Factor to ask for, finer fails). Then the rows of Artube's TRC that a math
+             folder can prove, each with an id and pass, warn or fail: rtp-range (row 68: every
+             mode inside 95% to 98% and as declared), feature-buy (row 39: every bonus feature
+             in the books has its own mode of type Purchase) and rules-inputs (rows 43 and 44:
+             settings.config carries what the paytable and the rules must show). Exit code 1
+             if the Hub would reject the set or a TRC row fails. --json prints them as "trc".
+  --no-books-check          check the envelope of the books only: no payout cross-check, and
+                            the feature row of the TRC is skipped
+  --reader <file.json>      how to read the events of this game (the same file as for analyze)
 
 ${bold('config')}     writes a starter settings.config (board + symbols, inferred from the base
              mode's books) into index.json when the set has none. The client needs it.
@@ -129,10 +138,30 @@ function printReport(r: ValidationReport, strict: boolean): void {
     const tag = i.level === 'error' ? red('✖ error') : yellow('! warn ');
     console.log(`${tag} ${dim(`[${i.code}]`)} ${i.message}${where ? dim(`  (${where})`) : ''}`);
   }
+  // The rows of Artube's TRC a math folder can prove: one line each, then what is not a pass.
+  const trc = r.trc ?? [];
+  const sign: Record<TrcStatus, string> = { pass: green('✔'), warn: yellow('!'), fail: red('✖'), skip: dim('-') };
+  if (trc.length) {
+    const idWidth = Math.max(...trc.map((c) => c.id.length));
+    const rowsOf = (rows: number[]): string => `row${rows.length > 1 ? 's' : ''} ${rows.join(', ')}`;
+    const rowWidth = Math.max(...trc.map((c) => rowsOf(c.rows).length));
+    console.log(`\n${bold('TRC')}  ${dim("the rows of Artube's checklist a math folder can prove")}`);
+    for (const c of trc) {
+      console.log(`  ${sign[c.status]} ${c.id.padEnd(idWidth)}  ${dim(rowsOf(c.rows).padEnd(rowWidth))}  ${c.status === 'pass' || c.status === 'skip' ? c.reason : c.label}`);
+      if (c.status === 'warn' || c.status === 'fail') for (const i of c.items) if (i.status === 'warn' || i.status === 'fail') console.log(`      ${sign[i.status]} ${dim(`[${i.id}]`)} ${i.reason}`);
+    }
+  }
+  const trcFails = trc.filter((c) => c.status === 'fail').length;
+  const trcWarns = trc.filter((c) => c.status === 'warn').length;
+  const notes = warns.length + trcWarns;
   console.log('');
-  if (r.ok) console.log(green(bold('✔ READY')) + dim(`: the set passes every rule the Hub checks${warns.length ? ` (${warns.length} warning(s))` : ''}.`));
-  else console.log((strict ? red : yellow)(bold('✖ FAILED')) + dim(`: ${errors.length} error(s); the Hub would reject this set.`));
+  if (r.ok && !trcFails) console.log(green(bold('✔ READY')) + dim(`: the set passes every rule the Hub checks${trc.length ? ' and the TRC rows a math folder can prove' : ''}${notes ? ` (${notes} warning(s))` : ''}.`));
+  else if (r.ok) console.log((strict ? red : yellow)(bold('✖ FAILED')) + dim(`: the Hub would accept the upload; ${trcFails} row(s) of Artube's TRC fail, and the review would send the game back.`));
+  else console.log((strict ? red : yellow)(bold('✖ FAILED')) + dim(`: ${errors.length} error(s); the Hub would reject this set${trcFails ? `, and ${trcFails} row(s) of the TRC fail` : ''}.`));
 }
+
+/** The set is not ready: the Hub would reject it, or a row of the TRC fails. */
+const notReady = (r: ValidationReport): boolean => !r.ok || trcFailed(r.trc);
 
 function kv(list: string[] | undefined, name: string): Record<string, string> {
   const out: Record<string, string> = {};
@@ -182,11 +211,12 @@ async function main(): Promise<void> {
     if (!dir) throw new Error(`usage: artubeplate math ${cmd} <dir>`);
     const report = await validateDir(resolve(dir), {
       crossCheckBooks: !values['no-books-check'],
+      ...(values.reader ? { reader: await readReader(values.reader) } : {}),
       onProgress: values.json ? undefined : (m) => process.stderr.write(dim(`  ${m}\n`)),
     });
     if (values.json) console.log(JSON.stringify(report, (_k, v) => (typeof v === 'bigint' ? v.toString() : v), 2));
     else printReport(report, cmd === 'validate');
-    if (cmd === 'validate' && !report.ok) process.exitCode = 1;
+    if (cmd === 'validate' && notReady(report)) process.exitCode = 1;
     return;
   }
 
@@ -219,7 +249,7 @@ async function main(): Promise<void> {
     console.log(dim('\nValidating the result…'));
     const report = await validateDir(out);
     printReport(report, true);
-    if (!report.ok) process.exitCode = 1;
+    if (notReady(report)) process.exitCode = 1;
     return;
   }
 
@@ -228,7 +258,7 @@ async function main(): Promise<void> {
     await packDir(resolve(dir), resolve(values.out), (m) => console.log(m));
     const report = await validateDir(resolve(values.out));
     printReport(report, true);
-    if (!report.ok) process.exitCode = 1;
+    if (notReady(report)) process.exitCode = 1;
     return;
   }
 

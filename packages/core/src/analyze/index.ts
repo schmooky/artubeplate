@@ -12,7 +12,7 @@ export { renderSummary, hasIssueAtLeast, type SummaryPaint, type SummaryOptions 
 export { buildIssues, baseMode, feelOfIssue, FEEL } from './issues';
 // The first screen: the headline numbers, the coverage checklist, the verdict and what to fix.
 export { coreNumbers, coreSpec, modeKind, volatilityClass, costOfFeature, worstStatus, CORE_IDS, CORE_RANGES, VOLATILITY_CLASSES, type CoreId } from './core';
-export { coverageOf, coverageComplete, COVERAGE_IDS, type CoverageId, type CoverageInput } from './coverage';
+export { coverageOf, coverageComplete, contractFrom, COVERAGE_IDS, type CoverageId, type CoverageInput } from './coverage';
 export { buildOverview, overviewOf, fixesOf } from './overview';
 export { feelIssues, feelLimits, feelOf, FEEL_LIMITS, FEEL_RULES, type FeelLimits } from './feel';
 export { HEADLINE, ONE_PAGE, headline, headlineSpec, formatValue, type HeadlineSpec } from './headline';

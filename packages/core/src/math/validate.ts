@@ -2,6 +2,10 @@
 // positional correspondence, limits, one zstd stream per file, and RTP recomputed exactly from
 // the weights), so a set is known-good BEFORE it is uploaded. Storage-agnostic: the CLI feeds
 // it files from disk, a test feeds it buffers.
+//
+// After the Hub's rules come the rows of Artube's TRC that a math folder can prove (`./trc`):
+// the RTP range, a purchase mode for every bonus feature, the inputs of the rules. They are the
+// `trc` of the report, not `issues`: `ok` still means "the Hub accepts the upload".
 
 import { parseManifest, requiredFiles } from './manifest';
 import { WeightsAccumulator, exactRtp, round2, rtpPasses, ratio, type WeightsSummary } from './weights';
@@ -9,6 +13,8 @@ import { payoutStep } from './payoutStep';
 import { BooksAccumulator } from './books';
 import { inspectZstdFrames, frameProblem, type ByteReader } from './zstdFrame';
 import { LIMITS, type Issue, type ModeReport, type ValidationReport } from './types';
+import { TRC_BONUS_FEATURES, trcFeatureBuy, trcRtpRange, trcRulesInputs, type ModeFeatures } from './trc';
+import { artubeBookReader, type ArtubeReaderOptions, type BookReader } from '../analyze/reader';
 
 /** A flat folder of files, as the validator needs to see it. */
 export interface ArtifactSource {
@@ -23,13 +29,26 @@ export interface ArtifactSource {
 }
 
 export interface ValidateOptions {
-  /** Cross-check each book's own `payoutMultiplier` against its weights row (default true). */
+  /**
+   * Look inside the books (default true): cross-check each book's own `payoutMultiplier` against
+   * its weights row, and read its events for the bonus features (TRC row 39). `false` checks the
+   * envelope only, and the feature row is skipped.
+   */
   crossCheckBooks?: boolean;
+  /**
+   * How to read the events of this game, for the bonus features: the options of the kit's reader
+   * (the same as `math analyze --reader`), or a reader of your own. Default: the kit's event
+   * contract with `settings.config`.
+   */
+  reader?: ArtubeReaderOptions | BookReader;
   /** Called as each mode starts / finishes (CLI progress). */
   onProgress?: (msg: string) => void;
 }
 
 const TAIL_X = [10, 100, 1000];
+/** The step mechanics that open a bonus feature. `feature` is not a mechanic: it is the reader's own flag. */
+const BONUS_MECHANICS = new Set(Object.keys(TRC_BONUS_FEATURES).filter((k) => k !== 'feature'));
+const isReader = (r: ArtubeReaderOptions | BookReader | undefined): r is BookReader => typeof (r as BookReader | undefined)?.read === 'function';
 
 export async function validateArtifact(src: ArtifactSource, opts: ValidateOptions = {}): Promise<ValidationReport> {
   const issues: Issue[] = [];
@@ -64,6 +83,8 @@ export async function validateArtifact(src: ArtifactSource, opts: ValidateOption
   let uncompressedTotal = 0;
   const byName = new Map(manifest.settings.gameModes.map((g) => [g.name, g]));
   const betCredit = manifest.settings.betCredit;
+  const reader: BookReader | null = opts.crossCheckBooks === false ? null : isReader(opts.reader) ? opts.reader : artubeBookReader(manifest.settings.config, opts.reader ?? {});
+  const features: ModeFeatures[] = [];
 
   for (const mode of manifest.modes) {
     const gm = byName.get(mode.name)!;
@@ -100,7 +121,32 @@ export async function validateArtifact(src: ArtifactSource, opts: ValidateOption
     const w: WeightsSummary = wAcc.finish();
     issues.push(...wAcc.issues);
 
-    const bAcc = new BooksAccumulator(mode.name, mode.events, opts.crossCheckBooks === false ? undefined : wAcc.multipliers);
+    // The bonus feature each round enters first, by weight: the first step of a bonus mechanic,
+    // else the feature the reader flags. A feature that starts inside another one is not an entry.
+    const price = gm.cost / betCredit;
+    const seen = { weight: 0, read: 0, freeSpins: false, retriggers: false, entered: new Map<string, number>() };
+    const onBook = (book: unknown, lineNo: number): void => {
+      const weight = wAcc.weights[lineNo - 1];
+      if (!reader || weight === undefined) return;
+      seen.weight += weight;
+      let reading: ReturnType<BookReader['read']> = null;
+      try {
+        reading = reader.read(book, { mode: mode.name, row: lineNo - 1, payout: (wAcc.multipliers[lineNo - 1] ?? 0) / betCredit, price });
+      } catch {
+        // A book the reader cannot read is no feature here; the analysis reports it.
+      }
+      if (!reading) return;
+      seen.read++;
+      let entry: string | null = null;
+      for (const step of reading.steps) {
+        if (step.mechanic === 'freeSpins') seen.freeSpins = true;
+        if (!entry && step.mechanic && BONUS_MECHANICS.has(step.mechanic)) entry = step.mechanic;
+      }
+      if (!entry && reading.facts.feature) entry = 'feature';
+      if ((reading.facts.retriggers ?? 0) > 0) seen.retriggers = true;
+      if (entry) seen.entered.set(entry, (seen.entered.get(entry) ?? 0) + weight);
+    };
+    const bAcc = new BooksAccumulator(mode.name, mode.events, opts.crossCheckBooks === false ? undefined : wAcc.multipliers, reader ? onBook : undefined);
     n = 0;
     try {
       for await (const line of src.lines(mode.events)) bAcc.push(line, ++n);
@@ -111,6 +157,8 @@ export async function validateArtifact(src: ArtifactSource, opts: ValidateOption
     bAcc.finish(w.rows);
     issues.push(...bAcc.issues);
     uncompressedTotal += w.bytes + bAcc.bytes;
+    const bonusFeatures = Object.fromEntries([...seen.entered].map(([f, weight]) => [f, seen.weight > 0 ? weight / seen.weight : 0]));
+    if (reader) features.push({ mode: mode.name, type: gm.type ?? 'None', price, books: bAcc.rows, read: seen.read, entries: bonusFeatures, freeSpins: seen.freeSpins, retriggers: seen.retriggers });
 
     const actualExact = exactRtp(w.sumWM, w.sumW, gm.cost);
     const actual = round2(actualExact);
@@ -174,6 +222,7 @@ export async function validateArtifact(src: ArtifactSource, opts: ValidateOption
       booksBytes: bAcc.bytes,
       weightsBytes: w.bytes,
       payoutStep: step,
+      ...(reader ? { bonusFeatures } : {}),
     });
   }
 
@@ -182,7 +231,15 @@ export async function validateArtifact(src: ArtifactSource, opts: ValidateOption
   if (uncompressedTotal > LIMITS.totalUncompressedBytes)
     issues.push({ level: 'error', code: 'set-too-large-raw', message: `The set is ${uncompressedTotal} bytes uncompressed; the limit is 50 GiB.` });
 
-  return { ok: !issues.some((i) => i.level === 'error'), manifest, modes, issues };
+  // The rows of the TRC, after the Hub's rules. What the books show is unknown when no book was read.
+  const read = features.some((f) => f.read > 0);
+  const trc = [
+    trcRtpRange(modes.map((m) => ({ name: m.name, declaredRtp: m.declaredRtp, actualRtp: m.actualRtp }))),
+    trcFeatureBuy(reader ? features : null),
+    trcRulesInputs(manifest, read ? { freeSpins: features.some((f) => f.freeSpins), retriggers: features.some((f) => f.retriggers) } : null),
+  ];
+
+  return { ok: !issues.some((i) => i.level === 'error'), manifest, modes, issues, trc };
 }
 
 /** "1 in 1,234,567" for a probability (or "never"). */

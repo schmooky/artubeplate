@@ -6,6 +6,7 @@
 // stakes too, so a 100× buy has price 100. Shares are 0..1.
 
 import type { ArtubeReaderOptions, BookReader } from './reader';
+import type { TrcCheck } from '../math/trc';
 
 export const REPORT_VERSION = 3;
 /** Saved reports this version still reads as a `baseline`. */
@@ -644,11 +645,13 @@ export interface Overview {
   coverage: CoverageItem[];
 }
 
-/** The result of the Hub's upload checks (`math validate`) on the same folder. */
+/** The result of `math validate` on the same folder: the Hub's upload checks, and the rows of Artube's TRC it can prove. */
 export interface ContractResult {
   ok: boolean;
   errors: string[];
   warnings: string[];
+  /** The TRC rows (`rtp-range`, `feature-buy`, `rules-inputs`) as the validator found them. Missing: those coverage lines are skipped. */
+  trc?: TrcCheck[];
 }
 
 export interface AnalysisReport {

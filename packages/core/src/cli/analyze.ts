@@ -5,7 +5,7 @@
 import { mkdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { loadArtifactDir, validateDir } from '../node';
-import { analyzeMath, BASELINE_VERSIONS, FEEL_LIMITS, hasIssueAtLeast, headlineSpec, readerOptionsFromJson, renderReportHtml, renderSummary, REPORT_VERSION, type AnalysisReport, type AnalyzeOptions, type ArtubeReaderOptions, type ContractResult, type SummaryPaint, type Target } from '../analyze';
+import { analyzeMath, BASELINE_VERSIONS, contractFrom, FEEL_LIMITS, hasIssueAtLeast, headlineSpec, readerOptionsFromJson, renderReportHtml, renderSummary, REPORT_VERSION, type AnalysisReport, type AnalyzeOptions, type ArtubeReaderOptions, type ContractResult, type SummaryPaint, type Target } from '../analyze';
 
 export interface AnalyzeCommand {
   dir: string;
@@ -71,7 +71,7 @@ async function readTargets(path: string): Promise<Record<string, Target>> {
  * `{ "scatter": "S", "triggerCount": 3, "featureEvent": "bonusStart",
  *    "stepEvents": { "tumbleBoard": false, "respin": { "label": "Respin", "mechanic": "holdAndWin", "fact": "left", "money": "win" } } }`.
  */
-async function readReader(path: string): Promise<ArtubeReaderOptions> {
+export async function readReader(path: string): Promise<ArtubeReaderOptions> {
   let data: unknown;
   try {
     data = JSON.parse(await readFile(resolve(path), 'utf8'));
@@ -130,16 +130,9 @@ async function readBaseline(path: string, options: AnalyzeOptions, progress: (m:
   return r as AnalysisReport;
 }
 
-/** The Hub's upload checks on the folder, as the coverage checklist reads them. */
-async function contractOf(dir: string, progress: (m: string) => void): Promise<ContractResult> {
-  const v = await validateDir(dir, { onProgress: (m) => progress(`validate ${m}`) });
-  // The same message in several modes is one line.
-  const lines = (level: 'error' | 'warn'): string[] => {
-    const byText = new Map<string, string[]>();
-    for (const i of v.issues) if (i.level === level) byText.set(i.message, [...(byText.get(i.message) ?? []), ...(i.mode ? [i.mode] : [])]);
-    return [...byText].map(([message, modes]) => (modes.length ? `${modes.join(', ')}: ${message}` : message));
-  };
-  return { ok: v.ok, errors: lines('error'), warnings: lines('warn') };
+/** `math validate` on the folder (the Hub's upload checks and the TRC rows), as the coverage checklist reads it. */
+async function contractOf(dir: string, reader: ArtubeReaderOptions | undefined, progress: (m: string) => void): Promise<ContractResult> {
+  return contractFrom(await validateDir(dir, { ...(reader ? { reader } : {}), onProgress: (m) => progress(`validate ${m}`) }));
 }
 
 /** Runs the command. Returns the exit code: 1 when a finding at or above `--fail-on` exists. */
@@ -181,7 +174,7 @@ export async function runAnalyze(cmd: AnalyzeCommand): Promise<number> {
   if (!folder?.isDirectory()) throw new Error(`no such math folder: ${cmd.dir}`);
   // The Hub's upload checks first: they are the first line of the coverage checklist, and a set
   // they reject may not load at all.
-  const contract = cmd.noValidate ? undefined : await contractOf(dir, progress);
+  const contract = cmd.noValidate ? undefined : await contractOf(dir, reader, progress);
   let artifact: Awaited<ReturnType<typeof loadArtifactDir>>;
   try {
     artifact = await loadArtifactDir(dir);

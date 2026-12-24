@@ -1,17 +1,21 @@
 // The coverage checklist: "analyse the math completely" as a list the tool fills in by itself.
 //
-// Ten lines, each `pass`, `warn`, `fail` or `skip` with one line of reason: the upload checks,
-// every mode analysed, the RTP adds up, the lookup tables and the books agree, every feature
-// seen, the max win reached and verified, every mode worth its price, enough books to trust the
-// step by step numbers, sessions simulated, and the analyzer's own sums. When every line passes,
-// the analysis is complete. A line that warns or fails about the whole game (not one mode) also
-// makes a finding, so the verdict and `--fail-on` see it.
+// Thirteen lines, each `pass`, `warn`, `fail` or `skip` with one line of reason: the upload
+// checks, every mode analysed, the RTP adds up, the RTP is inside Artube's range, the lookup
+// tables and the books agree, every feature seen, every bonus feature can be bought, the max win
+// reached and verified, the rules have their inputs, every mode worth its price, enough books to
+// trust the step by step numbers, sessions simulated, and the analyzer's own sums. Three of them
+// are rows of Artube's TRC (68, 39, 43 and 44): the same checks `math validate` runs. When every
+// line passes, the analysis is complete. A line that warns or fails about the whole game (not
+// one mode) also makes a finding, so the verdict and `--fail-on` see it.
 
 import { baseMode, costOfFeature, modeKind } from './core';
 import { odds, plain, share as percent } from './headline';
+import { trcRtpRange, type TrcCheckId } from '../math/trc';
+import type { ValidationReport } from '../math/types';
 import type { ContractResult, CoverageItem, Issue, ModeReport, Status } from './types';
 
-export const COVERAGE_IDS = ['contract', 'modes', 'rtp', 'books', 'features', 'maxWin', 'price', 'trust', 'sessions', 'selfCheck'] as const;
+export const COVERAGE_IDS = ['contract', 'modes', 'rtp', 'rtpRange', 'books', 'features', 'featureBuy', 'maxWin', 'rulesInputs', 'price', 'trust', 'sessions', 'selfCheck'] as const;
 export type CoverageId = (typeof COVERAGE_IDS)[number];
 
 export interface CoverageInput {
@@ -27,9 +31,12 @@ const LABEL: Record<CoverageId, string> = {
   contract: 'Passes the Hub upload checks',
   modes: 'Every mode analysed',
   rtp: 'The RTP adds up',
+  rtpRange: "RTP inside Artube's 95% to 98% (TRC row 68)",
   books: 'Lookup tables and books agree',
   features: 'Every feature seen',
+  featureBuy: 'Every bonus feature can be bought (TRC row 39)',
   maxWin: 'Max win reached and verified',
+  rulesInputs: 'The rules have their inputs (TRC rows 43 and 44)',
   price: 'Every mode worth its price',
   trust: 'Enough books to trust the step by step numbers',
   sessions: 'Sessions simulated',
@@ -53,6 +60,43 @@ function contract(c: ContractResult | undefined): Line {
     return { status: 'fail', reason: `${nOf(c.errors.length, 'error')}: ${c.errors[0] ?? 'the set is not valid.'}${c.errors.length > 1 ? ' Run `artubeplate math validate` for the rest.' : ''}`, issue: { id: 'contract', message: `\`math validate\` fails: ${c.errors[0] ?? 'the set is not valid.'}${c.errors.length > 1 ? ` And ${nOf(c.errors.length - 1, 'more error')}.` : ''}`, feel: 'Nothing for the player yet: the Hub rejects the upload.', knob: 'Run `artubeplate math validate` on the folder and correct every error it lists.' } };
   if (c.warnings.length) return { status: 'warn', reason: `No error, ${nOf(c.warnings.length, 'warning')} from \`math validate\`. ${c.warnings.length > 1 ? 'The first: ' : ''}${firstSentence(c.warnings[0]!)}`, issue: { id: 'contract-warning', message: `\`math validate\` warns: ${c.warnings[0]}${c.warnings.length > 1 ? ` And ${nOf(c.warnings.length - 1, 'more warning')}.` : ''}`, feel: 'Legal, and worth a second look before the upload.', knob: 'Decide each warning of `artubeplate math validate` before the upload: correct it, or have a named person accept it.' } };
   return { status: 'pass', reason: 'The file set, the weights rules, the books envelope and the exact RTP all pass `math validate`.' };
+}
+
+/**
+ * Row 68 of the TRC, from the analysed modes themselves: the same rule as `math validate`. Its
+ * findings belong to the RTP headline number (`rtp-range`, `rtp-declared`, `rtp-drift`).
+ */
+function rtpRange(i: CoverageInput): Line {
+  const check = trcRtpRange(i.modes.filter((m) => m.books > 0).map((m) => ({ name: m.name, declaredRtp: m.payout.declaredRtp * 100, actualRtp: m.payout.rtp * 100 })));
+  return { status: check.status, reason: check.reason };
+}
+
+/** A row of the TRC that needs the manifest and every book: taken from the validation. */
+function fromValidation(c: ContractResult | undefined, id: TrcCheckId, issue: NonNullable<Line['issue']>): Line {
+  const check = c?.trc?.find((x) => x.id === id);
+  if (!check) return { status: 'skip', reason: 'Not run here. `artubeplate math analyze` runs it for you; from the library, pass `contractFrom(await validateArtifact(source))` as `contract`.' };
+  return { status: check.status, reason: check.reason, ...(check.status === 'warn' || check.status === 'fail' ? { issue } : {}) };
+}
+
+const FEATURE_BUY = {
+  id: 'trc-feature-buy',
+  feel: "The player cannot buy a feature the game has, and Artube's review asks for a purchase option for each bonus feature.",
+  knob: 'Give each bonus feature its own mode of type Purchase whose rounds all start it, priced to return the RTP of the base game. If the reader does not see the feature of a purchase mode, describe its events with --reader.',
+};
+const RULES_INPUTS = {
+  id: 'trc-rules-inputs',
+  feel: "The paytable or the rules leave out something the player, and Artube's review, look for.",
+  knob: 'Add the fields named here to settings.config in index.json (your generator writes it), then run `artubeplate math validate` again.',
+};
+
+/** The result of `validateArtifact` as the checklist reads it. The same message in several modes is one line. */
+export function contractFrom(v: Pick<ValidationReport, 'ok' | 'issues' | 'trc'>): ContractResult {
+  const lines = (level: 'error' | 'warn'): string[] => {
+    const byText = new Map<string, string[]>();
+    for (const i of v.issues) if (i.level === level) byText.set(i.message, [...(byText.get(i.message) ?? []), ...(i.mode ? [i.mode] : [])]);
+    return [...byText].map(([message, modes]) => (modes.length ? `${modes.join(', ')}: ${message}` : message));
+  };
+  return { ok: v.ok, errors: lines('error'), warnings: lines('warn'), ...(v.trc ? { trc: v.trc } : {}) };
 }
 
 function everyMode(i: CoverageInput): Line {
@@ -192,9 +236,12 @@ export function coverageOf(i: CoverageInput): { items: CoverageItem[]; issues: I
     contract: contract(i.contract),
     modes: everyMode(i),
     rtp: rtp(i),
+    rtpRange: rtpRange(i),
     books: books(i),
     features: features(i),
+    featureBuy: fromValidation(i.contract, 'feature-buy', FEATURE_BUY),
     maxWin: maxWin(i),
+    rulesInputs: fromValidation(i.contract, 'rules-inputs', RULES_INPUTS),
     price: price(i),
     trust: trust(i),
     sessions: sessions(i),

@@ -8,5 +8,6 @@ export * from './payoutStep';
 export * from './books';
 export * from './zstdFrame';
 export * from './validate';
+export * from './trc';
 export * from './artifact';
 export * from './infer';

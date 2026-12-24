@@ -18,11 +18,11 @@ const GROUP: Record<string, string> = { 'law-1': 'thin-data', 'law-2': 'thin-dat
 
 /** The order to work in. A finding that is not listed comes after these, in the order of the report. */
 const ORDER = [
-  'contract', 'mode-empty', 'rtp-declared', 'payout-above-cap',
+  'contract', 'mode-empty', 'rtp-range', 'rtp-declared', 'payout-above-cap', 'trc-feature-buy',
   'modes-missing', 'no-events', 'unreadable-books', 'unexplained-payout', 'feature-no-spins', 'feature-unseen', 'contract-warning',
   'thin-data', 'feature-thin',
   'rtp-drift', 'mode-rtp', 'feature-heavy', 'feature-light', 'hit-rate-low', 'hit-rate-high', 'real-wins-rare', 'buy-below-price', 'volatility-class',
-  'tail-share', 'top-win-unreachable', 'cap-not-reached', 'no-cap', 'feature-rare', 'feature-common', 'ante-no-better', 'buy-no-feature',
+  'tail-share', 'top-win-unreachable', 'cap-not-reached', 'no-cap', 'trc-rules-inputs', 'feature-rare', 'feature-common', 'ante-no-better', 'buy-no-feature',
   'dud-rate', 'feature-skew', 'buy-median-low', 'bankroll-life',
 ];
 

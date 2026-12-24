@@ -55,6 +55,7 @@ const UNKNOWN = 'Unknown: the step by step numbers cannot be trusted yet.';
  */
 export const FEEL: Record<string, string> = {
   'rtp-declared': 'The game pays a different share than it states.',
+  'rtp-range': 'Nothing yet: Artube sends back a game outside 95% to 98%.',
   'rtp-drift': 'The game pays a different share than it states.',
   'mode-rtp': 'One mode quietly pays less than the others.',
   'payout-above-cap': 'A win larger than the rules allow.',
@@ -115,6 +116,7 @@ const CORE_METRIC: Record<string, string> = { typicalFeature: 'medianFeatureWin'
 
 /** The lever of a finding that is about one kind of mode, where the lever of its headline number speaks of every kind. */
 const LEVER: Record<string, string> = {
+  'rtp-range': 'Reweight the mode until its weights pay between 95% and 98%, then declare the value they give. Artube accepts no RTP outside that range.',
   'buy-below-price': 'Give the feature a floor: a minimum win, or more spins with small pays. Take the money from the largest features.',
   'buy-median-low': 'Give the feature a floor: a minimum win, or more spins with small pays. Take the money from the largest features.',
   'buy-no-feature': 'Every book of a purchase must start the feature: remove the books that do not.',
