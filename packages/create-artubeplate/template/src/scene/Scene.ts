@@ -329,7 +329,6 @@ export class Scene implements ViewHooks {
       .weights(Object.fromEntries(this.ids.map((id) => [id, ['wild', 'scatter'].includes(symbolOf(this.slot, id).kind ?? '') ? 2 : 10])))
       .initialFrame(this.toFrame(this.randomBoard()))
       .ticker(this.app.ticker)
-      .gsap(gsap)
       .build();
     // The win lines draw under the reels, and an inverse mask over them hides a line under each
     // winning symbol's hole-filled silhouette: it passes behind the symbol and never shows
