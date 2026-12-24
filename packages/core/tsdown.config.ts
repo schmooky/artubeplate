@@ -39,15 +39,25 @@ export default defineConfig([
     clean: true,
   },
   {
-    entry: { vite: 'src/vite.ts', node: 'src/node/index.ts', cli: 'src/cli/index.ts' },
+    // `testing-playwright` is `@artubeplate/core/testing/playwright`: the fixtures, the driver and
+    // the conformance suites, run by Playwright in Node (it imports the game's `@playwright/test`).
+    entry: { vite: 'src/vite.ts', node: 'src/node/index.ts', cli: 'src/cli/index.ts', 'testing-playwright': 'src/testing/playwright/index.ts' },
     format: ['esm'],
     platform: 'node',
     // Plain `.js` like the browser entries (the package is `type: module`), so the exports map
     // and the bin point at one naming scheme.
     fixedExtension: false,
-    external: [/^node:/, 'vite'],
+    external: [/^node:/, 'vite', '@playwright/test'],
     dts: true,
     sourcemap: true,
     clean: false,
+    // Both builds write into dist/, and tsdown names a shared chunk after the modules in it: a
+    // chunk of the same modules gets the same name in both, with different export names, and the
+    // build that writes last breaks the other ("artubeBookReader is not a function"). The Node
+    // build's chunks carry a prefix, so the two never meet.
+    outputOptions: (options) => {
+      const names = options.chunkFileNames;
+      return { ...options, chunkFileNames: (chunk) => `node-${typeof names === 'function' ? names(chunk) : (names ?? '[name]-[hash].js')}` };
+    },
   },
 ]);
