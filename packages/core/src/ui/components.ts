@@ -3,7 +3,7 @@
 // big-win banner. All type comes from `typography()`: white, outlined, readable over any art.
 
 import { Container, FillGradient, Graphics, Text, type TextStyleOptions } from 'pixi.js';
-import { gsap } from 'gsap';
+import { tweens, type Tween, type TweenVars } from '../motion/clock';
 import { isUpper, textStyle, type TextRole } from './typography';
 
 // ── text ────────────────────────────────────────────────────────────────────
@@ -143,7 +143,7 @@ export function drawBackdrop(g: Graphics, width: number, height: number, style: 
 }
 
 // ── wins ────────────────────────────────────────────────────────────────────
-const tween = (target: object, vars: gsap.TweenVars): Promise<void> => new Promise((resolve) => void gsap.to(target, { ...vars, onComplete: () => resolve() }));
+const tween = (target: object, vars: TweenVars): Promise<void> => new Promise((resolve) => void tweens.to(target, { ...vars, onComplete: () => resolve() }));
 
 export interface WinBoxOptions {
   /** A caption over the amount ("TOTAL WIN"). Default none: the amount alone. */
@@ -169,7 +169,7 @@ export class WinBox extends Container {
   private readonly amountText: Text;
   private value = 0;
   private drawnWidth = 0;
-  private counter: gsap.core.Tween | null = null;
+  private counter: Tween | null = null;
   private readonly format: (value: number) => string;
 
   constructor(private readonly opts: WinBoxOptions = {}) {
@@ -206,9 +206,9 @@ export class WinBox extends Container {
   async show(value: number, opts: { from?: number; duration?: number; speed?: number } = {}): Promise<void> {
     const speed = opts.speed ?? 1;
     this.visible = true;
-    gsap.killTweensOf([this, this.body.scale]);
-    gsap.fromTo(this.body.scale, { x: 0.72, y: 0.72 }, { x: 1, y: 1, duration: 0.35 * speed, ease: 'back.out(2)' });
-    gsap.to(this, { alpha: 1, duration: 0.15 * speed });
+    tweens.killTweensOf([this, this.body.scale]);
+    tweens.fromTo(this.body.scale, { x: 0.72, y: 0.72 }, { x: 1, y: 1, duration: 0.35 * speed, ease: 'back.out(2)' });
+    tweens.to(this, { alpha: 1, duration: 0.15 * speed });
     await this.countTo(value, { from: opts.from ?? 0, duration: opts.duration ?? 0.8, speed });
   }
 
@@ -222,7 +222,7 @@ export class WinBox extends Container {
       return Promise.resolve();
     }
     return new Promise((resolve) => {
-      this.counter = gsap.to(o, {
+      this.counter = tweens.to(o, {
         v: value,
         duration,
         ease: 'power2.out',
@@ -328,14 +328,14 @@ export class BigWinBanner extends Container {
       this.shade.ellipse(0, 0, w / 2, (h + 170) / 2).fill(shadeGradient());
     }
     this.visible = true;
-    gsap.killTweensOf([this, this.body.scale]);
+    tweens.killTweensOf([this, this.body.scale]);
     this.alpha = 0;
-    gsap.fromTo(this.body.scale, { x: 0.7, y: 0.7 }, { x: 1, y: 1, duration: 0.34 * speed, ease: 'back.out(1.8)' });
-    gsap.to(this, { alpha: 1, duration: 0.18 * speed });
+    tweens.fromTo(this.body.scale, { x: 0.7, y: 0.7 }, { x: 1, y: 1, duration: 0.34 * speed, ease: 'back.out(1.8)' });
+    tweens.to(this, { alpha: 1, duration: 0.18 * speed });
   }
 
   async hide(speed = 1): Promise<void> {
-    gsap.killTweensOf(this);
+    tweens.killTweensOf(this);
     await tween(this, { alpha: 0, duration: 0.22 * speed });
     this.visible = false;
   }

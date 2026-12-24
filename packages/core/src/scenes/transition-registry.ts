@@ -22,7 +22,7 @@ import type { Transition } from './types';
 export interface TransitionTuning {
   /** Seconds at normal speed (for a transition with two halves: each half). */
   duration?: number;
-  /** GSAP ease. */
+  /** The ease, by name (`'power2.inOut'`, see @artubeplate/core/motion). */
   ease?: string;
   /** The colour of the transitions that have one: a fade through a colour, a flash, the iris, the curtain, the fire, the swipe panel. */
   color?: number;

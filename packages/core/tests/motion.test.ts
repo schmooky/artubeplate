@@ -1,10 +1,10 @@
 // @artubeplate/core/motion, stepped by hand in Node: the playbook's browser checks
 // (docs/playbook/motion/test/motion.check.ts) without the renderer. pixi's scene graph is a few
-// stand-ins with the fields the rig touches; GSAP's root clock is moved by the tests, not the ticker.
+// stand-ins with the fields the rig touches; the kit's clock is moved by the tests, not by a ticker.
 import { describe, it, expect, vi, beforeAll, afterAll, afterEach } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { gsap } from 'gsap';
+import { clock } from '../src/motion/clock';
 import type { PrimitiveName, Rig } from '../src/motion';
 
 vi.mock('pixi.js', () => {
@@ -102,13 +102,14 @@ function expectRest(r: Rig, x = 0): void {
   expect(d.sy, 'body.scale.y').toBeCloseTo(1, 3);
   expect(d.feet, 'body.y').toBeCloseTo(0, 3);
 }
-/** Move GSAP's root clock by `frames`, as the ticker would: for the animations a callback started. */
-const tickRoot = (frames: number): void => void gsap.updateRoot(gsap.globalTimeline.time() + F(frames));
-const onRoot = (): unknown[] => gsap.globalTimeline.getChildren(false, true, true);
+/** Move the clock by `frames`, as the ticker would: for the animations a callback started. */
+const tickRoot = (frames: number): void => clock.tick(F(frames) * 1000);
+const onRoot = (): unknown[] => clock.animations(false);
 
 // Step every timeline by hand: nothing moves unless a test moves it.
-beforeAll(() => void gsap.ticker.remove(gsap.updateRoot));
-afterAll(() => void gsap.ticker.add(gsap.updateRoot));
+let release = (): void => {};
+beforeAll(() => void (release = clock.drive(null)));
+afterAll(() => release());
 afterEach(() => {
   motion.speed = () => 1;
 });
@@ -133,7 +134,7 @@ describe('the spec', () => {
     void bad;
   });
 
-  it('hands out the tokens: seconds on the turbo clock when asked, the GSAP ease by intent', () => {
+  it('hands out the tokens: seconds on the turbo clock when asked, the ease by intent', () => {
     expect(motion.seconds('quick')).toBeCloseTo(8 / 60, 9);
     expect(motion.seconds(30)).toBeCloseTo(0.5, 9);
     motion.speed = () => 0.4;
@@ -187,7 +188,7 @@ describe('turbo: steps marked scaled take frames × speed, the others keep their
 
   it('wow M: 60 frames; at 0.4 only the 13-frame wait shortens; the play option wins over motion.speed', () => {
     const r = piece();
-    expect(motion.play(r, 'wow', { variant: 'M' }).duration()).toBeCloseTo(F(60), 6); // GSAP keeps 1e-7
+    expect(motion.play(r, 'wow', { variant: 'M' }).duration()).toBeCloseTo(F(60), 6); // the tweener keeps 1e-7
     motion.speed = () => 0.4;
     expect(motion.play(r, 'wow', { variant: 'M' }).duration()).toBeCloseTo(F(5 + 8 + 13 * 0.4 + 34), 6);
     expect(motion.play(r, 'wow', { variant: 'M', speed: 0.12 }).duration()).toBeCloseTo(F(5 + 8 + 13 * 0.12 + 34), 6);
@@ -278,9 +279,7 @@ describe('skip lands the end pose', () => {
     const f = piece();
     const b = motion.play(f, 'float');
     expect(b.repeat()).toBe(-1);
-    await new Promise((done) => setTimeout(done, 40)); // the drift reads the ticker's clock
-    gsap.ticker.tick();
-    tickRoot(1);
+    tickRoot(3); // the drift reads the clock
     const d = drawn(f);
     expect(d.y !== 0 || d.angle !== 0, 'the float drifts').toBe(true);
     expect(Math.abs(d.y)).toBeLessThanOrEqual(0.04 * f.h + 1e-9);

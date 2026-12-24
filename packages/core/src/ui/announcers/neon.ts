@@ -20,7 +20,7 @@
 // The glow is drawn (blurred pixi-silk strokes and the type's own soft shadow), not filtered.
 
 import { Container } from 'pixi.js';
-import { gsap } from 'gsap';
+import { tweens, type Playback, type Timeline } from '../../motion/clock';
 import { SilkGraphics } from 'pixi-silk';
 import { SilkText } from 'pixi-silk/text';
 import { DEFAULT_WIN_TIERS } from '../announcer';
@@ -116,7 +116,7 @@ export function neonWin(o: NeonWinOptions): Announcement {
   }
   view.addChild(back, bulbLayer, sign);
 
-  const loops: gsap.core.Animation[] = [];
+  const loops: Playback[] = [];
   let ctx: AnnounceContext | null = null;
   let shown = -2;
   const write = (value: number): void => {
@@ -141,7 +141,7 @@ export function neonWin(o: NeonWinOptions): Announcement {
     o.onTier?.(tier, i);
   };
   /** A tube catching: a few uneven blinks that end lit (or dark). */
-  const flicker = (tl: gsap.core.Timeline, at: number, lit: boolean, eager = false): void => {
+  const flicker = (tl: Timeline, at: number, lit: boolean, eager = false): void => {
     const steps = lit ? [0, 0.85, 0.15, 1, 0.45, 1] : [1, 0.35, 0.9, 0.1, 0.5, 0];
     steps.forEach((alpha, k) => {
       if (k === 0) tl.set(sign, { alpha, immediateRender: eager }, at);
@@ -160,17 +160,17 @@ export function neonWin(o: NeonWinOptions): Announcement {
       ctx = context;
       dress(opening);
       tell(opening);
-      const tl = gsap.timeline({ paused: true });
+      const tl = tweens.timeline({ paused: true });
       tl.fromTo(back, { alpha: 0 }, { alpha: 1, duration: 0.2, ease: 'none' }, 0);
       flicker(tl, 0.05, true, true);
       // The bulbs come on around the frame, then chase for as long as the sign is up.
       bulbs.forEach((b, i) => tl.fromTo(b, { alpha: 0 }, { alpha: 1, duration: 0.08, ease: 'none' }, 0.1 + (i / Math.max(1, bulbs.length)) * 0.45));
-      if (bulbs.length) loops.push(gsap.to(bulbs.map((b) => b.scale), { x: 0.55, y: 0.55, duration: 0.28, ease: 'sine.inOut', yoyo: true, repeat: -1, stagger: { each: 0.07, repeat: -1, yoyo: true } }));
+      if (bulbs.length) loops.push(tweens.to(bulbs.map((b) => b.scale), { x: 0.55, y: 0.55, duration: 0.28, ease: 'sine.inOut', yoyo: true, repeat: -1, stagger: { each: 0.07, repeat: -1, yoyo: true } }));
       return tl;
     },
 
     run() {
-      const tl = gsap.timeline({ paused: true });
+      const tl = tweens.timeline({ paused: true });
       const end = climb(tl, plan, 0, write, (i, at) => {
         // Out, re-dressed in the dark, back on in the new colour.
         tl.set(sign, { alpha: 0.08 }, at);
@@ -206,7 +206,7 @@ export function neonWin(o: NeonWinOptions): Announcement {
     },
 
     hide() {
-      const tl = gsap.timeline({ paused: true });
+      const tl = tweens.timeline({ paused: true });
       flicker(tl, 0, false);
       tl.to([bulbLayer, back], { alpha: 0, duration: 0.3, ease: 'none' }, 0.1);
       return tl;

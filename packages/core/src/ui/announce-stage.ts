@@ -43,7 +43,7 @@
 // declared `size` would not fit. Both follow the viewport when it changes.
 
 import { Container, Rectangle } from 'pixi.js';
-import { gsap } from 'gsap';
+import { tweens, type Playback, type Tween } from '../motion/clock';
 import { windowViewport, type ViewportRect } from '../scenes/smart';
 import { Veil, resolveVeil, type VeilOptions, type VeilStyle } from './announce-veil';
 import { asSpineAnnouncement } from './announce-spine';
@@ -56,9 +56,9 @@ export type AnnouncePhase = 'veil' | 'show' | 'run' | 'hold' | 'hide';
 /** How long it stays: seconds, until a tap, or until a promise (or the promise a function returns) settles. */
 export type AnnounceHold = number | 'tap' | PromiseLike<unknown> | (() => PromiseLike<unknown>);
 
-/** What a phase hands back: nothing (it is instant), a GSAP animation (the stage plays it at the
+/** What a phase hands back: nothing (it is instant), an animation of the kit's tweener (the stage plays it at the
  *  round's speed and can jump it to its end), or a promise (a Spine track's `finished`). */
-export type AnnounceWork = void | null | undefined | gsap.core.Animation | PromiseLike<unknown>;
+export type AnnounceWork = void | null | undefined | Playback | PromiseLike<unknown>;
 
 /** What an announcer is told while it is on stage. */
 export interface AnnounceContext {
@@ -102,7 +102,7 @@ export interface Announcement {
   settle?(ctx: AnnounceContext): void;
   /** The exit. Default: a short fade. */
   hide?(ctx: AnnounceContext): AnnounceWork;
-  /** A skip hit `phase`: stop what a promise-returning phase started (GSAP animations are finished by the stage). */
+  /** A skip hit `phase`: stop what a promise-returning phase started (animations are finished by the stage). */
   skip?(phase: AnnouncePhase, ctx: AnnounceContext): void;
   /** The room changed (first fit, resize, rotation): re-flow for `ctx.orientation`. */
   layout?(ctx: AnnounceContext): void;
@@ -142,7 +142,7 @@ export function containerAnnouncer(view: Container, opts: ContainerAnnouncerOpti
     show() {
       view.visible = true;
       view.position.set(0, 0);
-      const tl = gsap.timeline({ paused: true });
+      const tl = tweens.timeline({ paused: true });
       if (enter === 'none') return tl;
       tl.fromTo(view, { alpha: 0 }, { alpha: found.alpha, duration: 0.2, ease: 'none' }, 0);
       if (enter === 'pop') tl.fromTo(view.scale, { x: found.sx * 0.6, y: found.sy * 0.6 }, { x: found.sx, y: found.sy, duration: 0.42, ease: 'back.out(1.8)' }, 0);
@@ -151,7 +151,7 @@ export function containerAnnouncer(view: Container, opts: ContainerAnnouncerOpti
     },
     settle: land,
     hide() {
-      const tl = gsap.timeline({ paused: true });
+      const tl = tweens.timeline({ paused: true });
       if (exit === 'none') return tl;
       tl.to(view, { alpha: 0, duration: 0.25, ease: 'power1.in' }, 0);
       if (exit === 'pop') tl.to(view.scale, { x: found.sx * 0.7, y: found.sy * 0.7, duration: 0.25, ease: 'back.in(1.6)' }, 0);
@@ -160,7 +160,7 @@ export function containerAnnouncer(view: Container, opts: ContainerAnnouncerOpti
     },
     dispose() {
       if (view.destroyed) return;
-      gsap.killTweensOf([view, view.scale]);
+      tweens.killTweensOf([view, view.scale]);
       view.parent?.removeChild(view);
       if (opts.destroy) {
         view.destroy({ children: true });
@@ -251,7 +251,7 @@ export interface OpenAnnouncement {
 
 const ABORT = Symbol('announce-abort');
 
-const isAnimation = (w: unknown): w is gsap.core.Animation =>
+const isAnimation = (w: unknown): w is Playback =>
   typeof w === 'object' && w !== null && typeof (w as { totalProgress?: unknown }).totalProgress === 'function' && typeof (w as { timeScale?: unknown }).timeScale === 'function';
 
 interface Job {
@@ -260,7 +260,7 @@ interface Job {
   readonly lane: Lane;
   readonly veil: VeilStyle | null;
   readonly hold: AnnounceHold;
-  readonly animations: Set<gsap.core.Animation>;
+  readonly animations: Set<Playback>;
   readonly promise: Promise<AnnounceEnd>;
   resolve(end: AnnounceEnd): void;
   holder: Container | null;
@@ -497,7 +497,7 @@ export class AnnouncerStage extends Container {
       this.guard(job, () => job.opts.onHide?.(item));
       this.guard(job, () => this.o.onHide?.(item));
       const holder = job.holder;
-      const exit = item.hide ? item.hide(job.ctx) : holder ? gsap.to(holder, { alpha: 0, duration: 0.25, ease: 'power1.in', paused: true }) : null;
+      const exit = item.hide ? item.hide(job.ctx) : holder ? tweens.to(holder, { alpha: 0, duration: 0.25, ease: 'power1.in', paused: true }) : null;
       await this.wait(job, exit);
       this.check(job);
       end = job.skipped ? 'skipped' : 'done';
@@ -565,7 +565,7 @@ export class AnnouncerStage extends Container {
   private wait(job: Job, work: AnnounceWork | number, limit = this.o.watchdog ?? 20): Promise<void> {
     if (work === null || work === undefined) return Promise.resolve();
     return new Promise<void>((resolve, reject) => {
-      let timer: gsap.core.Tween | null = null;
+      let timer: Tween | null = null;
       let over = false;
       const end = (error?: unknown): void => {
         if (over) return;
@@ -578,7 +578,7 @@ export class AnnouncerStage extends Container {
       const wake = (): void => end();
       job.wake = wake;
       if (typeof work === 'number') {
-        timer = gsap.delayedCall(work, wake);
+        timer = tweens.delayedCall(work, wake);
         return;
       }
       if (isAnimation(work)) {
@@ -603,7 +603,7 @@ export class AnnouncerStage extends Container {
         );
       }
       if (limit > 0) {
-        timer = gsap.delayedCall(limit, () => {
+        timer = tweens.delayedCall(limit, () => {
           console.warn(`[announcer] "${job.item.name ?? 'announcement'}" took over ${limit}s in "${job.phase}"; moving on.`);
           this.hurry(job);
           end();
@@ -689,7 +689,7 @@ export class AnnouncerStage extends Container {
       this.report(error, job.item);
     }
     if (holder && !holder.destroyed) {
-      gsap.killTweensOf(holder);
+      tweens.killTweensOf(holder);
       const view = job.item.view;
       if (!view.destroyed && view.parent === holder) holder.removeChild(view);
       holder.destroy();

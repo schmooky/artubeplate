@@ -6,6 +6,7 @@
 // swaps only the objects it animates away and back in.
 
 import type { Application, Container, Texture } from 'pixi.js';
+import type { Timeline } from '../motion/clock';
 
 export interface Scene {
   /** How the director finds it (`director.go(id)`). */
@@ -31,9 +32,9 @@ export interface Scene {
   /** Every frame while this scene is current (ms since the last frame). */
   update?(deltaMs: number): void;
   /** For `morph`: animate this scene's foreground away on `tl` (the background stays). */
-  outro?(tl: gsap.core.Timeline): void;
+  outro?(tl: Timeline): void;
   /** For `morph`: animate this scene's foreground in on `tl`. */
-  intro?(tl: gsap.core.Timeline): void;
+  intro?(tl: Timeline): void;
 }
 
 export interface TransitionContext {

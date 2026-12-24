@@ -1,5 +1,5 @@
 import { Container, Graphics, Sprite, Texture } from 'pixi.js';
-import { gsap } from 'gsap';
+import { tweens } from '@artubeplate/core/motion';
 import { LINE_STYLE, LineShow, SilhouetteMask, type LineCell } from '@artubeplate/core/fx';
 import { drawBackdrop, drawPanel } from '@artubeplate/core/ui';
 import { gemCanvas, type GemShape } from '../../lib/demo-art';
@@ -158,7 +158,7 @@ mask.clear();                               // after the lines' fade
 
     const pulse = (c: LineCell): void => {
       const s = sprites[c.reel]![c.row]!;
-      gsap.fromTo(s.scale, { x: base * 1.18, y: base * 1.18 }, { x: base, y: base, duration: 0.45, ease: 'back.out(2)', overwrite: true });
+      tweens.fromTo(s.scale, { x: base * 1.18, y: base * 1.18 }, { x: base, y: base, duration: 0.45, ease: 'back.out(2)', overwrite: true });
     };
     let token = 0;
     const wait = (ms: number): Promise<void> => new Promise((r) => window.setTimeout(r, ms));
@@ -201,7 +201,7 @@ mask.clear();                               // after the lines' fade
     return () => {
       token++;
       off();
-      for (const col of sprites) for (const s of col) gsap.killTweensOf(s.scale);
+      for (const col of sprites) for (const s of col) tweens.killTweensOf(s.scale);
       lines?.destroy();
       mask.destroy();
       for (const t of textures) t.destroy(true);

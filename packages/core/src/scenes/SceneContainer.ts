@@ -1,16 +1,17 @@
 // SceneContainer: a Scene that IS a pixi Container. Subclass it, add your Sprites and Texts, lay
 // them out in a design frame (1920×1080 by default, like most slot art) and override the hooks
-// you need. `intro`/`outro` get a GSAP timeline, so the choreography of a screen lives with it.
+// you need. `intro`/`outro` get a timeline of the kit's tweener (`@artubeplate/core/motion`), so
+// the choreography of a screen lives with it.
 //
 //   class InfoScreen extends SceneContainer {
 //     constructor() { super('info'); this.addChild(this.cardA, this.cardB, this.prompt); }
 //     layout(fit: Fit) { place(this.cardA, fit, 700, 618); place(this.cardB, fit, 1220, 618); }
-//     intro(tl: gsap.core.Timeline) { popIn(tl, [this.cardA, this.cardB]); tl.add(fadeIn(this.prompt), '+=0.3'); }
-//     outro(tl: gsap.core.Timeline) { tl.to([this.cardA, this.cardB, this.prompt], { alpha: 0, duration: 0.34 }); }
+//     intro(tl: Timeline) { popIn(tl, [this.cardA, this.cardB]); fadeIn(tl, this.prompt, { at: '+=0.3' }); }
+//     outro(tl: Timeline) { tl.to([this.cardA, this.cardB, this.prompt], { alpha: 0, duration: 0.34 }); }
 //   }
 
 import { Container } from 'pixi.js';
-import { gsap } from 'gsap';
+import type { Timeline } from '../motion/clock';
 import type { Scene } from './types';
 import { fitDesign, type DesignFrame, type Fit } from './fit';
 
@@ -50,10 +51,10 @@ export class SceneContainer extends Container implements Scene {
 }
 
 // ── timeline helpers: the moves intro screens are made of ─────────────────────
-// Each adds tweens to `tl` at `at` (seconds, or a GSAP position like '<' or '+=0.2') and returns it.
+// Each adds tweens to `tl` at `at` (seconds, or a timeline position like '<' or '+=0.2') and returns it.
 
 /** Cards spinning in: scale up from nothing with a back-out, unwinding `turn` radians, staggered. */
-export function popIn(tl: gsap.core.Timeline, targets: Container[], opts: { at?: number | string; stagger?: number; duration?: number; turn?: number } = {}): gsap.core.Timeline {
+export function popIn(tl: Timeline, targets: Container[], opts: { at?: number | string; stagger?: number; duration?: number; turn?: number } = {}): Timeline {
   const at = opts.at ?? 0;
   const d = opts.duration ?? 0.55;
   targets.forEach((t, i) => {
@@ -67,26 +68,28 @@ export function popIn(tl: gsap.core.Timeline, targets: Container[], opts: { at?:
 }
 
 /** Drop in from above (`distance` in the target's parent units) with a back-out. */
-export function dropIn(tl: gsap.core.Timeline, targets: Container | Container[], opts: { at?: number | string; distance?: number; duration?: number } = {}): gsap.core.Timeline {
+export function dropIn(tl: Timeline, targets: Container | Container[], opts: { at?: number | string; distance?: number; duration?: number } = {}): Timeline {
   return tl.from(targets, { y: `-=${opts.distance ?? 260}`, alpha: 0, duration: opts.duration ?? 0.6, ease: 'back.out(1.4)' }, opts.at ?? 0);
 }
 
 /** Fade in. */
-export function fadeIn(tl: gsap.core.Timeline, targets: Container | Container[], opts: { at?: number | string; duration?: number } = {}): gsap.core.Timeline {
+export function fadeIn(tl: Timeline, targets: Container | Container[], opts: { at?: number | string; duration?: number } = {}): Timeline {
   return tl.fromTo(targets, { alpha: 0 }, { alpha: 1, duration: opts.duration ?? 0.5, ease: 'none' }, opts.at ?? 0);
 }
 
 /** Fade out (the default exit of an intro screen). */
-export function fadeOut(tl: gsap.core.Timeline, targets: Container | Container[], opts: { at?: number | string; duration?: number } = {}): gsap.core.Timeline {
+export function fadeOut(tl: Timeline, targets: Container | Container[], opts: { at?: number | string; duration?: number } = {}): Timeline {
   return tl.to(targets, { alpha: 0, duration: opts.duration ?? 0.34, ease: 'power3.out' }, opts.at ?? 0);
 }
 
 /** Scale in from nothing around the target's pivot (a board revealing itself). */
-export function scaleIn(tl: gsap.core.Timeline, target: Container, opts: { at?: number | string; duration?: number } = {}): gsap.core.Timeline {
+export function scaleIn(tl: Timeline, target: Container, opts: { at?: number | string; duration?: number } = {}): Timeline {
   const sx = target.scale.x;
   const sy = target.scale.y;
   tl.fromTo(target.scale, { x: 0, y: 0 }, { x: sx, y: sy, duration: opts.duration ?? 0.5, ease: 'back.out(1.7)' }, opts.at ?? 0);
   return tl.fromTo(target, { alpha: 0 }, { alpha: 1, duration: (opts.duration ?? 0.5) * 0.5, ease: 'none' }, '<');
 }
 
-export { gsap };
+// The tweener a scene's timelines are made on, for a screen that also animates outside its
+// intro and outro (`tweens.to(this.logo, { alpha: 1, duration: 0.3 })`).
+export { clock, tweens, type Playback, type Timeline, type Tween, type TweenVars } from '../motion/clock';

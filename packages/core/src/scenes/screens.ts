@@ -17,7 +17,7 @@
 // 1080×1920 in portrait.
 
 import { BlurFilter, ColorMatrixFilter, Container, Graphics, Rectangle, Sprite, Text, type ColorMatrix, type Texture } from 'pixi.js';
-import { gsap } from 'gsap';
+import { tweens, type Timeline, type Tween } from '../motion/clock';
 import { SceneContainer } from './SceneContainer';
 import { SmartContainer } from './SmartContainer';
 import { SmartViewport } from './smart';
@@ -73,8 +73,8 @@ export abstract class PromptScene extends SceneContainer {
   private stepAside: Array<{ layer: Container; visible: boolean }> = [];
   private resolveDone!: () => void;
   private finished = false;
-  private timeline: gsap.core.Timeline | null = null;
-  private autoContinue: gsap.core.Tween | null = null;
+  private timeline: Timeline | null = null;
+  private autoContinue: Tween | null = null;
   private readonly onKey = (e: KeyboardEvent): void => {
     if (e.code !== 'Space' && e.code !== 'Enter' && e.code !== 'NumpadEnter') return;
     // Capture phase: the HUD must not read this key as a spin.
@@ -104,7 +104,7 @@ export abstract class PromptScene extends SceneContainer {
   /** Place the parts for an orientation (design units of the canvas). */
   protected abstract arrange(portrait: boolean): void;
   /** Animate the parts in on `tl`; return the time (s) the prompt shows. */
-  protected abstract choreograph(tl: gsap.core.Timeline): number;
+  protected abstract choreograph(tl: Timeline): number;
   /** Put the parts in their before-entrance state (called before the transition reveals them). */
   protected abstract prime(): void;
 
@@ -139,7 +139,7 @@ export abstract class PromptScene extends SceneContainer {
 
   entered(): void {
     window.addEventListener('keydown', this.onKey, { capture: true });
-    const tl = (this.timeline = gsap.timeline());
+    const tl = (this.timeline = tweens.timeline());
     const at = this.choreograph(tl);
     tl.to(this.prompt, { alpha: 1, duration: 0.35, ease: 'none' }, at);
     tl.call(() => this.becomeReady(), [], at);
@@ -148,14 +148,14 @@ export abstract class PromptScene extends SceneContainer {
   leave(): void {
     this.ready = false;
     this.autoContinue?.kill();
-    gsap.killTweensOf(this.prompt);
+    tweens.killTweensOf(this.prompt);
   }
 
   left(): void {
     window.removeEventListener('keydown', this.onKey, { capture: true });
     this.timeline?.kill();
     this.autoContinue?.kill();
-    gsap.killTweensOf(this.prompt);
+    tweens.killTweensOf(this.prompt);
     this.backdropTexture?.destroy(true);
     this.backdropTexture = null;
     this.destroy({ children: true, context: true });
@@ -183,9 +183,9 @@ export abstract class PromptScene extends SceneContainer {
   private becomeReady(): void {
     if (this.finished) return;
     this.ready = true;
-    gsap.to(this.prompt, { alpha: 0.35, duration: 0.9, yoyo: true, repeat: -1, ease: 'sine.inOut' });
+    tweens.to(this.prompt, { alpha: 0.35, duration: 0.9, yoyo: true, repeat: -1, ease: 'sine.inOut' });
     const ms = this.base.autoContinueMs;
-    if (ms !== undefined) this.autoContinue = gsap.delayedCall(Math.max(0, ms) / 1000, () => this.finish());
+    if (ms !== undefined) this.autoContinue = tweens.delayedCall(Math.max(0, ms) / 1000, () => this.finish());
   }
 
   /** Freeze what the director shows (without its foreground), grey and soften it, bake it once. */
@@ -325,7 +325,7 @@ export class BonusIntroScene extends PromptScene {
     for (const p of [this.leftPart, this.rightPart]) if (p.children[0]) p.children[0].alpha = 0;
   }
 
-  protected choreograph(tl: gsap.core.Timeline): number {
+  protected choreograph(tl: Timeline): number {
     // The name slams in, the card rises into place, the art slides in from the sides.
     tl.fromTo(this.titleText.scale, { x: 1.45, y: 1.45 }, { x: 1, y: 1, duration: 0.45, ease: 'back.out(1.4)' }, 0);
     tl.to(this.titleText, { alpha: 1, duration: 0.2, ease: 'none' }, 0);
@@ -426,7 +426,7 @@ export class TotalWinScene extends PromptScene {
     if (art) art.alpha = 0;
   }
 
-  protected choreograph(tl: gsap.core.Timeline): number {
+  protected choreograph(tl: Timeline): number {
     const { amount, format } = this.opts;
     const count = Math.max(0, this.opts.countSeconds ?? 1.6);
     tl.fromTo(this.titleText.scale, { x: 1.45, y: 1.45 }, { x: 1, y: 1, duration: 0.45, ease: 'back.out(1.4)' }, 0);

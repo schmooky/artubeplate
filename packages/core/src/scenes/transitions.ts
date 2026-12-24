@@ -3,7 +3,7 @@
 //   cut()      swap at once
 //   dim()      fade a veil in, swap behind it, fade it out (partial alpha = a dim, 1 = to black)
 //   shader()   snapshot the old screen, swap, snapshot the new one, blend the two on the GPU
-//   morph()    keep the background: animate objects away, swap, animate the new ones in (GSAP)
+//   morph()    keep the background: animate objects away, swap, animate the new ones in (timelines)
 //
 // The ones that move whole screens without a shader (crossfade, slide, push, zoom) are in
 // ./transition-moves, the one that covers the screen with the game's own art or a Spine curtain
@@ -12,7 +12,7 @@
 // Durations are in seconds at normal speed and are multiplied by `ctx.speed` (turbo, slam-stop).
 
 import { Geometry, GlProgram, Mesh, RendererType, Shader, type Container, type Renderer } from 'pixi.js';
-import { gsap } from 'gsap';
+import { tweens, type Timeline } from '../motion/clock';
 import { SHADER_PRESETS, SHADER_UNIFORMS, TRANSITION_VERTEX, transitionFragment, uniformType, type ShaderPreset, type TransitionUniforms } from './shaders';
 import { playTimeline, throughVeil, tween } from './transition-kit';
 import { crossfade, reducedMotion } from './transition-moves';
@@ -43,7 +43,7 @@ export function dim(opts: DimOptions = {}): Transition {
 export interface ShaderTransitionOptions {
   /** Seconds. Default 0.9. */
   duration?: number;
-  /** GSAP ease for `progress`. Default `power1.inOut`. */
+  /** The ease of `progress`, by name. Default `power1.inOut`. */
   ease?: string;
   /** Parameters of the preset (see `SHADER_UNIFORMS`), or of your own body: they win over the defaults. */
   uniforms?: TransitionUniforms;
@@ -157,7 +157,7 @@ export function shader(source: ShaderSource, opts: ShaderTransitionOptions = {})
 }
 
 type Targets = Container | Container[];
-type Animate = Targets | ((tl: gsap.core.Timeline) => void);
+type Animate = Targets | ((tl: Timeline) => void);
 
 export interface MorphOptions {
   /** What leaves: display objects (default animation) or your own timeline builder. Default:
@@ -176,7 +176,7 @@ export interface MorphOptions {
 const list = (t: Targets): Container[] => (Array.isArray(t) ? t : [t]);
 
 /**
- * Keep the background: animate objects away on a GSAP timeline, swap, then animate the new ones
+ * Keep the background: animate objects away on a timeline, swap, then animate the new ones
  * in. Leavers get their alpha and position back after the swap (the swap decides what shows).
  */
 export function morph(opts: MorphOptions = {}): Transition {
@@ -186,7 +186,7 @@ export function morph(opts: MorphOptions = {}): Transition {
     const distance = opts.distance ?? 48;
     const sceneChange = ctx.from !== ctx.to;
 
-    const out = gsap.timeline({ paused: true });
+    const out = tweens.timeline({ paused: true });
     const restore: Array<() => void> = [];
     const leave = (targets: Container[]): void => {
       for (const t of targets) {
@@ -210,7 +210,7 @@ export function morph(opts: MorphOptions = {}): Transition {
     await ctx.swap();
     for (const r of restore) r();
 
-    const inn = gsap.timeline({ paused: true });
+    const inn = tweens.timeline({ paused: true });
     const arrive = (targets: Container[]): void => {
       inn.from(targets, { alpha: 0, y: `-=${distance}`, duration: duration * 1.25, stagger, ease: 'back.out(1.6)' });
     };

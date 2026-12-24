@@ -1,5 +1,5 @@
 // The count-up of a tiered win, as numbers: which tier a win reaches and how the count climbs
-// through the tiers below it. No pixi, no GSAP: the presets (and a Spine announcer that counts
+// through the tiers below it. No pixi, no tweener: the presets (and a Spine announcer that counts
 // inside the animator's file) turn a plan into tweens, and a test reads it directly.
 //
 // A win of 120× with tiers at 15 / 50 / 200 reaches MEGA. Its count runs in two legs:
@@ -21,7 +21,7 @@ export interface TierLeg {
   to: number;
   /** Seconds at normal speed. */
   seconds: number;
-  /** GSAP ease: `none` while passing through a tier, `power2.out` to land on the amount. */
+  /** The ease, by name: `none` while passing through a tier, `power2.out` to land on the amount. */
   ease: string;
 }
 

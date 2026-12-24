@@ -16,7 +16,7 @@
 // under the game's own setting, and `null` hands it back to the system.
 
 import { Graphics, Sprite, type Texture } from 'pixi.js';
-import { gsap } from 'gsap';
+import { tweens, type Timeline } from '../motion/clock';
 import { freeze, playTimeline, throughVeil, tween, type Frozen } from './transition-kit';
 import type { Transition, TransitionContext } from './types';
 
@@ -40,7 +40,7 @@ export function reducedMotion(): boolean {
 export interface CrossfadeOptions {
   /** Seconds. Default 0.4. */
   duration?: number;
-  /** GSAP ease. Default `power1.inOut`. */
+  /** The ease, by name. Default `power1.inOut`. */
   ease?: string;
 }
 
@@ -96,14 +96,14 @@ export interface SlideOptions {
   direction?: MoveDirection;
   /** Seconds. Default 0.55. */
   duration?: number;
-  /** GSAP ease. Default `power3.inOut`. */
+  /** The ease, by name. Default `power3.inOut`. */
   ease?: string;
   /** How dark the old screen gets under the new one (0 = it stays lit). Default 0.4. */
   shade?: number;
 }
 
 /** A transition over two frozen pictures, with the fallbacks every one of them shares. */
-function moving(fallback: number, build: (tl: gsap.core.Timeline, f: Frozen, ctx: TransitionContext) => void): Transition {
+function moving(fallback: number, build: (tl: Timeline, f: Frozen, ctx: TransitionContext) => void): Transition {
   return async (ctx) => {
     if (reducedMotion()) return crossfade({ duration: fallback })(ctx);
     let frozen: Frozen;
@@ -115,7 +115,7 @@ function moving(fallback: number, build: (tl: gsap.core.Timeline, f: Frozen, ctx
       return throughVeil(ctx, { color: 0x000000, alpha: 1, in: fallback / 2, hold: 0, out: fallback / 2 });
     }
     try {
-      const tl = gsap.timeline({ paused: true });
+      const tl = tweens.timeline({ paused: true });
       build(tl, frozen, ctx);
       await playTimeline(tl, ctx.speed);
     } finally {
@@ -144,7 +144,7 @@ export interface PushOptions {
   direction?: MoveDirection;
   /** Seconds. Default 0.6. */
   duration?: number;
-  /** GSAP ease. Default `power3.inOut`. */
+  /** The ease, by name. Default `power3.inOut`. */
   ease?: string;
 }
 

@@ -35,7 +35,7 @@
 // survived with a warning: the announcement still shows, holds and leaves.
 
 import { Container } from 'pixi.js';
-import { gsap } from 'gsap';
+import { tweens, type Timeline, type Tween } from '../motion/clock';
 import type { SpinePlayOptions, SpineTrackLike } from '../spine/types';
 import { label } from './components';
 import { tierPlan } from './announce-tiers';
@@ -208,11 +208,11 @@ export function spineAnnouncer(opts: SpineAnnouncerOptions): Announcement {
   let ctx: AnnounceContext | null = null;
   let shownTier = -2; // -2: nothing entered yet
   let looping: string | null = null;
-  let count: gsap.core.Timeline | null = null;
+  let count: Timeline | null = null;
   let counted = false;
   let endCount: (() => void) | null = null;
   let introDone: Promise<void> = Promise.resolve();
-  let fade: gsap.core.Tween | null = null;
+  let fade: Tween | null = null;
   /** A one-shot (the intro, a tier's own intro) is playing: its loop follows it. */
   let entering = false;
   const made: Container[] = [];
@@ -315,7 +315,7 @@ export function spineAnnouncer(opts: SpineAnnouncerOptions): Announcement {
   const startCount = (): void => {
     if (!plan || count || counted || !alive) return;
     const state = { value: 0 };
-    const tl = gsap.timeline({
+    const tl = tweens.timeline({
       paused: true,
       onComplete: () => {
         counted = true;
@@ -382,7 +382,7 @@ export function spineAnnouncer(opts: SpineAnnouncerOptions): Announcement {
         const target = spine.alpha;
         spine.alpha = 0;
         introDone = new Promise((resolve) => {
-          fade = gsap.to(spine, { alpha: target, duration: 0.25 * context.speed, ease: 'none', onComplete: resolve, onInterrupt: resolve });
+          fade = tweens.to(spine, { alpha: target, duration: 0.25 * context.speed, ease: 'none', onComplete: resolve, onInterrupt: resolve });
         });
       }
       if (amount?.startOn === 'intro') {
@@ -436,7 +436,7 @@ export function spineAnnouncer(opts: SpineAnnouncerOptions): Announcement {
         looping = null;
         return out.finished;
       }
-      return gsap.to(spine, { alpha: 0, duration: 0.25, ease: 'power1.in', paused: true });
+      return tweens.to(spine, { alpha: 0, duration: 0.25, ease: 'power1.in', paused: true });
     },
 
     skip(phase: AnnouncePhase) {
@@ -455,7 +455,7 @@ export function spineAnnouncer(opts: SpineAnnouncerOptions): Announcement {
       fade = null;
       spine.off?.('event', onSpineEvent);
       if (spine.destroyed) return;
-      gsap.killTweensOf(spine);
+      tweens.killTweensOf(spine);
       for (const holder of holders.splice(0)) {
         try {
           spine.detach?.(holder);

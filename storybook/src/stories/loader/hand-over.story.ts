@@ -1,5 +1,5 @@
 import { Sprite, Texture } from 'pixi.js';
-import { gsap } from 'gsap';
+import { tweens } from '@artubeplate/core/motion';
 import { GameLoader, createStudioSplash, type LoaderScreen } from '@artubeplate/core';
 import { label } from '@artubeplate/core/ui';
 import { canvasUrl, landscapeCanvas } from '../../lib/demo-art';
@@ -132,7 +132,7 @@ and \`from\`.
       cancelAnimationFrame(timer);
       loader?.remove();
       ctx.host.querySelectorAll('.ap-splash').forEach((el) => el.remove());
-      gsap.killTweensOf(title);
+      tweens.killTweensOf(title);
       title.alpha = 0;
       const from = Number.parseFloat(String(ctx.values.from));
       const studio = createStudioSplash({
@@ -171,7 +171,7 @@ and \`from\`.
       await mineLoader.done();
       if (mine !== run) return;
       ctx.log('done() resolved: the intro enters');
-      gsap.fromTo(title, { alpha: 0 }, { alpha: 1, duration: 0.5 });
+      tweens.fromTo(title, { alpha: 0 }, { alpha: 1, duration: 0.5 });
     };
     void play();
     ctx.onControl(() => void play());
@@ -179,7 +179,7 @@ and \`from\`.
       run++;
       cancelAnimationFrame(timer);
       loader?.remove();
-      gsap.killTweensOf(title);
+      tweens.killTweensOf(title);
       offResize();
     };
   },

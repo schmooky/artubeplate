@@ -13,7 +13,7 @@
 //              go in landscape and in portrait: a preset (`row`, `carousel`, `column`, `fan`,
 //              `grid`) or the game's own function                            → intro-layout.ts
 //   entrance   how the page arrives and leaves: a preset (`spin`, `rise`, `drop`, `deal`,
-//   exit       `flip`, `fade`, `none`) or the game's own choreography on a GSAP timeline
+//   exit       `flip`, `fade`, `none`) or the game's own choreography on a timeline
 //                                                                            → intro-motion.ts
 //
 // Left alone it is the classic studio intro:
@@ -34,7 +34,7 @@
 // No options, `false`, or no cards: no intro screen (`IntroScene.from`).
 
 import { Container, Graphics, Rectangle, type Texture } from 'pixi.js';
-import { gsap } from 'gsap';
+import { tweens, type Timeline, type Tween } from '../motion/clock';
 import { SceneContainer, type Fit } from './SceneContainer';
 import { label, type PanelStyle } from '../ui/components';
 import { buildIntroCard, IntroCard, introCardTextures, loadIntroTexture, resolveIntroCard, type IntroCardClass, type IntroCardStyle, type IntroSlide, type IntroStop } from './intro-card';
@@ -118,12 +118,9 @@ const CLASSIC_CARDS = 3;
 
 const isSlide = (c: IntroSlide | Container): c is IntroSlide => !(c instanceof Container);
 
-/**
- * Stop every tween on each of these. One at a time: GSAP leaves a tween that has not started yet
- * in place when it is killed for a list of targets that is not exactly its own.
- */
+/** Stop every tween on each of these (a piece that is not there is passed over). */
 function stopTweens(...targets: Array<object | null | undefined>): void {
-  for (const t of targets) if (t) gsap.killTweensOf(t);
+  tweens.killTweensOf(targets);
 }
 
 /** The player's main pointer is a finger: the prompt says "Tap", else "Click". */
@@ -225,9 +222,9 @@ export class IntroScene extends SceneContainer {
   private logoAt: IntroParts['logoHome'] = null;
   private logoHome: IntroParts['logoHome'] = null;
   private down: { x: number; y: number } | null = null;
-  private carousel: gsap.core.Tween | null = null;
-  private turning: gsap.core.Timeline | null = null;
-  private timeline: gsap.core.Timeline | null = null;
+  private carousel: Tween | null = null;
+  private turning: Timeline | null = null;
+  private timeline: Timeline | null = null;
   private readonly onKey = (e: KeyboardEvent): void => {
     const by = e.code === 'ArrowRight' ? 1 : e.code === 'ArrowLeft' ? -1 : 0;
     if (by) {
@@ -288,7 +285,7 @@ export class IntroScene extends SceneContainer {
       this.finish();
       return;
     }
-    const tl = (this.timeline = gsap.timeline());
+    const tl = (this.timeline = tweens.timeline());
     const entrance = pick(this.opts.entrance, this.orientation);
     const reduced = this.reduced();
     const readyAt = playIntroEntrance(tl, this.parts(), this.motion(), entrance, reduced);
@@ -321,7 +318,7 @@ export class IntroScene extends SceneContainer {
   }
 
   /** The exit `morph()` plays: by default fade everything the intro owns (the logo stays). */
-  outro(tl: gsap.core.Timeline): void {
+  outro(tl: Timeline): void {
     this.ready = false;
     this.leaving = true;
     this.stopRotation();
@@ -634,7 +631,7 @@ export class IntroScene extends SceneContainer {
     const last = this.logoAt;
     const moved = !last || now.x !== last.x || now.y !== last.y || now.scaleX !== last.scaleX || now.scaleY !== last.scaleY || now.rotation !== last.rotation;
     // Moved, and not by the intro's own choreography: the game pinned it again.
-    if (!last || (moved && !this.entering() && !gsap.isTweening(logo))) this.logoHome = now;
+    if (!last || (moved && !this.entering() && !tweens.isTweening(logo))) this.logoHome = now;
     const screen = this.toGlobal(this.fit.toScreen(p.x, p.y));
     const local = logo.parent ? logo.parent.toLocal(screen) : screen;
     const k = (this.fit.scale * p.scale) / screenScale(logo.parent);
@@ -690,9 +687,9 @@ export class IntroScene extends SceneContainer {
     const how = this.theme.prompt.motion;
     if (how === 'none') return;
     p.alpha = 1;
-    gsap.to(p, { alpha: 0.4, duration: 0.85, yoyo: true, repeat: -1, ease: 'sine.inOut' });
+    tweens.to(p, { alpha: 0.4, duration: 0.85, yoyo: true, repeat: -1, ease: 'sine.inOut' });
     // With reduced motion it only breathes.
-    if (how === 'pulse' && !this.reduced()) gsap.to(p.scale, { x: p.scale.x * 1.07, y: p.scale.y * 1.07, duration: 0.85, yoyo: true, repeat: -1, ease: 'sine.inOut' });
+    if (how === 'pulse' && !this.reduced()) tweens.to(p.scale, { x: p.scale.x * 1.07, y: p.scale.y * 1.07, duration: 0.85, yoyo: true, repeat: -1, ease: 'sine.inOut' });
   }
 
   private stopCards(): void {
@@ -711,7 +708,7 @@ export class IntroScene extends SceneContainer {
   private startRotation(): void {
     const every = this.opts.carousel?.rotateEvery ?? this.opts.rotateEvery ?? 2.6;
     if (this.pageCards.length < 2 || this.finished || every === false) return;
-    this.carousel = gsap.delayedCall(every, () => {
+    this.carousel = tweens.delayedCall(every, () => {
       this.show((this.pageIndex + 1) % this.pageCards.length, 1);
       this.startRotation();
     });
@@ -746,7 +743,7 @@ export class IntroScene extends SceneContainer {
     const reduced = this.reduced();
     // With reduced motion the pages cross-fade in place.
     const shift = reduced ? 0 : 90 * this.fit.scale * by;
-    const tl = (this.turning = gsap.timeline());
+    const tl = (this.turning = tweens.timeline());
     for (const i of leaving) {
       const card = this.cards[i];
       const rest = this.rest[i];

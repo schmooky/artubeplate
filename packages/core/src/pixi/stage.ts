@@ -17,9 +17,14 @@
 // host's size and the screen's DPR by itself, and new filters render at the renderer's
 // resolution. A game that would rather keep its own application passes `pixi: false`; the HUD
 // then draws on a small application of its own over the game (see `createArtubeGame`).
+//
+// The stage's ticker also drives the kit's clock (../motion/clock): every tween and timeline
+// moves on the beat of the frame that draws it, ahead of the game's own ticker work. Without a
+// stage the clock runs on its own animation frames.
 
 import { Container, type Application, type ApplicationOptions } from 'pixi.js';
 import { createSilkApp, enableLowEnd, renderOnDemand, type FrameGate } from 'pixi-silk';
+import { clock } from '../motion/clock';
 
 export interface PixiOptions extends Partial<ApplicationOptions> {
   /** Upper bound for the resolution when it follows devicePixelRatio. Default 2 (a slot's art is authored for it). */
@@ -93,6 +98,8 @@ export async function createStage(host: HTMLElement, opts: PixiOptions = {}): Pr
   const overlay = new Container({ label: 'artubeplate:overlay', zIndex: OVERLAY_LAYER_Z });
   app.stage.addChild(hud, modal, overlay);
 
+  const releaseClock = clock.drive(app.ticker);
+
   const low = lowEnd ? enableLowEnd(silk, { renderOnDemand: true }) : null;
   const gate: FrameGate | null = low?.gate ?? (onDemand ? renderOnDemand(app) : null);
 
@@ -119,6 +126,7 @@ export async function createStage(host: HTMLElement, opts: PixiOptions = {}): Pr
     },
     destroy() {
       listeners.clear();
+      releaseClock();
       low?.disable();
       if (!low) gate?.destroy();
       silk.destroy();

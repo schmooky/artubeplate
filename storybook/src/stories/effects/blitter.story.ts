@@ -1,5 +1,5 @@
 import { Container, Graphics, Texture, type Text } from 'pixi.js';
-import { gsap } from 'gsap';
+import { tweens } from '@artubeplate/core/motion';
 import { Blitter, sparkleCanvas } from '@artubeplate/core/fx';
 import { drawBackdrop, drawPanel, label } from '@artubeplate/core/ui';
 import { gemCanvas } from '../../lib/demo-art';
@@ -130,7 +130,7 @@ viewer**. They are scaled to \`size\` and stretched in flight, so keep the shape
         onArrive: (i, n) => {
           landed++;
           show(start + (gain * (i + 1)) / n);
-          gsap.fromTo(meter.scale, { x: 1.12, y: 1.12 }, { x: 1, y: 1, duration: 0.18, overwrite: true });
+          tweens.fromTo(meter.scale, { x: 1.12, y: 1.12 }, { x: 1, y: 1, duration: 0.18, overwrite: true });
         },
       });
       show(total);
@@ -145,7 +145,7 @@ viewer**. They are scaled to \`size\` and stretched in flight, so keep the shape
     });
     return () => {
       off();
-      gsap.killTweensOf(meter.scale);
+      tweens.killTweensOf(meter.scale);
       blitter.destroy();
       coin.destroy(true);
       for (const t of sparks) t.destroy(true);

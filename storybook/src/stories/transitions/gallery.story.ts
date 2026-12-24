@@ -57,7 +57,8 @@ await director.go('bonus', { transition: shader('clock', { duration: 0.9, unifor
 await director.play(transition('flash'), () => board.setTheme('free'));
 \`\`\`
 
-\`TransitionTuning\`: \`duration\` (seconds; each half for a two-half transition), \`ease\` (GSAP),
+\`TransitionTuning\`: \`duration\` (seconds; each half for a two-half transition), \`ease\` (a name the
+kit's tweener reads, like \`'power2.inOut'\`),
 \`color\` (fades through a colour, flash, iris, curtain, fire, the swipe panel) and \`uniforms\` (a
 shader's parameters, listed in \`SHADER_UNIFORMS\`). Fields an entry does not use are ignored.
 

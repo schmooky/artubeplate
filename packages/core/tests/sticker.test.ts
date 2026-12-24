@@ -3,7 +3,6 @@ import { describe, it, expect, vi } from 'vitest';
 // Only the pure maths is under test here: the grid a sticker sheet bends on, and the distance
 // transform the baked border is measured with. Pixi's classes are stubbed away.
 vi.mock('pixi.js', () => ({ Container: class {}, Mesh: class {}, MeshGeometry: class {}, Rectangle: class {}, Sprite: class {}, Texture: class {} }));
-vi.mock('gsap', () => ({ gsap: {} }));
 
 // The bake's layers are ImageData: a plain stand-in under Node.
 class FakeImageData {

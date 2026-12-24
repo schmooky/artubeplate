@@ -1,7 +1,7 @@
 // The win lines of a line slot, white and simple: the round's overview (every line at once as a
 // bold line under the symbols) and the idle cycle's snake (a thick head tapering to a thin tail
 // racing a line's zigzag from the first cell into the last, bending at every corner), with an
-// optional thin trail left set along the path. gsap-driven, so a turbo speed scales it.
+// optional thin trail left set along the path. Driven by the kit's tweener, so a turbo speed scales it.
 //
 // Every fade is a group fade: a Container's alpha multiplies each stroke on its own, so while it is
 // below 1 the places where strokes overlap (lines crossing, round joins, a trail meeting the next
@@ -9,7 +9,7 @@
 // through an AlphaFilter and fade that one image; the filter only lives while a fade runs.
 
 import { AlphaFilter, Container, Graphics, type Filter } from 'pixi.js';
-import { gsap } from 'gsap';
+import { tweens, type Timeline } from '../motion/clock';
 
 export interface LineCell {
   reel: number;
@@ -40,7 +40,7 @@ export interface LineShowOptions {
 
 interface Run {
   node: Container;
-  tl: gsap.core.Timeline;
+  tl: Timeline;
 }
 
 /** A filter that fades whatever it sits on as one flat image (see the note at the top). */
@@ -91,7 +91,7 @@ export class LineShow {
     const fade = flatAlpha(0);
     node.filters = [fade];
     this.o.layer.addChild(node);
-    const tl = gsap.timeline();
+    const tl = tweens.timeline();
     this.runs.push({ node, tl });
     tl.to(fade, { alpha: 1, duration: 0.12 * speed, ease: 'power1.out', onComplete: () => unfilter(node, fade) }, 0);
     const unique = [...new Map(cells.map((c) => [`${c.reel},${c.row}`, c])).values()].sort((a, b) => a.reel - b.reel || a.row - b.row);
@@ -162,7 +162,7 @@ export class LineShow {
     };
     draw(0, 0);
     const run = { p: 0 };
-    const tl = gsap.timeline({
+    const tl = tweens.timeline({
       onComplete: () => {
         if (trail) return; // the trail stays until clear()
         const k = this.runs.findIndex((r) => r.node === node);
@@ -181,7 +181,7 @@ export class LineShow {
       tl.call(() => { trail.visible = true; trail.filters = [fade]; }, undefined, arrive);
       tl.to(fade, { alpha: 1, duration: 0.1 * speed, ease: 'power1.out', onComplete: () => unfilter(trail, fade) }, arrive);
     }
-    return new Promise((resolve) => gsap.delayedCall(arrive, () => resolve()));
+    return new Promise((resolve) => tweens.delayedCall(arrive, () => resolve()));
   }
 
   /**
@@ -203,7 +203,7 @@ export class LineShow {
     for (const n of nodes) group.addChild(n);
     const fade = flatAlpha(1);
     group.filters = [fade];
-    gsap.to(fade, {
+    tweens.to(fade, {
       alpha: 0,
       duration: fadeMs / 1000,
       ease: 'power1.in',

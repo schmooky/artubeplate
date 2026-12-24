@@ -1,5 +1,5 @@
 import { Container, Graphics, type Text } from 'pixi.js';
-import { SceneContainer, dim, morph, popIn, type Fit } from '@artubeplate/core/scenes';
+import { SceneContainer, dim, morph, popIn, type Fit, type Timeline } from '@artubeplate/core/scenes';
 import { label, type BackdropName } from '@artubeplate/core/ui';
 import { makeDirector } from '../../lib/scenes';
 import { story } from '../../story';
@@ -59,11 +59,11 @@ class Tiles extends SceneContainer {
     this.say(`${this.id}.left(): off screen`);
   }
   // What `morph()` plays: this scene's pieces only. The backdrop is not theirs to move.
-  intro(tl: gsap.core.Timeline): void {
+  intro(tl: Timeline): void {
     popIn(tl, this.tiles);
     tl.fromTo(this.caption, { alpha: 0 }, { alpha: 1, duration: 0.3 }, 0.2);
   }
-  outro(tl: gsap.core.Timeline): void {
+  outro(tl: Timeline): void {
     tl.to([...this.tiles, this.caption], { alpha: 0, duration: 0.3, stagger: 0.05 });
   }
 }
@@ -107,19 +107,19 @@ methods. The log shows the call order.
 | \`attached()\` / \`detached()\` | Inside the swap (behind the veil, between two snapshots). |
 | \`entered()\` | The transition is over; the scene is fully on screen. |
 | \`leave()\` / \`left()\` | Before the transition, and after it. Free things in \`left()\`. |
-| \`intro(tl)\` / \`outro(tl)\` | For \`morph()\`: animate this scene's own pieces on a GSAP timeline. |
+| \`intro(tl)\` / \`outro(tl)\` | For \`morph()\`: animate this scene's own pieces on a timeline. |
 | \`update(deltaMs)\` | Every frame while current. |
 
 ## How to use it
 
 \`\`\`ts
-import { SceneContainer, SceneDirector, dim, morph, popIn, type Fit } from '@artubeplate/core/scenes';
+import { SceneContainer, SceneDirector, dim, morph, popIn, type Fit, type Timeline } from '@artubeplate/core/scenes';
 
 class Info extends SceneContainer {
   constructor() { super('info'); this.addChild(this.card); }
   layout(fit: Fit) { const p = fit.toScreen(960, 540); this.card.position.set(p.x, p.y); this.card.scale.set(fit.scale); }
-  intro(tl: gsap.core.Timeline) { popIn(tl, [this.card]); }
-  outro(tl: gsap.core.Timeline) { tl.to(this.card, { alpha: 0, duration: 0.3 }); }
+  intro(tl: Timeline) { popIn(tl, [this.card]); }
+  outro(tl: Timeline) { tl.to(this.card, { alpha: 0, duration: 0.3 }); }
 }
 
 const director = new SceneDirector(ctx.app, { speed: () => ctx.turbo.speed });

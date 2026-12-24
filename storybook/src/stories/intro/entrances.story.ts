@@ -23,7 +23,7 @@ export default story({
   order: 2,
   group: 'Intro',
   title: 'Intro cards: entrances and exits',
-  summary: 'How the page arrives and leaves: spin, rise, drop, deal, flip, fade, or your own GSAP timeline.',
+  summary: 'How the page arrives and leaves: spin, rise, drop, deal, flip, fade, or your own timeline.',
   source: 'packages/core/src/scenes/intro-motion.ts',
   controls: {
     entrance: { type: 'select', value: 'spin', options: ENTRANCES, label: 'entrance' },
@@ -65,7 +65,7 @@ new IntroScene({
 });
 \`\`\`
 
-Your own entrance gets a GSAP timeline and the pieces:
+Your own entrance gets a timeline (the kit's tweener, \`@artubeplate/core/motion\`) and the pieces:
 
 \`\`\`ts
 import type { IntroEntranceFn } from '@artubeplate/core/scenes';

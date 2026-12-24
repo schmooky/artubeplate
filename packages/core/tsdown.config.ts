@@ -2,9 +2,9 @@ import { defineConfig } from 'tsdown';
 
 // @artubeplate/core ships one entry per public subpath: ESM only (the games are all ESM/Vite)
 // plus rolled-up .d.ts. tsdown externalizes every dependency + peerDependency, so nothing here
-// bundles the peers: the game supplies @open-slot-ui, @artube/loader, zvuk, and pixi.js + gsap
+// bundles the peers: the game supplies @open-slot-ui, @artube/loader, zvuk, and pixi.js
 // for the `scenes`, `ui`, `fx` and `motion` entries (motion also inlines its
-// motion-style.json, so the subpath is one file).
+// motion-style.json). The kit's tweener is one shared chunk, so every entry plays on one clock.
 //
 // Three entries are Node-only and never reach a browser bundle: `vite` (the plugin that serves
 // math/ to the mock RGS in dev), `node` (read/write/convert artifact folders) and `cli` (the

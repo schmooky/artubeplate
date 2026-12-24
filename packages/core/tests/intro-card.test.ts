@@ -369,16 +369,16 @@ describe('card classes', () => {
   });
 
   it('moves its insides on the page`s beat, and stops when told', async () => {
-    const { gsap } = await import('gsap');
+    const { tweens } = await import('../src/motion/clock');
     const { card } = build();
-    const tl = gsap.timeline({ paused: true });
+    const tl = tweens.timeline({ paused: true });
     card.enter(tl, 0.4);
     expect(tl.duration()).toBeGreaterThan(0.4); // the picture pops once the card is in
     const stop = card.idle();
     expect(typeof stop).toBe('function');
-    expect(gsap.getTweensOf(card.picture!).length).toBeGreaterThan(0);
+    expect(tweens.getTweensOf(card.picture!).length).toBeGreaterThan(0);
     stop!();
-    expect(gsap.getTweensOf(card.picture!)).toHaveLength(0);
+    expect(tweens.getTweensOf(card.picture!)).toHaveLength(0);
     tl.kill();
     card.destroy({ children: true });
   });

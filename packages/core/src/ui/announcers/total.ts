@@ -17,7 +17,7 @@
 //   hide    it sinks a little and fades
 
 import { Container } from 'pixi.js';
-import { gsap } from 'gsap';
+import { tweens, type Playback } from '../../motion/clock';
 import { SilkGraphics } from 'pixi-silk';
 import type { AnnounceHold, Announcement } from '../announce-stage';
 import type { VeilOptions } from '../announce-veil';
@@ -93,7 +93,7 @@ export function totalWin(o: TotalWinOptions): Announcement {
   prompt.visible = false;
   view.addChild(prompt);
 
-  const loops: gsap.core.Animation[] = [];
+  const loops: Playback[] = [];
   const write = (value: number): void => {
     amount.text = o.format(value);
   };
@@ -106,7 +106,7 @@ export function totalWin(o: TotalWinOptions): Announcement {
     hold: o.hold ?? 2.4,
 
     show() {
-      const tl = gsap.timeline({ paused: true });
+      const tl = tweens.timeline({ paused: true });
       tl.fromTo(back, { alpha: 0 }, { alpha: 1, duration: 0.25, ease: 'none' }, 0);
       tl.fromTo(halo, { alpha: 0 }, { alpha: 1, duration: 0.4, ease: 'none' }, 0);
       rise(tl, caption, 0.05, -40, 0.4);
@@ -114,12 +114,12 @@ export function totalWin(o: TotalWinOptions): Announcement {
       rise(tl, amountHolder, 0.2, 50, 0.4);
       if (note) rise(tl, note, 0.32, 24, 0.35);
       for (const row of lines) row.alpha = 0;
-      loops.push(gsap.to(halo.scale, { x: 1.08, y: 1.08, duration: 1.4, ease: 'sine.inOut', yoyo: true, repeat: -1 }));
+      loops.push(tweens.to(halo.scale, { x: 1.08, y: 1.08, duration: 1.4, ease: 'sine.inOut', yoyo: true, repeat: -1 }));
       return tl;
     },
 
     run() {
-      const tl = gsap.timeline({ paused: true });
+      const tl = tweens.timeline({ paused: true });
       const state = { value: 0 };
       const seconds = o.seconds ?? 1.4;
       tl.to(state, { value: o.amount, duration: seconds, ease: 'power2.out', onUpdate: () => write(state.value) }, 0);
@@ -139,14 +139,14 @@ export function totalWin(o: TotalWinOptions): Announcement {
       if (context.waitsForTap) {
         prompt.visible = true;
         prompt.alpha = 1;
-        loops.push(gsap.to(prompt, { alpha: 0.35, duration: 0.7, ease: 'sine.inOut', yoyo: true, repeat: -1 }));
+        loops.push(tweens.to(prompt, { alpha: 0.35, duration: 0.7, ease: 'sine.inOut', yoyo: true, repeat: -1 }));
       }
       o.onCounted?.(o.amount);
       context.cue('counted', o.amount);
     },
 
     hide() {
-      const tl = gsap.timeline({ paused: true });
+      const tl = tweens.timeline({ paused: true });
       tl.to(view, { alpha: 0, y: view.y + 30, duration: 0.3, ease: 'power2.in' }, 0);
       return tl;
     },

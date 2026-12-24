@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeAll, afterAll, afterEach } from 'vitest';
-import { gsap } from 'gsap';
+import { tweens, clock } from '../src/motion/clock';
 import { Container } from 'pixi.js';
 
 // pixi's scene graph runs in Node; pixi-silk's meshes want a canvas. The shaped veils only need
@@ -22,15 +22,11 @@ vi.mock('pixi-silk', async () => {
 import { AnnouncerStage, containerAnnouncer, type AnnounceEnd, type Announcement, type AnnouncerStageOptions } from '../src/ui/announce-stage';
 import { resolveVeil, type Veil } from '../src/ui/announce-veil';
 
-// GSAP's clock is driven by hand: `run(seconds)` steps it in frames and lets promises settle
+// The kit's clock is driven by hand: `run(seconds)` steps it in frames and lets promises settle
 // between frames, the way a browser interleaves ticks and microtasks.
-let now = 0;
-beforeAll(() => {
-  gsap.ticker.remove(gsap.updateRoot);
-  now = gsap.ticker.time + 100;
-  gsap.updateRoot(now);
-});
-afterAll(() => void gsap.ticker.add(gsap.updateRoot));
+let release = (): void => {};
+beforeAll(() => void (release = clock.drive(null)));
+afterAll(() => release());
 
 const flush = async (): Promise<void> => {
   for (let i = 0; i < 20; i++) await Promise.resolve();
@@ -38,8 +34,7 @@ const flush = async (): Promise<void> => {
 const run = async (seconds: number): Promise<void> => {
   const frames = Math.max(1, Math.round(seconds * 60));
   for (let i = 0; i < frames; i++) {
-    now += seconds / frames;
-    gsap.updateRoot(now);
+    clock.tick((seconds / frames) * 1000);
     await flush();
   }
 };
@@ -87,12 +82,11 @@ function fake(log: string[], over: Partial<Announcement> = {}): Announcement & {
     show() {
       log.push('show');
       view.alpha = 0;
-      return gsap.timeline({ paused: true }).to(view, { alpha: 1, duration: 0.5, ease: 'none' });
+      return tweens.timeline({ paused: true }).to(view, { alpha: 1, duration: 0.5, ease: 'none' });
     },
     run(ctx) {
       log.push('run');
-      return gsap
-        .timeline({ paused: true })
+      return tweens.timeline({ paused: true })
         .call(() => ctx.tier(0, 'BIG'))
         .to(count, { n: 50, duration: 0.5, ease: 'none' })
         .call(() => ctx.tier(1, 'MEGA'))
@@ -105,7 +99,7 @@ function fake(log: string[], over: Partial<Announcement> = {}): Announcement & {
     },
     hide() {
       log.push('hide');
-      return gsap.to(view, { alpha: 0, duration: 0.25, ease: 'none', paused: true });
+      return tweens.to(view, { alpha: 0, duration: 0.25, ease: 'none', paused: true });
     },
     skip(phase) {
       log.push(`skip:${phase}`);
@@ -402,7 +396,7 @@ describe('AnnouncerStage: never leaves a dark screen', () => {
     expect(log.filter((l) => l === 'dispose')).toHaveLength(3);
     expect(hud.show).toHaveBeenCalledTimes(1);
     expect(v.listeners.size).toBe(0);
-    expect(gsap.getTweensOf(veil)).toHaveLength(0);
+    expect(tweens.getTweensOf(veil)).toHaveLength(0);
     await run(1); // nothing left running throws
     expect(await s.announce(fake(log))).toBe('destroyed');
   });

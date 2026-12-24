@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeAll, afterAll, afterEach } from 'vitest';
-import { gsap } from 'gsap';
+import { clock } from '../src/motion/clock';
 import { Container } from 'pixi.js';
 
 // The presets draw with pixi-silk (meshes and SDF type, which want a canvas). Here its shapes and
@@ -47,21 +47,16 @@ import { tierPlan } from '../src/ui/announce-tiers';
 import { DEFAULT_WIN_TIERS, type WinTier } from '../src/ui/announcer';
 import { ANNOUNCERS, ANNOUNCER_THEMES, announcerTheme, featureTrigger, maxWin, minimalWin, multiplierUp, neonWin, retrigger, tierLook, tieredBigWin, toast, totalWin } from '../src/ui/announcers';
 
-let now = 0;
-beforeAll(() => {
-  gsap.ticker.remove(gsap.updateRoot);
-  now = gsap.ticker.time + 100;
-  gsap.updateRoot(now);
-});
-afterAll(() => void gsap.ticker.add(gsap.updateRoot));
+let release = (): void => {};
+beforeAll(() => void (release = clock.drive(null)));
+afterAll(() => release());
 const flush = async (): Promise<void> => {
   for (let i = 0; i < 20; i++) await Promise.resolve();
 };
 const run = async (seconds: number): Promise<void> => {
   const frames = Math.max(1, Math.round(seconds * 60));
   for (let i = 0; i < frames; i++) {
-    now += seconds / frames;
-    gsap.updateRoot(now);
+    clock.tick((seconds / frames) * 1000);
     await flush();
   }
 };
@@ -101,7 +96,7 @@ const texts = (view: Container): string[] => {
   return out;
 };
 /** Tweens still alive on the root: an announcer that left must leave none of its loops behind. */
-const alive = (): number => gsap.globalTimeline.getChildren(true, true, true).filter((a) => a.isActive() || a.repeat() === -1).length;
+const alive = (): number => clock.animations().filter((a) => a.isActive() || a.repeat() === -1).length;
 
 describe('tierPlan', () => {
   it('picks the tier by the win in × bet', () => {

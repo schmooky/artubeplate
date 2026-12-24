@@ -9,7 +9,7 @@
 //   await director.go('bonus', { transition: spineCurtain({ spine: curtain, close: 'close', open: 'open', size: { width: 1920, height: 1080 } }) });
 //
 //   // Your own choreography on any object: resolve `close` when nothing shows through.
-//   cover({ view: doors, fit: 'none', close: (v) => gsap.to(v.scale, { x: 1, duration: 0.4 }), open: (v) => gsap.to(v.scale, { x: 0, duration: 0.4 }) })
+//   cover({ view: doors, fit: 'none', close: (v) => tweens.to(v.scale, { x: 1, duration: 0.4 }), open: (v) => tweens.to(v.scale, { x: 0, duration: 0.4 }) })
 //
 // The art is centred on the screen and scaled to cover it (`fit: 'cover'`), from its `size` or its
 // own bounds. An object the game handed over is given back as it was found (taken off the stage,
@@ -19,7 +19,7 @@
 // `timeout` seconds: the swap happens anyway and the game goes on. Reduced motion gets a fade.
 
 import { Container, Graphics, Rectangle } from 'pixi.js';
-import { gsap } from 'gsap';
+import { tweens } from '../motion/clock';
 import { bounded, tween, wait } from './transition-kit';
 import { crossfade, reducedMotion } from './transition-moves';
 import type { Transition, TransitionContext } from './types';
@@ -43,7 +43,7 @@ export interface CoverOptions {
   in?: number;
   hold?: number;
   out?: number;
-  /** GSAP eases for the way in and the way out. Defaults `power3.in` and `power3.out`. */
+  /** The eases, by name, for the way in and the way out. Defaults `power3.in` and `power3.out`. */
   easeIn?: string;
   easeOut?: string;
   /** Your own way to cover the screen instead of the sweep: resolve when nothing shows through. */
@@ -114,7 +114,7 @@ export function cover(opts: CoverOptions): Transition {
         await tween(view, { x: end.x, y: end.y, alpha: to === 'fade' ? 0 : 1, duration: (opts.out ?? 0.45) * ctx.speed, ease: opts.easeOut ?? 'power3.out' });
       }
     } finally {
-      gsap.killTweensOf(view);
+      tweens.killTweensOf(view);
       if (!view.destroyed) {
         layer.removeChild(view);
         if (opts.destroy ?? made) view.destroy({ children: true });

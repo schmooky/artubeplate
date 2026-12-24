@@ -1,5 +1,5 @@
 import { Container, Graphics } from 'pixi.js';
-import { gsap } from 'gsap';
+import { tweens } from '@artubeplate/core/motion';
 import { cover, shader, shaderCompiles, swipePanel, transitionFragment, type CoverSide, type Transition, type TransitionContext } from '@artubeplate/core/scenes';
 import { label } from '@artubeplate/core/ui';
 import { PictureScene, makeDirector } from '../../lib/scenes';
@@ -36,7 +36,7 @@ const shutter =
       const h = (ctx.height / 2) * state.t;
       g.clear().rect(0, 0, ctx.width, h).fill(color).rect(0, ctx.height - h, ctx.width, h).fill(color);
     };
-    const to = (t: number, ease: string): Promise<void> => new Promise((resolve) => void gsap.to(state, { t, duration: seconds * ctx.speed, ease, onUpdate: draw, onComplete: () => resolve() }));
+    const to = (t: number, ease: string): Promise<void> => new Promise((resolve) => void tweens.to(state, { t, duration: seconds * ctx.speed, ease, onUpdate: draw, onComplete: () => resolve() }));
     await to(1, 'power2.in');
     await ctx.swap(); // the one call a transition must make (the director makes it if you forget)
     await to(0, 'power2.out');

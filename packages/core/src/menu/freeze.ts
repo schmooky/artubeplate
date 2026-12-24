@@ -14,7 +14,7 @@
 //      `renderable` they had, `onFreeze(false)` is called, and the picture fades out over the
 //      game, which is already drawing again under it.
 //
-// What it does not do: it never stops `app.ticker`, gsap or any timer. A round that is in flight
+// What it does not do: it never stops `app.ticker`, the kit's clock or any timer. A round that is in flight
 // keeps running to its end behind the picture; freezing is about what is drawn and about idle
 // motion, not about game logic. In `onFreeze` a game pauses what only exists to be looked at:
 // idle loops of symbols and characters (Spine tracks, sprite sheets), ambient particles and

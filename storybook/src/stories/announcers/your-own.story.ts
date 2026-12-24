@@ -1,5 +1,5 @@
 import { Container, Graphics, type Text } from 'pixi.js';
-import { gsap } from 'gsap';
+import { tweens } from '@artubeplate/core/motion';
 import { containerAnnouncer, label, type AnnounceContext, type Announcement, type VeilOptions } from '@artubeplate/core/ui';
 import { announceKit, money } from '../../lib/announce';
 import { story } from '../../story';
@@ -17,7 +17,7 @@ function plaque(): Container {
 }
 
 /**
- * An announcer written by hand: the whole contract in one object. `show` and `run` hand back GSAP
+ * An announcer written by hand: the whole contract in one object. `show` and `run` hand back
  * timelines (the stage plays them at the round's speed and can jump them to their end);
  * `settle` puts the exact end state on screen whether they played or were skipped.
  */
@@ -37,10 +37,10 @@ function coinCount(amount: number, format: (n: number) => string): Announcement 
     hold: 1.2,
     veil: true,
     show() {
-      return gsap.timeline().fromTo(view.scale, { x: 0.4, y: 0.4 }, { x: 1, y: 1, duration: 0.35, ease: 'back.out(2)' }).fromTo(view, { alpha: 0 }, { alpha: 1, duration: 0.15 }, 0);
+      return tweens.timeline().fromTo(view.scale, { x: 0.4, y: 0.4 }, { x: 1, y: 1, duration: 0.35, ease: 'back.out(2)' }).fromTo(view, { alpha: 0 }, { alpha: 1, duration: 0.15 }, 0);
     },
     run(ctx: AnnounceContext) {
-      return gsap.to(counter, {
+      return tweens.to(counter, {
         v: amount,
         duration: 1.6,
         ease: 'power1.out',
@@ -54,7 +54,7 @@ function coinCount(amount: number, format: (n: number) => string): Announcement 
       view.alpha = 1;
     },
     hide() {
-      return gsap.to(view, { alpha: 0, y: -40, duration: 0.25 });
+      return tweens.to(view, { alpha: 0, y: -40, duration: 0.25 });
     },
     dispose() {
       view.destroy({ children: true });
@@ -95,13 +95,13 @@ Besides the presets, the announcer stage takes:
 
 | Method | When | Returns |
 | --- | --- | --- |
-| \`show(ctx)\` | The entrance. | A GSAP animation, a promise, or nothing. |
+| \`show(ctx)\` | The entrance. | An animation (\`tweens.to(...)\`, \`tweens.timeline()\`), a promise, or nothing. |
 | \`run(ctx)\` | The main act (a count-up). | The same. |
 | \`settle(ctx)\` | **Always**, after show and run, played or skipped. | Put the exact end state on screen. |
 | \`hide(ctx)\` | The exit. Default: a short fade. | The same. |
 | \`dispose()\` | Off stage for good. | Destroy what you made. |
 
-Return **GSAP animations** where you can: the stage plays them at the round's speed and jumps
+Return **animations** where you can: the stage plays them at the round's speed and jumps
 them to their last frame on a skip. Write the final amount in \`settle\`, so a skip never leaves
 "€173.40" on screen for a €250 win.
 

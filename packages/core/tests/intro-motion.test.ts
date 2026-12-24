@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { gsap } from 'gsap';
+import { tweens, type Timeline } from '../src/motion/clock';
 import { Container } from 'pixi.js';
 import { fitDesign, popIn } from '../src/scenes/SceneContainer';
 import {
@@ -13,7 +13,7 @@ import {
   type IntroParts,
 } from '../src/scenes/intro-motion';
 
-// The choreography only needs pixi's scene graph, not a renderer: real Containers, real GSAP
+// The choreography only needs pixi's scene graph, not a renderer: real Containers, real
 // timelines, stepped by hand.
 
 const fit = fitDesign(1920, 1080, { width: 1920, height: 1080 });
@@ -87,7 +87,7 @@ describe('entrance presets', () => {
     it(`${preset} builds a timeline, reports when input counts, and lands every piece where the layout left it`, () => {
       const p = parts();
       const rest = [...p.cards, p.logo!, ...p.extras, p.prompt!, p.checkbox!].map((c) => [c, state(c)] as const);
-      const tl = gsap.timeline({ paused: true });
+      const tl = tweens.timeline({ paused: true });
       const ready = playIntroEntrance(tl, p, ctx, preset);
       expect(ready).toBe(1.5);
       expect(tl.duration()).toBeGreaterThan(1.5); // the prompt is still fading up when input starts to count
@@ -115,9 +115,9 @@ describe('entrance presets', () => {
       t.scale.set(c.scale.x);
       return t;
     });
-    const tl = gsap.timeline({ paused: true });
+    const tl = tweens.timeline({ paused: true });
     playIntroEntrance(tl, p, ctx, 'spin');
-    const classic = popIn(gsap.timeline({ paused: true }), twins, { at: 0.15, stagger: 0.12 });
+    const classic = popIn(tweens.timeline({ paused: true }), twins, { at: 0.15, stagger: 0.12 });
     for (const t of [0, 0.15, 0.2, 0.33, 0.5, 0.7, 0.9, 1.2]) {
       tl.time(t);
       classic.time(t);
@@ -129,7 +129,7 @@ describe('entrance presets', () => {
 
   it('the classic drop of the extras and the logo is kept, the logo in its own layer`s units', () => {
     const p = parts();
-    const tl = gsap.timeline({ paused: true });
+    const tl = tweens.timeline({ paused: true });
     playIntroEntrance(tl, p, ctx, 'spin');
     tl.time(0.85);
     expect(p.extras[0]!.y).toBeCloseTo(285 - 260, 6);
@@ -142,7 +142,7 @@ describe('entrance presets', () => {
 
   it('deal brings the cards in from beyond the edge, one after another', () => {
     const p = parts();
-    const tl = gsap.timeline({ paused: true });
+    const tl = tweens.timeline({ paused: true });
     playIntroEntrance(tl, p, ctx, { preset: 'deal', from: 'left' });
     tl.time(0.15);
     expect(p.cards[0]!.x).toBeCloseTo(400 - 1920, 6);
@@ -160,7 +160,7 @@ describe('entrance presets', () => {
 
   it('none shows the page at once and still guards the first click', () => {
     const p = parts();
-    const tl = gsap.timeline({ paused: true });
+    const tl = tweens.timeline({ paused: true });
     expect(playIntroEntrance(tl, p, ctx, 'none')).toBe(0.3);
     expect(tl.duration()).toBe(0);
     for (const c of [...p.cards, p.prompt!]) expect(c.alpha).toBeGreaterThan(0);
@@ -170,8 +170,8 @@ describe('entrance presets', () => {
 describe('a custom entrance', () => {
   it('is called with the timeline and the pieces, and names the ready moment', () => {
     const p = parts();
-    const tl = gsap.timeline({ paused: true });
-    const mine = vi.fn((t: gsap.core.Timeline, pieces: IntroParts, c: IntroMotionContext) => {
+    const tl = tweens.timeline({ paused: true });
+    const mine = vi.fn((t: Timeline, pieces: IntroParts, c: IntroMotionContext) => {
       t.from(pieces.cards, { y: `+=${c.distance(300)}`, alpha: 0, duration: 0.4, stagger: 0.1 }, 0);
       t.from(pieces.logo, { alpha: 0, duration: 0.3 }, 0.4);
       t.fromTo(pieces.prompt, { alpha: 0 }, { alpha: 1, duration: 0.3 }, 0.9);
@@ -192,12 +192,12 @@ describe('a custom entrance', () => {
   });
 
   it('is ready at the time it returns, else when its timeline ends', () => {
-    const a = gsap.timeline({ paused: true });
+    const a = tweens.timeline({ paused: true });
     expect(playIntroEntrance(a, parts(), ctx, (t, pieces) => (t.from(pieces.cards, { alpha: 0, duration: 0.6 }), 0.4))).toBe(0.4);
-    const b = gsap.timeline({ paused: true });
+    const b = tweens.timeline({ paused: true });
     expect(playIntroEntrance(b, parts(), ctx, (t, pieces) => void t.from(pieces.cards, { alpha: 0, duration: 0.6 }, 0.2))).toBeCloseTo(0.8, 6);
     // A timeline that loops forever must not leave the page waiting forever.
-    const c = gsap.timeline({ paused: true });
+    const c = tweens.timeline({ paused: true });
     expect(playIntroEntrance(c, parts(), ctx, (t, pieces) => void t.to(pieces.prompt, { alpha: 0.3, repeat: -1, yoyo: true, duration: 1 }))).toBe(0);
     for (const t of [a, b, c]) t.kill();
   });
@@ -208,7 +208,7 @@ describe('reduced motion', () => {
     for (const entrance of ['spin', 'deal', 'flip', vi.fn()] as const) {
       const p = parts();
       const rest = p.cards.map(state);
-      const tl = gsap.timeline({ paused: true });
+      const tl = tweens.timeline({ paused: true });
       expect(playIntroEntrance(tl, p, ctx, entrance, true)).toBe(1.5);
       if (typeof entrance === 'function') expect(entrance).not.toHaveBeenCalled(); // a custom choreography is replaced too
       for (const t of [0.01, 0.2, 0.3, 0.5, 0.9, 1.2]) {
@@ -228,7 +228,7 @@ describe('reduced motion', () => {
 
   it('fades the exit as well', () => {
     const p = parts();
-    const tl = gsap.timeline({ paused: true });
+    const tl = tweens.timeline({ paused: true });
     playIntroExit(tl, p, ctx, 'deal', true);
     tl.progress(1);
     expect(p.cards.map((c) => [c.x, c.alpha])).toEqual([
@@ -250,7 +250,7 @@ describe('reduced motion', () => {
 describe('exits', () => {
   it('fade is the classic exit: everything the intro owns, 0.34s, the logo left alone', () => {
     const p = parts();
-    const tl = gsap.timeline({ paused: true });
+    const tl = tweens.timeline({ paused: true });
     playIntroExit(tl, p, ctx);
     expect(tl.duration()).toBeCloseTo(0.34, 6);
     tl.progress(1);
@@ -264,7 +264,7 @@ describe('exits', () => {
       // A card of another page: not on screen, but it leaves with the rest.
       const hidden = piece('hidden', 960, 600);
       p.allCards.push(hidden);
-      const tl = gsap.timeline({ paused: true });
+      const tl = tweens.timeline({ paused: true });
       playIntroExit(tl, p, ctx, preset);
       tl.progress(1);
       for (const c of [...p.allCards, ...p.extras, p.title!, p.prompt!, p.checkbox!]) expect(c.alpha, c.label).toBe(0);
@@ -276,7 +276,7 @@ describe('exits', () => {
   it('takes the logo home when the layout moved it for the intro', () => {
     const p = parts();
     p.logoHome = { x: 300, y: 60, scaleX: 0.5, scaleY: 0.5, rotation: 0 };
-    const tl = gsap.timeline({ paused: true });
+    const tl = tweens.timeline({ paused: true });
     playIntroExit(tl, p, ctx, 'fade');
     tl.progress(1);
     expect(state(p.logo!)).toEqual({ x: 300, y: 60, sx: 0.5, sy: 0.5, rotation: 0, alpha: 1 });
@@ -284,8 +284,8 @@ describe('exits', () => {
 
   it('a custom exit is called with the timeline and the pieces', () => {
     const p = parts();
-    const tl = gsap.timeline({ paused: true });
-    const mine = vi.fn((t: gsap.core.Timeline, pieces: IntroParts) => void t.to(pieces.cards, { alpha: 0, y: '-=200', duration: 0.2, stagger: 0.05 }));
+    const tl = tweens.timeline({ paused: true });
+    const mine = vi.fn((t: Timeline, pieces: IntroParts) => void t.to(pieces.cards, { alpha: 0, y: '-=200', duration: 0.2, stagger: 0.05 }));
     playIntroExit(tl, p, ctx, mine);
     expect(mine).toHaveBeenCalledWith(tl, p, ctx);
     tl.progress(1);
@@ -294,6 +294,6 @@ describe('exits', () => {
   });
 
   it('rejects an exit it does not know', () => {
-    expect(() => playIntroExit(gsap.timeline({ paused: true }), parts(), ctx, 'melt' as IntroExitPreset)).toThrow(/unknown exit "melt"/);
+    expect(() => playIntroExit(tweens.timeline({ paused: true }), parts(), ctx, 'melt' as IntroExitPreset)).toThrow(/unknown exit "melt"/);
   });
 });

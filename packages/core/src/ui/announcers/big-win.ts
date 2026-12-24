@@ -23,7 +23,7 @@
 // tier with `art` shows that Container (word art, a Spine) in place of the text title.
 
 import { Container } from 'pixi.js';
-import { gsap } from 'gsap';
+import { tweens, type Playback } from '../../motion/clock';
 import { SilkGraphics } from 'pixi-silk';
 import { DEFAULT_WIN_TIERS, type WinTier } from '../announcer';
 import { tierPlan } from '../announce-tiers';
@@ -101,7 +101,7 @@ export function tieredBigWin(o: BigWinOptions): Announcement {
   view.addChild(light, flashRing, titleHolder, amountHolder);
   if (sparks) view.addChild(sparks);
 
-  const loops: gsap.core.Animation[] = [];
+  const loops: Playback[] = [];
   let ctx: AnnounceContext | null = null;
   let shown = -2;
   let art: Container | null = null;
@@ -161,7 +161,7 @@ export function tieredBigWin(o: BigWinOptions): Announcement {
       ctx = context;
       dress(opening);
       tell(opening);
-      const tl = gsap.timeline({ paused: true });
+      const tl = tweens.timeline({ paused: true });
       if (back) tl.fromTo(back, { alpha: 0 }, { alpha: 1, duration: 0.25, ease: 'none' }, 0);
       tl.fromTo(light, { alpha: 0 }, { alpha: 1, duration: 0.3, ease: 'none' }, 0);
       tl.fromTo(light.scale, { x: 0.3, y: 0.3 }, { x: 1, y: 1, duration: 0.55, ease: 'back.out(1.5)' }, 0);
@@ -169,13 +169,13 @@ export function tieredBigWin(o: BigWinOptions): Announcement {
       burst(0.24, 520);
       rise(tl, amountHolder, 0.2, 60);
       // Idle motion, apart from the phases: the rays turn, the halo breathes. Killed in `dispose`.
-      if (rays) loops.push(gsap.to(rays, { rotation: Math.PI * 2, duration: 28, ease: 'none', repeat: -1 }));
-      loops.push(gsap.to(halo.scale, { x: 1.07, y: 1.07, duration: 1.2, ease: 'sine.inOut', yoyo: true, repeat: -1 }));
+      if (rays) loops.push(tweens.to(rays, { rotation: Math.PI * 2, duration: 28, ease: 'none', repeat: -1 }));
+      loops.push(tweens.to(halo.scale, { x: 1.07, y: 1.07, duration: 1.2, ease: 'sine.inOut', yoyo: true, repeat: -1 }));
       return tl;
     },
 
     run() {
-      const tl = gsap.timeline({ paused: true });
+      const tl = tweens.timeline({ paused: true });
       const end = climb(tl, plan, 0, write, (i, at) => {
         tl.call(
           () => {
@@ -213,7 +213,7 @@ export function tieredBigWin(o: BigWinOptions): Announcement {
     },
 
     hide() {
-      const tl = gsap.timeline({ paused: true });
+      const tl = tweens.timeline({ paused: true });
       tl.to(view.scale, { x: 1.1, y: 1.1, duration: 0.28, ease: 'power2.in' }, 0);
       tl.to(view, { alpha: 0, duration: 0.28, ease: 'power1.in' }, 0);
       return tl;

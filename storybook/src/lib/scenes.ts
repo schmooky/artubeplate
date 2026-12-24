@@ -2,7 +2,7 @@
 // full-screen scene to move between, card art drawn in code, and the intro's demo loop.
 
 import { Container, Graphics, Sprite, Texture, type Text } from 'pixi.js';
-import { gsap } from 'gsap';
+import type { Timeline } from '@artubeplate/core/motion';
 import type { GameStage } from '@artubeplate/core/pixi';
 import { IntroScene, SceneContainer, SceneDirector, morph, scaleIn, type Fit, type IntroSceneOptions, type IntroSlide } from '@artubeplate/core/scenes';
 import { drawBackdrop, label, type BackdropName } from '@artubeplate/core/ui';
@@ -59,11 +59,11 @@ export class WordScene extends SceneContainer {
   }
 
   /** For `morph()`: the plate scales in while the backdrop stays. */
-  intro(tl: gsap.core.Timeline): void {
+  intro(tl: Timeline): void {
     scaleIn(tl, this.group);
   }
 
-  outro(tl: gsap.core.Timeline): void {
+  outro(tl: Timeline): void {
     tl.to(this.group, { alpha: 0, duration: 0.25 });
   }
 

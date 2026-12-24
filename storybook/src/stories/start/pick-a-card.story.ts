@@ -11,7 +11,7 @@
 // cheats isle on the right edge.
 
 import { Container, Graphics, type Application, type Text } from 'pixi.js';
-import { gsap } from 'gsap';
+import { tweens } from '@artubeplate/core/motion';
 import { createArtubeGame, type GameConfig, type Phase, type ViewHooks } from '@artubeplate/core';
 import { loadArtifact, type LoadedArtifact } from '@artubeplate/core/math';
 import { SmartContainer, hudPlayArea, type HudPlayArea } from '@artubeplate/core/scenes';
@@ -110,8 +110,8 @@ class Table implements ViewHooks {
     this.root.addChild(this.title, ...this.cards);
     this.cards.forEach((card, i) => {
       card.on('pointertap', () => this.choose(i));
-      card.on('pointerover', () => gsap.to(card.scale, { x: 1.05, y: 1.05, duration: 0.12 }));
-      card.on('pointerout', () => gsap.to(card.scale, { x: 1, y: 1, duration: 0.12 }));
+      card.on('pointerover', () => tweens.to(card.scale, { x: 1.05, y: 1.05, duration: 0.12 }));
+      card.on('pointerout', () => tweens.to(card.scale, { x: 1, y: 1, duration: 0.12 }));
     });
     app.stage.addChild(this.root);
     this.layout(this.root.orientation === 'portrait' ? DESIGN.portrait : DESIGN.landscape);
@@ -124,7 +124,7 @@ class Table implements ViewHooks {
   }
 
   private tweens(): void {
-    for (const card of this.cards) gsap.killTweensOf([card, card.scale]);
+    for (const card of this.cards) tweens.killTweensOf([card, card.scale]);
   }
 
   /** Between rounds: the cards lie face down, dimmed. */
@@ -159,7 +159,7 @@ class Table implements ViewHooks {
     this.cards.forEach((card, i) => {
       card.alpha = 0;
       const y = card.y;
-      gsap.fromTo(card, { y: y - 46 }, { y, alpha: 1, duration: 0.26, delay: i * 0.07, ease: 'back.out(1.6)' });
+      tweens.fromTo(card, { y: y - 46 }, { y, alpha: 1, duration: 0.26, delay: i * 0.07, ease: 'back.out(1.6)' });
     });
   }
 
@@ -194,11 +194,11 @@ class Table implements ViewHooks {
   async reveal(index: number, x: number, amount: string, speed: number): Promise<void> {
     const card = this.cards[index]!;
     card.setFace(x, amount);
-    this.cards.forEach((other, i) => i !== index && gsap.to(other, { alpha: 0.22, duration: 0.2 * speed }));
-    await gsap.to(card.scale, { x: 0, duration: 0.14 * speed, ease: 'power2.in' });
+    this.cards.forEach((other, i) => i !== index && tweens.to(other, { alpha: 0.22, duration: 0.2 * speed }));
+    await tweens.to(card.scale, { x: 0, duration: 0.14 * speed, ease: 'power2.in' });
     card.faceUp();
-    await gsap.to(card.scale, { x: 1, duration: 0.22 * speed, ease: 'back.out(2)' });
-    if (x > 0) await gsap.fromTo(card.scale, { x: 1.14, y: 1.14 }, { x: 1, y: 1, duration: 0.4 * speed, ease: 'elastic.out(1, 0.5)' });
+    await tweens.to(card.scale, { x: 1, duration: 0.22 * speed, ease: 'back.out(2)' });
+    if (x > 0) await tweens.fromTo(card.scale, { x: 1.14, y: 1.14 }, { x: 1, y: 1, duration: 0.4 * speed, ease: 'elastic.out(1, 0.5)' });
   }
 
   destroy(): void {

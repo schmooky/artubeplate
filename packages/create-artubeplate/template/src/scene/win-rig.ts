@@ -6,7 +6,7 @@
 // a symbol. The frame around the piece is not part of the rig and stays still.
 
 import { Container, Graphics, type ContainerChild } from 'pixi.js';
-import { gsap } from 'gsap';
+import { tweens } from '@artubeplate/core/motion';
 import { motion, type Rig } from '@artubeplate/core/motion';
 
 /** The shine's peak alpha. */
@@ -62,11 +62,11 @@ export class WinRig {
   /** The win: the wow, the shine and the blick. Resolves as the wow settles. */
   play(): Promise<void> {
     if (this.winning) return this.winning;
-    gsap.killTweensOf([this.flash, this.bar]);
-    gsap.fromTo(this.flash, { alpha: 0 }, { alpha: SHINE, duration: motion.seconds('quick'), yoyo: true, repeat: 1, ease: 'sine.inOut' });
+    tweens.killTweensOf([this.flash, this.bar]);
+    tweens.fromTo(this.flash, { alpha: 0 }, { alpha: SHINE, duration: motion.seconds('quick'), yoyo: true, repeat: 1, ease: 'sine.inOut' });
     this.blick.visible = true;
     this.bar.x = -this.size * BLICK.sweep;
-    gsap.to(this.bar, { x: this.size * BLICK.sweep, duration: BLICK.seconds, ease: 'power1.inOut', delay: 0.05, onComplete: () => void (this.blick.visible = false) });
+    tweens.to(this.bar, { x: this.size * BLICK.sweep, duration: BLICK.seconds, ease: 'power1.inOut', delay: 0.05, onComplete: () => void (this.blick.visible = false) });
     // settled(): a wow cut short (the next spin stops the rig) settles too, so whoever awaits the
     // win (the win presenter) is not left waiting for good.
     const run: Promise<void> = motion
@@ -80,7 +80,7 @@ export class WinRig {
 
   /** Everything at rest, now: the pose, the shine, the blick. */
   stop(): void {
-    gsap.killTweensOf([this.flash, this.bar]);
+    tweens.killTweensOf([this.flash, this.bar]);
     this.flash.alpha = 0;
     this.blick.visible = false;
     this.winning = null;

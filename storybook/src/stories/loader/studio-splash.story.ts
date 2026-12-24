@@ -1,5 +1,5 @@
 import { Sprite, Texture } from 'pixi.js';
-import { gsap } from 'gsap';
+import { tweens } from '@artubeplate/core/motion';
 import { GameLoader, createStudioSplash, type StudioSplashOptions } from '@artubeplate/core';
 import { label } from '@artubeplate/core/ui';
 import { canvasUrl, landscapeCanvas } from '../../lib/demo-art';
@@ -126,7 +126,7 @@ export default defineConfig({ plugins: [studioSplash({ logo: '/studio-logo.svg',
       const mine = ++run;
       cancelAnimationFrame(timer);
       loader?.remove();
-      gsap.killTweensOf(title);
+      tweens.killTweensOf(title);
       title.alpha = 0;
       const v = ctx.values;
       const options: StudioSplashOptions = {
@@ -164,7 +164,7 @@ export default defineConfig({ plugins: [studioSplash({ logo: '/studio-logo.svg',
       await mineLoader.done();
       if (mine !== run) return;
       ctx.log(`done() resolved after ${Math.round(performance.now() - t0)} ms: the picture is sharp, the intro enters now`);
-      gsap.fromTo(title, { alpha: 0, y: stage.height / 2 + 24 }, { alpha: 1, y: stage.height / 2, duration: 0.5, ease: 'power2.out' });
+      tweens.fromTo(title, { alpha: 0, y: stage.height / 2 + 24 }, { alpha: 1, y: stage.height / 2, duration: 0.5, ease: 'power2.out' });
       await mineLoader.gone;
       if (mine === run) ctx.log(`loader.gone resolved after ${Math.round(performance.now() - t0)} ms: the screen is off the page`);
     };
@@ -175,7 +175,7 @@ export default defineConfig({ plugins: [studioSplash({ logo: '/studio-logo.svg',
       run++;
       cancelAnimationFrame(timer);
       loader?.remove();
-      gsap.killTweensOf(title);
+      tweens.killTweensOf(title);
       offResize();
     };
   },

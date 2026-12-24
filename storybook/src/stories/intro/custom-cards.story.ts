@@ -1,5 +1,5 @@
 import { Assets, Graphics, NineSliceSprite, Rectangle, type Container, type Renderer, type Texture } from 'pixi.js';
-import { gsap } from 'gsap';
+import { tweens } from '@artubeplate/core/motion';
 import { SilkGraphics, vertical } from 'pixi-silk';
 import { IntroCard, mixColor, type IntroArea, type IntroCardClass, type IntroLook, type IntroStop } from '@artubeplate/core/scenes';
 import { introDemo } from '../../lib/scenes';
@@ -102,7 +102,7 @@ class SilkCard extends IntroCard {
   override idle(): IntroStop | void {
     const stop = super.idle();
     if (!this.ring || this.ctx.reducedMotion) return stop;
-    const turn = gsap.to(this.ring, { rotation: `+=${Math.PI * 2}`, duration: 16, ease: 'none', repeat: -1 });
+    const turn = tweens.to(this.ring, { rotation: `+=${Math.PI * 2}`, duration: 16, ease: 'none', repeat: -1 });
     return () => {
       stop?.();
       turn.kill();

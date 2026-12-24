@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeAll, afterAll } from 'vitest';
-import { gsap } from 'gsap';
+import { clock, type Timeline } from '../src/motion/clock';
 
 // The announcer only needs pixi's scene graph, not a renderer: a few stand-ins with the fields
 // it touches, so the timelines can be stepped by hand in Node.
@@ -66,7 +66,7 @@ vi.mock('../src/ui/components', async () => {
 const { WinAnnouncer } = await import('../src/ui/announcer');
 
 interface Internals {
-  tl: gsap.core.Timeline | null;
+  tl: Timeline | null;
   titleHolder: { children: Array<{ text: string }> };
   amount: { text: string };
 }
@@ -77,13 +77,14 @@ function announcer() {
   const counted: number[] = [];
   const a = new WinAnnouncer({ format: (n) => n.toFixed(2), onTier: (_t, i) => tiers.push(i), onCounted: (n) => counted.push(n) });
   const title = (): string => inside(a).titleHolder.children[0]!.text;
-  const timeline = (): gsap.core.Timeline => inside(a).tl!;
+  const timeline = (): Timeline => inside(a).tl!;
   return { a, tiers, counted, title, timeline };
 }
 
 // Step every timeline by hand: nothing moves unless a test moves it.
-beforeAll(() => void gsap.ticker.remove(gsap.updateRoot));
-afterAll(() => void gsap.ticker.add(gsap.updateRoot));
+let release = (): void => {};
+beforeAll(() => void (release = clock.drive(null)));
+afterAll(() => release());
 
 describe('WinAnnouncer', () => {
   it('climbs through every tier, announcing each once, then counts once', async () => {

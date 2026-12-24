@@ -12,7 +12,7 @@
 // own PerspectiveMesh would give a rigid (projective) plane instead.
 
 import { Container, Mesh, MeshGeometry, Rectangle, type Renderer, type Texture } from 'pixi.js';
-import { gsap } from 'gsap';
+import { tweens } from '../motion/clock';
 
 /** Four corners, clockwise from the top-left, in the quad's local space. */
 export interface QuadCorners {
@@ -214,8 +214,7 @@ export async function stickerSlap(target: Container, opts: StickerSlapOptions): 
 
   const speed = opts.speed ?? 1;
   await new Promise<void>((resolve) => {
-    gsap
-      .timeline({ onComplete: resolve })
+    tweens.timeline({ onComplete: resolve })
       .to(sheet, { alpha: 1, duration: frames(5, speed), ease: 'power2.out' }, 0)
       .to(pose, { t: 1, duration: frames(13, speed), ease: 'power2.in', onUpdate: apply }, 0)
       .call(() => opts.onImpact?.())

@@ -10,7 +10,7 @@
 // ready moment is derived from the entrance, never a constant beside it. The exit is a fade
 // (0.34s) unless the game picks another move.
 //
-// A game with its own choreography passes a function: it gets the GSAP timeline and the pieces
+// A game with its own choreography passes a function: it gets the timeline and the pieces
 // (cards, logo, extras, prompt…) and writes whatever it likes. Ready is then the timeline's
 // `ready` label, or the number the function returns, or the end of the timeline.
 //
@@ -18,6 +18,7 @@
 // beat.
 
 import type { Container } from 'pixi.js';
+import type { Timeline } from '../motion/clock';
 import { dropIn, fadeIn, fadeOut, type Fit } from './SceneContainer';
 import type { IntroOrientation } from './intro-layout';
 
@@ -71,7 +72,7 @@ export interface IntroEntranceSpec {
  * Your own entrance. Add tweens to `tl` for the pieces; input counts from the `ready` label if
  * you add one, else from the number you return, else when the timeline ends.
  */
-export type IntroEntranceFn = (tl: gsap.core.Timeline, parts: IntroParts, ctx: IntroMotionContext) => number | void;
+export type IntroEntranceFn = (tl: Timeline, parts: IntroParts, ctx: IntroMotionContext) => number | void;
 
 export type IntroEntrance = IntroEntrancePreset | IntroEntranceSpec | IntroEntranceFn;
 
@@ -88,7 +89,7 @@ export interface IntroExitSpec {
 }
 
 /** Your own exit: animate the pieces away on `tl` (the logo stays, it belongs to the game). */
-export type IntroExitFn = (tl: gsap.core.Timeline, parts: IntroParts, ctx: IntroMotionContext) => void;
+export type IntroExitFn = (tl: Timeline, parts: IntroParts, ctx: IntroMotionContext) => void;
 
 export type IntroExit = IntroExitPreset | IntroExitSpec | IntroExitFn;
 
@@ -139,7 +140,7 @@ export function introEntranceTimes(entrance: IntroEntrancePreset | IntroEntrance
   return { cards, stagger, duration, extras, ready };
 }
 
-type CardMove = (tl: gsap.core.Timeline, card: Container, at: number, duration: number, ctx: IntroMotionContext, side: 1 | -1) => void;
+type CardMove = (tl: Timeline, card: Container, at: number, duration: number, ctx: IntroMotionContext, side: 1 | -1) => void;
 
 // Each move ends on the card as the layout left it (its place, scale, turn and alpha), so a fan
 // keeps its angles and a dimmed card stays dimmed.
@@ -176,7 +177,7 @@ const some = <T>(xs: Array<T | null>): T[] => xs.filter((x): x is T => !!x);
  * Build the entrance on `tl` and return the READY time: the second from which a click (or
  * Space / Enter) continues. With `reduced` every move is a short fade on the same beat.
  */
-export function playIntroEntrance(tl: gsap.core.Timeline, parts: IntroParts, ctx: IntroMotionContext, entrance: IntroEntrance = 'spin', reduced = false): number {
+export function playIntroEntrance(tl: Timeline, parts: IntroParts, ctx: IntroMotionContext, entrance: IntroEntrance = 'spin', reduced = false): number {
   const tail = some([parts.prompt, parts.checkbox, parts.pager]);
   if (typeof entrance === 'function' && !reduced) {
     const told = entrance(tl, parts, ctx);
@@ -213,7 +214,7 @@ export function playIntroEntrance(tl: gsap.core.Timeline, parts: IntroParts, ctx
   return t.ready;
 }
 
-type CardLeave = (tl: gsap.core.Timeline, card: Container, at: number, duration: number, ctx: IntroMotionContext, side: 1 | -1) => void;
+type CardLeave = (tl: Timeline, card: Container, at: number, duration: number, ctx: IntroMotionContext, side: 1 | -1) => void;
 
 const LEAVE: Record<Exclude<IntroExitPreset, 'fade' | 'none'>, CardLeave> = {
   rise(tl, card, at, duration, ctx) {
@@ -240,7 +241,7 @@ const LEAVE: Record<Exclude<IntroExitPreset, 'fade' | 'none'>, CardLeave> = {
  * Build the exit on `tl` (the timeline `morph()` plays): everything the intro owns goes, the logo
  * stays: it only travels back to where the game had it when the layout moved it for the intro.
  */
-export function playIntroExit(tl: gsap.core.Timeline, parts: IntroParts, ctx: IntroMotionContext, exit: IntroExit = 'fade', reduced = false): void {
+export function playIntroExit(tl: Timeline, parts: IntroParts, ctx: IntroMotionContext, exit: IntroExit = 'fade', reduced = false): void {
   if (typeof exit === 'function' && !reduced) {
     exit(tl, parts, ctx);
     return;

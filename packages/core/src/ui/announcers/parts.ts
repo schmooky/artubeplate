@@ -10,13 +10,13 @@
 //
 // The motion helpers add tweens to a timeline the stage plays, so a skip can put every one of
 // them on its last frame. A tween placed later in a timeline must not show its starting values
-// before its time (GSAP renders a `fromTo` at once unless told otherwise), so every helper here
+// before its time (a `fromTo` is rendered at once unless told otherwise), so every helper here
 // waits for its turn; only `slam(…, eager)` hides its target from the first frame, for entrances.
 
 import { Container } from 'pixi.js';
 import { SilkGraphics, radial, vertical } from 'pixi-silk';
 import { SilkText } from 'pixi-silk/text';
-import { gsap } from 'gsap';
+import { tweens, type Playback, type Timeline } from '../../motion/clock';
 import type { TierPlan } from '../announce-tiers';
 import type { ResolvedTheme } from './theme';
 
@@ -148,7 +148,7 @@ export class Sparks extends Container {
   }
 
   /** Add a burst to `tl` at `at`: every star flies out to about `reach`, spinning, and burns out. */
-  burst(tl: gsap.core.Timeline, at: number, reach: number, squash = 0.7, seconds = 0.9): void {
+  burst(tl: Timeline, at: number, reach: number, squash = 0.7, seconds = 0.9): void {
     const n = this.stars.length;
     this.stars.forEach((star, i) => {
       // Spread around the circle with a little disorder; the golden angle keeps neighbours apart.
@@ -165,19 +165,19 @@ export class Sparks extends Container {
 
 /** Slam a thing in on `tl` at `at`: from big and transparent onto its place, with a little overshoot.
  *  `eager` hides it from the first frame of the timeline (an entrance); otherwise it stays as it is until `at`. */
-export function slam(tl: gsap.core.Timeline, target: Container, at: number, from = 2.4, seconds = 0.34, eager = false): void {
+export function slam(tl: Timeline, target: Container, at: number, from = 2.4, seconds = 0.34, eager = false): void {
   tl.fromTo(target.scale, { x: from, y: from }, { x: 1, y: 1, duration: seconds, ease: 'back.out(2.2)', immediateRender: eager }, at);
   tl.fromTo(target, { alpha: 0 }, { alpha: 1, duration: seconds * 0.45, ease: 'none', immediateRender: eager }, at);
 }
 
 /** A quick swell and back: the amount ticking over a tier, a counter changing. */
-export function punch(tl: gsap.core.Timeline, target: Container, at: number, to = 1.16, seconds = 0.3): void {
+export function punch(tl: Timeline, target: Container, at: number, to = 1.16, seconds = 0.3): void {
   tl.fromTo(target.scale, { x: 1, y: 1 }, { x: to, y: to, duration: seconds * 0.35, ease: 'power2.out', immediateRender: false }, at);
   tl.to(target.scale, { x: 1, y: 1, duration: seconds * 0.65, ease: 'power2.inOut' }, at + seconds * 0.35);
 }
 
 /** A flash ring: it opens out from `from` to `to` (scales of its drawn radius) and fades. */
-export function flash(tl: gsap.core.Timeline, target: Container, at: number, from = 0.3, to = 2.2, seconds = 0.6): void {
+export function flash(tl: Timeline, target: Container, at: number, from = 0.3, to = 2.2, seconds = 0.6): void {
   tl.fromTo(target.scale, { x: from, y: from }, { x: to, y: to, duration: seconds, ease: 'power2.out', immediateRender: false }, at);
   tl.fromTo(target, { alpha: 0.9 }, { alpha: 0, duration: seconds, ease: 'power1.out', immediateRender: false }, at);
 }
@@ -187,17 +187,17 @@ export function flash(tl: gsap.core.Timeline, target: Container, at: number, fro
  * now, runs at the announcement's speed, and does not hold the stage up the way a tween in the
  * phase's own timeline would. It goes into `bag`, which the announcer kills in `dispose`.
  */
-export function aside(speed: number, bag: gsap.core.Animation[], delay = 0): gsap.core.Timeline {
+export function aside(speed: number, bag: Playback[], delay = 0): Timeline {
   const pace = Math.max(0.01, speed);
   // The delay is in real time, so it shrinks with the speed like everything inside the timeline.
-  const tl = gsap.timeline({ delay: delay * pace });
+  const tl = tweens.timeline({ delay: delay * pace });
   tl.timeScale(1 / pace);
   bag.push(tl);
   return tl;
 }
 
 /** Fade and move a thing in from `dy` below (negative: above) its place, from the first frame. */
-export function rise(tl: gsap.core.Timeline, target: Container, at: number, dy = 50, seconds = 0.36): void {
+export function rise(tl: Timeline, target: Container, at: number, dy = 50, seconds = 0.36): void {
   const y = target.y;
   tl.fromTo(target, { alpha: 0, y: y + dy }, { alpha: 1, y, duration: seconds, ease: 'power3.out' }, at);
 }
@@ -207,7 +207,7 @@ export function rise(tl: gsap.core.Timeline, target: Container, at: number, dy =
  * is called while building, once per tier above the first, with the time the count reaches it
  * (add that tier's motion there). Returns the time the count ends.
  */
-export function climb(tl: gsap.core.Timeline, plan: TierPlan, at: number, write: (value: number) => void, enter: (tier: number, at: number) => void): number {
+export function climb(tl: Timeline, plan: TierPlan, at: number, write: (value: number) => void, enter: (tier: number, at: number) => void): number {
   const state = { value: plan.legs[0]?.from ?? 0 };
   let t = at;
   for (const leg of plan.legs) {

@@ -1,4 +1,4 @@
-// @artubeplate/core/ui, in-canvas UI that looks finished out of the box (pixi v8 + GSAP):
+// @artubeplate/core/ui, in-canvas UI that looks finished out of the box (pixi v8):
 // one typography configuration with text ROLES (white, outlined, readable), panels, a backdrop,
 // the win box, the line-win label, the big-win banner, the tiered win announcer (BIG → MEGA →
 // EPIC, counted up), and web-font loading.

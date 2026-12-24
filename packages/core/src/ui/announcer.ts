@@ -11,7 +11,7 @@
 // for the dark oval, `titleRole`/`amountRole` for the type.
 
 import { Container, FillGradient, Graphics, Text, type TextStyleOptions } from 'pixi.js';
-import { gsap } from 'gsap';
+import { tweens, type Timeline } from '../motion/clock';
 import { label } from './components';
 import type { TextRole } from './typography';
 
@@ -86,7 +86,7 @@ export class WinAnnouncer extends Container {
   private readonly titleHolder = new Container({ label: 'title' });
   private readonly amount: Text;
   private readonly tiers: readonly WinTier[];
-  private tl: gsap.core.Timeline | null = null;
+  private tl: Timeline | null = null;
   private current = -1;
   /** The highest tier whose `onTier` has fired in this announcement. */
   private announced = -1;
@@ -131,7 +131,7 @@ export class WinAnnouncer extends Container {
     return new Promise((resolve) => {
       this.resolveDone = resolve;
       const o = { v: 0 };
-      const tl = (this.tl = gsap.timeline({ onComplete: () => this.finish() }));
+      const tl = (this.tl = tweens.timeline({ onComplete: () => this.finish() }));
       tl.to(this, { alpha: 1, duration: 0.18 * speed }, 0);
       tl.fromTo(this.body.scale, { x: 0.6, y: 0.6 }, { x: 1, y: 1, duration: 0.4 * speed, ease: 'back.out(1.8)' }, 0);
       // Climb: each tier's segment ends where the next tier starts (the last one at the amount).
@@ -167,7 +167,7 @@ export class WinAnnouncer extends Container {
     this.showTier(landing.top, true);
     this.announce(landing.top);
     this.markCounted();
-    const outro = (this.tl = gsap.timeline({ onComplete: () => this.finish() }));
+    const outro = (this.tl = tweens.timeline({ onComplete: () => this.finish() }));
     this.outro(outro, (this.opts.skipHoldSeconds ?? 0.8) * landing.speed, landing.speed);
   }
 
@@ -191,7 +191,7 @@ export class WinAnnouncer extends Container {
   }
 
   /** The final amount pulses, holds for `hold` seconds, and the announcer fades out. */
-  private outro(tl: gsap.core.Timeline, hold: number, speed: number): void {
+  private outro(tl: Timeline, hold: number, speed: number): void {
     tl.to(this.amount.scale, { x: 1.14, y: 1.14, duration: 0.14, yoyo: true, repeat: 1, ease: 'power1.out' });
     tl.to({}, { duration: hold });
     tl.to(this, { alpha: 0, duration: 0.25 * speed });
@@ -222,8 +222,8 @@ export class WinAnnouncer extends Container {
     this.titleHolder.addChild(title);
     this.layoutBody();
     if (slam) {
-      gsap.fromTo(this.titleHolder.scale, { x: 1.7, y: 1.7 }, { x: 1, y: 1, duration: 0.45, ease: 'back.out(2.2)', overwrite: true });
-      gsap.fromTo(this.titleHolder, { rotation: -0.12 }, { rotation: 0, duration: 0.6, ease: 'elastic.out(1, 0.4)', overwrite: true });
+      tweens.fromTo(this.titleHolder.scale, { x: 1.7, y: 1.7 }, { x: 1, y: 1, duration: 0.45, ease: 'back.out(2.2)', overwrite: true });
+      tweens.fromTo(this.titleHolder, { rotation: -0.12 }, { rotation: 0, duration: 0.6, ease: 'elastic.out(1, 0.4)', overwrite: true });
       this.announce(i);
     }
   }

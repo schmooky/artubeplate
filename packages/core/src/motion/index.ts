@@ -1,5 +1,13 @@
-// @artubeplate/core/motion: the Lowres Labs studio motion for pixi.js 8 and GSAP 3.
+// @artubeplate/core/motion: the kit's tweener, and the Lowres Labs studio motion played on it.
 //
+// The tweener (./tween, ./clock, ./ease) is what every animation in the kit runs on: tweens and
+// timelines on a clock the game's ticker drives.
+//
+//   import { tweens } from '@artubeplate/core/motion';
+//   tweens.to(sprite, { alpha: 0, duration: 0.3, ease: 'power2.in' });
+//   const tl = tweens.timeline().fromTo(card.scale, { x: 0, y: 0 }, { x: 1, y: 1, duration: 0.4, ease: 'back.out(1.7)' });
+//
+// The studio motion is a set of named moves for pixi.js 8 on top of it.
 // motion-style.json is the definition: tokens, the six eases and every primitive as a list of
 // steps. This file only plays it, on a three-layer rig:
 //
@@ -22,12 +30,19 @@
 // motion-style.json next to this file is the studio definition published in the Lowres Labs
 // playbook (repo lowres-labs/playbook, motion/motion-style.json) and must stay byte-identical to
 // it: change a number there, then copy the file here. This player is the playbook's motion.ts,
-// with the token types written out (below) instead of derived with `keyof`.
-// Needs pixi.js v8 and gsap (optional peers of this package).
+// with the token types written out (below) instead of derived with `keyof`, and the kit's
+// tweener where the playbook's copy imports GSAP. The ease of a token is still read from its
+// `gsap` key: the names are in that notation (see ./ease).
+// Needs pixi.js v8 (an optional peer of this package).
 
 import { Container, type ContainerChild } from 'pixi.js';
-import { gsap } from 'gsap';
+import { tweens, clock, type Playback, type Timeline } from './clock';
 import style from './motion-style.json';
+
+export { MotionClock, clock, tweens, type ClockTicker } from './clock';
+export { setTweenErrorHandler } from './tween';
+export type { AnimationEvent, AnimationVars, Playback, StaggerVars, Timeline, TimelinePosition, TimelineVars, Tween, TweenFault, TweenTarget, TweenVars, Tweener } from './tween';
+export { DEFAULT_EASE, resolveEase, type Ease, type EaseFunction } from './ease';
 
 type Num = number | string;
 type Prop = 'scale' | 'sx' | 'sy' | 'x' | 'y' | 'angle' | 'alpha' | 'rx' | 'flash' | 'path' | 'value';
@@ -129,7 +144,7 @@ interface State {
   /** Where the piece rests inside root; a roll moves it one cell. */
   home: { x: number; y: number };
   origin: 'center' | 'bottom';
-  anim?: gsap.core.Animation;
+  anim?: Playback;
   route?: { s: Point; b: Point; c: Point; t: Point };
   onValue?: (value: number) => void;
 }
@@ -161,7 +176,7 @@ const state = (r: Rig): State => {
 const seconds = (f: Num | undefined): number => (typeof f === 'number' ? f : (spec.frames[f ?? ''] ?? 0)) / spec.fps;
 const easeOf = (e: string | undefined): string => spec.eases[e ?? 'glide']?.gsap ?? 'none';
 
-/** A pose whose every write calls `changed` (GSAP tweens it like a plain object). */
+/** A pose whose every write calls `changed` (the tweener moves it like a plain object). */
 function livePose(changed: () => void): Pose {
   const raw: Pose = { ...REST };
   const pose = {} as Pose;
@@ -233,10 +248,10 @@ function stepsOf(p: Primitive, variant?: string): Step[] {
   return p.steps ?? [];
 }
 
-function build(r: Rig, s: State, steps: Step[], o: PlayOptions, loop: boolean): gsap.core.Timeline {
+function build(r: Rig, s: State, steps: Step[], o: PlayOptions, loop: boolean): Timeline {
   const speed = o.speed ?? motion.speed();
   const dir = o.dir ?? 1;
-  const tl = gsap.timeline({ repeat: loop ? -1 : 0 });
+  const tl = tweens.timeline({ repeat: loop ? -1 : 0 });
   let t = 0;
   for (const st of steps) {
     const event = st.call as MotionEvent | undefined;
@@ -280,8 +295,8 @@ function rig(art: ContainerChild, opts: { flash?: ContainerChild; size?: [number
   return r;
 }
 
-/** Play a primitive on a rig. Returns the GSAP animation: await it, kill it, or `skip()` it. */
-function play(r: Rig, name: PrimitiveName, o: PlayOptions = {}): gsap.core.Animation {
+/** Play a primitive on a rig. Returns the animation: await it, kill it, or `skip()` it. */
+function play(r: Rig, name: PrimitiveName, o: PlayOptions = {}): Playback {
   const s = state(r);
   const p = spec.primitives[name];
   if (!p) throw new Error(`motion: no primitive "${String(name)}"`);
@@ -294,12 +309,12 @@ function play(r: Rig, name: PrimitiveName, o: PlayOptions = {}): gsap.core.Anima
   s.origin = p.body ?? 'center';
   if (p.oscillate) {
     const phase = p.oscillate.map(() => Math.random() * Math.PI * 2);
-    const t0 = gsap.ticker.time;
-    s.anim = gsap.to({}, {
+    const t0 = clock.time;
+    s.anim = tweens.to({}, {
       duration: 1,
       repeat: -1,
       onUpdate: () => {
-        const t = gsap.ticker.time - t0;
+        const t = clock.time - t0;
         p.oscillate!.forEach((osc, i) => {
           s.pose[osc.prop] = REST[osc.prop] + osc.amount * Math.sin((2 * Math.PI * t * spec.fps) / osc.frames + phase[i]!);
         });
@@ -324,10 +339,10 @@ function play(r: Rig, name: PrimitiveName, o: PlayOptions = {}): gsap.core.Anima
 
 /**
  * An animation as a promise that settles when it ends OR is cut short (`stop`, `skip` of a loop,
- * or another `play` on the rig). gsap never settles `then()` on a killed animation, so code that
+ * or another `play` on the rig). A killed animation never settles its `then()`, so code that
  * awaits a rig to clean up after it (destroy pieces, drop a listener) awaits this instead.
  */
-function settled(a: gsap.core.Animation): Promise<void> {
+function settled(a: Playback): Promise<void> {
   return new Promise((resolve) => {
     const before = a.eventCallback('onInterrupt') as ((...args: unknown[]) => void) | null | undefined;
     a.eventCallback('onInterrupt', (...args: unknown[]) => {
@@ -362,10 +377,10 @@ function stop(r: Rig): void {
  * Each arrival wows `target` (the counter or meter rig). Await `motion.settled(it)`; then remove
  * the pieces (a plain await never returns if the flight is cut short).
  */
-function fly(pieces: Rig[], to: Point, o: PlayOptions & { target?: Rig } = {}): gsap.core.Timeline {
+function fly(pieces: Rig[], to: Point, o: PlayOptions & { target?: Rig } = {}): Timeline {
   const p = spec.primitives.fly!;
   const gap = (spec.stagger[p.stagger ?? 'burst'] ?? 2) / spec.fps;
-  const all = gsap.timeline();
+  const all = tweens.timeline();
   pieces.forEach((r, i) => {
     const s = state(r);
     const start = { x: s.home.x, y: s.home.y };
@@ -388,7 +403,7 @@ function fly(pieces: Rig[], to: Point, o: PlayOptions & { target?: Rig } = {}): 
 }
 
 /** Count a number from `from` to `to`, then wow the rig that shows it. */
-function count(r: Rig, from: number, to: number, show: (value: number) => void, o: PlayOptions = {}): gsap.core.Animation {
+function count(r: Rig, from: number, to: number, show: (value: number) => void, o: PlayOptions = {}): Playback {
   const s = state(r);
   const p = spec.primitives.count!;
   s.anim?.kill();
@@ -401,12 +416,12 @@ function count(r: Rig, from: number, to: number, show: (value: number) => void, 
 }
 
 /** Bring a group in, one after another: in reading order, or from the centre out. */
-function cascade(rigs: Rig[], o: PlayOptions & { order?: 'reading' | 'centre' } = {}): gsap.core.Timeline {
+function cascade(rigs: Rig[], o: PlayOptions & { order?: 'reading' | 'centre' } = {}): Timeline {
   const p = spec.primitives.cascade!;
   const step = (spec.stagger[p.stagger ?? 'group'] ?? 3) / spec.fps;
   const mid = (rigs.length - 1) / 2;
   const rank = (i: number): number => (o.order === 'centre' ? Math.abs(i - mid) : i);
-  const all = gsap.timeline();
+  const all = tweens.timeline();
   rigs.forEach((r, i) => all.add(play(r, (p.each ?? 'popIn') as PrimitiveName, o), rank(i) * step));
   return all;
 }
@@ -445,7 +460,7 @@ export const motion = {
   speed: (): number => 1,
   /** Seconds for a frame token (or a frame count), optionally on the turbo clock. */
   seconds: (f: FrameToken | number, scaled = false): number => seconds(f) * (scaled ? motion.speed() : 1),
-  /** The GSAP ease for a token. */
+  /** The ease of a token, as a name the tweener reads (`'back.out(1.8)'`). */
   ease: (e: EaseToken): string => easeOf(e),
   rig,
   play,

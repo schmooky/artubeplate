@@ -12,7 +12,7 @@
 // an announcer that throws, a destroy), so a dark screen is never left behind.
 
 import { Container, Graphics, Rectangle } from 'pixi.js';
-import { gsap } from 'gsap';
+import { tweens, type Tween } from '../motion/clock';
 import { SilkGraphics, radial } from 'pixi-silk';
 
 export interface VeilOptions {
@@ -65,7 +65,7 @@ export function resolveVeil(veil: boolean | VeilOptions | undefined | null, base
 /** The sheet itself. `level` 0..1 is how far it is faded in; the stage drives it. */
 export class Veil extends Container {
   private sheet: Container | null = null;
-  private tween: gsap.core.Tween | null = null;
+  private tween: Tween | null = null;
   private drawn = '';
 
   constructor() {
@@ -127,7 +127,7 @@ export class Veil extends Container {
         resolve();
       };
       // An interrupted fade (another `fadeTo`, a `snap`) resolves too: nobody waits on a dead tween.
-      this.tween = gsap.to(this, { alpha: level, duration: seconds, ease: level > 0 ? 'power1.out' : 'power1.in', onComplete: done, onInterrupt: resolve });
+      this.tween = tweens.to(this, { alpha: level, duration: seconds, ease: level > 0 ? 'power1.out' : 'power1.in', onComplete: done, onInterrupt: resolve });
     });
   }
 

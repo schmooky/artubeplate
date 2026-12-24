@@ -16,7 +16,7 @@
 // itself is centred on its origin, so it spins, flips and scales around its middle.
 
 import { Assets, Container, Graphics, NineSliceSprite, Sprite, type Text, type TextStyleOptions, type Texture } from 'pixi.js';
-import { gsap } from 'gsap';
+import { tweens, type Playback, type Timeline } from '../motion/clock';
 import { drawPanel, label, PANEL_STYLES, type PanelName, type PanelStyle } from '../ui/components';
 import type { TextRole } from '../ui/typography';
 import type { IntroArea, IntroCardSize, IntroOrientation } from './intro-layout';
@@ -385,7 +385,7 @@ export class IntroCard extends Container {
   protected glow: Container | null = null;
   protected rays: Container | null = null;
   protected shine: Container | null = null;
-  private moving: gsap.core.Animation[] = [];
+  private moving: Playback[] = [];
 
   constructor(ctx: IntroCardContext) {
     super({ label: 'intro-card' });
@@ -629,7 +629,7 @@ export class IntroCard extends Container {
    * brought the card in (it is on screen from then). Default: the picture pops and a shine runs
    * over the card. Not called with your own entrance function: call it from there if you like.
    */
-  enter(tl: gsap.core.Timeline, at: number): void {
+  enter(tl: Timeline, at: number): void {
     if (this.ctx.reducedMotion) return;
     const pic = this.picture;
     if (pic) {
@@ -649,12 +649,12 @@ export class IntroCard extends Container {
     const i = this.ctx.index;
     const k = this.k;
     const w = this.size.width;
-    const moves: gsap.core.Animation[] = [];
-    if (this.picture) moves.push(gsap.to(this.picture, { y: this.picture.y - 8 * k, duration: 1.8, ease: 'sine.inOut', yoyo: true, repeat: -1, delay: i * 0.35 }));
-    if (this.glow) moves.push(gsap.to(this.glow, { alpha: 0.55, duration: 2.1, ease: 'sine.inOut', yoyo: true, repeat: -1, delay: i * 0.3 }));
-    if (this.rays) moves.push(gsap.to(this.rays, { rotation: `+=${Math.PI * 2}`, duration: 48, ease: 'none', repeat: -1 }));
+    const moves: Playback[] = [];
+    if (this.picture) moves.push(tweens.to(this.picture, { y: this.picture.y - 8 * k, duration: 1.8, ease: 'sine.inOut', yoyo: true, repeat: -1, delay: i * 0.35 }));
+    if (this.glow) moves.push(tweens.to(this.glow, { alpha: 0.55, duration: 2.1, ease: 'sine.inOut', yoyo: true, repeat: -1, delay: i * 0.3 }));
+    if (this.rays) moves.push(tweens.to(this.rays, { rotation: `+=${Math.PI * 2}`, duration: 48, ease: 'none', repeat: -1 }));
     if (this.shine) {
-      const sweep = gsap.timeline({ repeat: -1, repeatDelay: 3.6, delay: 1.2 + i * 0.6 });
+      const sweep = tweens.timeline({ repeat: -1, repeatDelay: 3.6, delay: 1.2 + i * 0.6 });
       sweep.fromTo(this.shine, { x: -w * 0.4 }, { x: w * 1.4, duration: 1.1, ease: 'power2.inOut' });
       moves.push(sweep);
     }
@@ -666,12 +666,11 @@ export class IntroCard extends Container {
   }
 
   /** The card's part of the exit, on the timeline `morph()` plays. `at` is when its move starts. Default: nothing. */
-  exit(_tl: gsap.core.Timeline, _at: number): void {}
+  exit(_tl: Timeline, _at: number): void {}
 
   override destroy(options?: Parameters<Container['destroy']>[0]): void {
     for (const m of this.moving.splice(0)) m.kill();
-    // One target at a time: a tween not started yet stays put when killed for a list that is not its own.
-    for (const t of [this.picture, this.picture?.scale, this.glow, this.rays, this.shine]) if (t) gsap.killTweensOf(t);
+    tweens.killTweensOf([this.picture, this.picture?.scale, this.glow, this.rays, this.shine]);
     // A back the game handed in is the game's: it is taken off, not destroyed.
     const own = this.ctx.design.back;
     if (own instanceof Container && own.parent === this.face) this.face.removeChild(own);

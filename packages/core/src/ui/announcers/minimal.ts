@@ -16,7 +16,7 @@
 //   hide    the hairline closes, the type fades
 
 import { Container } from 'pixi.js';
-import { gsap } from 'gsap';
+import { tweens } from '../../motion/clock';
 import { DEFAULT_WIN_TIERS } from '../announcer';
 import { tierPlan } from '../announce-tiers';
 import type { AnnounceContext, Announcement } from '../announce-stage';
@@ -81,7 +81,7 @@ export function minimalWin(o: MinimalWinOptions): Announcement {
       ctx = context;
       dress(opening);
       tell(opening);
-      const tl = gsap.timeline({ paused: true });
+      const tl = tweens.timeline({ paused: true });
       if (back) tl.fromTo(back, { alpha: 0 }, { alpha: 1, duration: 0.3, ease: 'none' }, 0);
       tl.fromTo(line.scale, { x: 0 }, { x: 1, duration: 0.5, ease: 'power3.out' }, 0);
       rise(tl, caption, 0.12, -18, 0.4);
@@ -90,7 +90,7 @@ export function minimalWin(o: MinimalWinOptions): Announcement {
     },
 
     run() {
-      const tl = gsap.timeline({ paused: true });
+      const tl = tweens.timeline({ paused: true });
       const end = climb(tl, plan, 0, write, (i, at) => {
         // The caption changes while it is out of sight: out, new name, in.
         tl.to(caption, { alpha: 0, duration: 0.1, ease: 'none' }, at);
@@ -126,7 +126,7 @@ export function minimalWin(o: MinimalWinOptions): Announcement {
     },
 
     hide() {
-      const tl = gsap.timeline({ paused: true });
+      const tl = tweens.timeline({ paused: true });
       tl.to(line.scale, { x: 0, duration: 0.26, ease: 'power2.in' }, 0);
       tl.to(view, { alpha: 0, duration: 0.26, ease: 'power1.in' }, 0);
       return tl;

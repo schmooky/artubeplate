@@ -14,7 +14,7 @@
 // animator's own Spine file: `this.announcer.announce(spineAnnouncer({ spine, amount: { value, x, format } }), { veil: true })`.
 
 import { Container } from 'pixi.js';
-import { gsap } from 'gsap';
+import { tweens, type Timeline } from '@artubeplate/core/motion';
 import { SmartContainer, windowViewport, type PinChildArgs, type SmartViewport } from '@artubeplate/core/scenes';
 import { AnnouncerStage, DEFAULT_WIN_TIERS, WinBox, banner, lastSpin, lineWinLabel, tieredBigWin, winTierIndex, type OpenAnnouncement, type WinTier } from '@artubeplate/core/ui';
 import type { Rect } from '../scene/Scene';
@@ -43,7 +43,7 @@ export class Overlay {
   private readonly winSlot = new Container({ label: 'win-slot' });
   /** How far the box has grown with the hits (1 = as pinned). */
   private grow = 1;
-  private growTween: gsap.core.Timeline | null = null;
+  private growTween: Timeline | null = null;
   /** Where announcements go (banners, toasts, the big win); a slam-stop `skip()`s what is on it. */
   readonly announcer: AnnouncerStage;
   /** The pinned point the announcements are centred on: it follows the board like the win box does. */
@@ -54,7 +54,7 @@ export class Overlay {
   readonly area: SmartContainer;
   private readonly labels = new Container({ label: 'line-wins' });
   /** Each live label's timeline, so a clear can stop it before the label is destroyed. */
-  private readonly timelines = new Map<Container, gsap.core.Timeline>();
+  private readonly timelines = new Map<Container, Timeline>();
   private readonly format: (amount: number) => string;
   private readonly onTier: OverlayOptions['onTier'];
 
@@ -194,7 +194,7 @@ export class Overlay {
     t.alpha = 0;
     this.labels.addChild(t);
     return new Promise((resolve) => {
-      const tl = gsap.timeline({
+      const tl = tweens.timeline({
         onComplete: () => {
           this.timelines.delete(t);
           t.destroy({ children: true });
@@ -246,15 +246,14 @@ export class Overlay {
     this.grow = Math.min(GROW.max, this.grow + GROW.step);
     this.growTween?.kill();
     const punch = this.grow * 1.08;
-    this.growTween = gsap
-      .timeline()
+    this.growTween = tweens.timeline()
       .to(this.winBox.scale, { x: punch, y: punch, duration: 0.09 * speed, ease: 'power2.out' })
       .to(this.winBox.scale, { x: this.grow, y: this.grow, duration: 0.22 * speed, ease: 'back.out(1.6)' });
   }
 
   /** The hits are in: a beat for the box to settle at its grown size (it shrinks back when it hides). */
   async settleWin(speed = 1): Promise<void> {
-    await new Promise((r) => gsap.delayedCall(0.3 * speed, r));
+    await new Promise((r) => tweens.delayedCall(0.3 * speed, r));
   }
 
   /** Float a win amount over a group of cells (screen rects, e.g. `scene.cellRect`). */
@@ -268,7 +267,7 @@ export class Overlay {
     t.position.set(at.x, at.y);
     t.alpha = 0;
     this.labels.addChild(t);
-    const tl = gsap.timeline({
+    const tl = tweens.timeline({
       onComplete: () => {
         this.timelines.delete(t);
         t.destroy({ children: true });

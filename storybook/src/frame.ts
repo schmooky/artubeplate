@@ -5,12 +5,12 @@
 // `window.innerWidth` for its channel and orientation, its skin uses `position: fixed`, `100vw`
 // and height media queries, and SmartContainers follow the window by default. In a page of its
 // own all of that means the story's viewport. It also gives every story a clean slate: its own
-// GSAP, its own listeners, its own WebGL context, gone when the story is left.
+// clock and tweens, its own listeners, its own WebGL context, gone when the story is left.
 
 import '@fontsource/montserrat/600.css';
 import '@fontsource/montserrat/800.css';
 import '@fontsource/montserrat/900.css';
-import { gsap } from 'gsap';
+import { clock, tweens } from '@artubeplate/core/motion';
 import { createStage } from '@artubeplate/core/pixi';
 import type { GameStage } from '@artubeplate/core/pixi';
 import { ensureFonts } from '@artubeplate/core/ui';
@@ -81,7 +81,7 @@ async function run(): Promise<void> {
   window.addEventListener('pagehide', dispose);
 
   // A handle for the console and for scripts: the story, its stage, and whatever it adds (`game`).
-  const handle: Record<string, unknown> = { story, host, gsap };
+  const handle: Record<string, unknown> = { story, host, clock, tweens };
   // Opened alone there is no controls panel: the console (or a test) changes a control with
   // `__STORY__.control('name', value)` and presses an action with `__STORY__.control('name')`.
   handle.control = (name: string, value?: ControlValue): void => {
@@ -90,12 +90,19 @@ async function run(): Promise<void> {
     for (const fn of listeners) fn(name, bridge.values[name] ?? 0);
   };
   // For a script driving a tab the browser has throttled (a background tab gets no animation
-  // frames): run GSAP's clock and the stage's ticker once by hand, and draw.
+  // frames): run the stage's ticker once by hand (it drives the kit's clock), and draw. A hidden
+  // tab's steps come far apart and the clock plays a late frame short, so the rest of the gap is
+  // played here: the animations keep real time however rarely the script steps.
+  let stepped = 0;
   handle.step = (): void => {
-    gsap.ticker.lagSmoothing(0);
-    gsap.ticker.tick();
     const app = ((handle.stage ?? (handle.game as { stage?: GameStage | null } | undefined)?.stage) as GameStage | null | undefined)?.app;
-    app?.ticker.update();
+    const before = clock.time;
+    const now = performance.now();
+    app?.ticker.update(now);
+    const gap = stepped ? now - stepped : 0;
+    stepped = now;
+    const owed = gap - (clock.time - before) * 1000;
+    if (document.hidden && owed > 0) clock.tick(owed);
     app?.render();
   };
   Object.assign(window as unknown as Record<string, unknown>, { __STORY__: handle });

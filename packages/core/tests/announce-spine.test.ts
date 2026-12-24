@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeAll, afterAll, afterEach } from 'vitest';
-import { gsap } from 'gsap';
+import { clock } from '../src/motion/clock';
 import { Container } from 'pixi.js';
 import type { MarrowSpine } from 'pixi-marrow';
 
@@ -20,21 +20,16 @@ import { spineAnnouncer, type AnnouncerSpine, type SpineEventLike } from '../src
 // pixi-marrow's skeleton fits the announcer's structural type: checked by the compiler, never run.
 export const marrowFits = (s: MarrowSpine): Container & AnnouncerSpine => s;
 
-let now = 0;
-beforeAll(() => {
-  gsap.ticker.remove(gsap.updateRoot);
-  now = gsap.ticker.time + 100;
-  gsap.updateRoot(now);
-});
-afterAll(() => void gsap.ticker.add(gsap.updateRoot));
+let release = (): void => {};
+beforeAll(() => void (release = clock.drive(null)));
+afterAll(() => release());
 const flush = async (): Promise<void> => {
   for (let i = 0; i < 20; i++) await Promise.resolve();
 };
 const run = async (seconds: number): Promise<void> => {
   const frames = Math.max(1, Math.round(seconds * 60));
   for (let i = 0; i < frames; i++) {
-    now += seconds / frames;
-    gsap.updateRoot(now);
+    clock.tick((seconds / frames) * 1000);
     await flush();
   }
 };

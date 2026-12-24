@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { gsap } from 'gsap';
+import { clock, tweens, type Timeline, type Tween } from '../src/motion/clock';
 import { Assets, Container, Graphics, Texture, type Point } from 'pixi.js';
 import { fitDesign } from '../src/scenes/fit';
 
-// The whole IntroScene without a renderer: it is a pixi Container driven by GSAP timelines, so it
+// The whole IntroScene without a renderer: it is a pixi Container driven by timelines, so it
 // is built for real and its timelines are stepped by hand. Only what needs a canvas is stood in
 // for: text (measured on one) and the panel's gradient sheen.
 vi.mock('../src/ui/components', async (original) => {
@@ -41,9 +41,9 @@ type IntroParts = import('../src/scenes/intro-motion').IntroParts;
 type Scene = InstanceType<typeof IntroScene>;
 
 interface Inside {
-  timeline: gsap.core.Timeline | null;
-  turning: gsap.core.Timeline | null;
-  carousel: gsap.core.Tween | null;
+  timeline: Timeline | null;
+  turning: Timeline | null;
+  carousel: Tween | null;
   cards: Container[];
   extras: Container[];
   title: Container | null;
@@ -69,7 +69,7 @@ async function open(opts: Partial<IntroSceneOptions> = {}, size: [number, number
 }
 
 /** Start the entrance and take its timeline off the clock: the test moves the playhead. */
-function start(scene: Scene): gsap.core.Timeline {
+function start(scene: Scene): Timeline {
   scene.entered();
   return inside(scene).timeline!.pause();
 }
@@ -98,7 +98,7 @@ const reduceMotion = (on: boolean): void => void ((window as unknown as { matchM
 
 afterEach(() => {
   for (const s of scenes.splice(0)) if (!s.destroyed) s.left();
-  gsap.globalTimeline.clear();
+  clock.clear();
   localStorage.clear();
   delete (window as unknown as { matchMedia?: unknown }).matchMedia;
   vi.restoreAllMocks();
@@ -226,7 +226,7 @@ describe('IntroScene with the options it always had', () => {
     const scene = await open({ extras: [strip], logo, title: 'Paws', dontShowAgain: { key: 'k' } });
     const s = inside(scene);
     start(scene).progress(1);
-    const out = gsap.timeline({ paused: true });
+    const out = tweens.timeline({ paused: true });
     scene.outro(out);
     expect(out.duration()).toBeCloseTo(0.34, 6);
     out.progress(1);
@@ -496,7 +496,7 @@ describe('IntroScene designed by the game', () => {
     tl.time(1.5);
     expect(s.ready).toBe(true);
     expect(s.cards.map((c) => c.x)).toEqual([420, 960, 1500]);
-    const out = gsap.timeline({ paused: true });
+    const out = tweens.timeline({ paused: true });
     scene.outro(out);
     expect(exit).toHaveBeenCalledTimes(1);
     expect(exit.mock.calls[0]![0]).toBe(out);
@@ -517,7 +517,7 @@ describe('IntroScene designed by the game', () => {
     const world = logo.toGlobal({ x: 0, y: 0 });
     expect([world.x, world.y]).toEqual([960, 100]);
     start(scene).progress(1);
-    const out = gsap.timeline({ paused: true });
+    const out = tweens.timeline({ paused: true });
     scene.outro(out);
     out.progress(1);
     expect([logo.x, logo.y, logo.scale.x, logo.alpha]).toEqual([40, 30, 0.8, 1]);
@@ -597,7 +597,7 @@ describe('IntroScene and the screen', () => {
     expect(inside(scene).carousel).toBeNull(); // a row has nothing to turn
     scene.resize(1080, 1920);
     expect(inside(scene).carousel).not.toBeNull();
-    expect(gsap.getTweensOf(inside(scene).prompt!)).toHaveLength(1); // the new prompt breathes
+    expect(tweens.getTweensOf(inside(scene).prompt!)).toHaveLength(1); // the new prompt breathes
     expect(scene.page).toBe(0);
   });
 
@@ -621,7 +621,7 @@ describe('IntroScene and the screen', () => {
   it('puts nothing back on the page once it is leaving', async () => {
     const scene = await open();
     start(scene).progress(1);
-    const out = gsap.timeline({ paused: true });
+    const out = tweens.timeline({ paused: true });
     scene.outro(out);
     out.progress(1);
     const before = inside(scene).cards;
@@ -690,13 +690,13 @@ describe('IntroScene and reduced motion', () => {
     const exit = vi.fn();
     const calm = await open({ entrance, exit });
     start(calm);
-    calm.outro(gsap.timeline({ paused: true }));
+    calm.outro(tweens.timeline({ paused: true }));
     expect(entrance).not.toHaveBeenCalled();
     expect(exit).not.toHaveBeenCalled();
 
     const full = await open({ entrance, exit, reducedMotion: false });
     start(full);
-    full.outro(gsap.timeline({ paused: true }));
+    full.outro(tweens.timeline({ paused: true }));
     expect(entrance).toHaveBeenCalledTimes(1);
     expect(exit).toHaveBeenCalledTimes(1);
 
@@ -761,16 +761,16 @@ describe('IntroScene and its theme', () => {
     const scene = await open();
     start(scene).progress(1);
     const p = inside(scene).prompt!;
-    expect(gsap.getTweensOf(p)).toHaveLength(1);
-    expect(gsap.getTweensOf(p.scale)).toHaveLength(1);
+    expect(tweens.getTweensOf(p)).toHaveLength(1);
+    expect(tweens.getTweensOf(p.scale)).toHaveLength(1);
     const still = await open({ theme: { prompt: { motion: 'none' } } });
     start(still).progress(1);
-    expect(gsap.getTweensOf(inside(still).prompt!)).toHaveLength(0);
+    expect(tweens.getTweensOf(inside(still).prompt!)).toHaveLength(0);
     reduceMotion(true);
     const calm = await open();
     start(calm).progress(1);
-    expect(gsap.getTweensOf(inside(calm).prompt!)).toHaveLength(1);
-    expect(gsap.getTweensOf(inside(calm).prompt!.scale)).toHaveLength(0);
+    expect(tweens.getTweensOf(inside(calm).prompt!)).toHaveLength(1);
+    expect(tweens.getTweensOf(inside(calm).prompt!.scale)).toHaveLength(0);
   });
 
   it('shows pager dots on a phone, and none when the theme says so', async () => {
@@ -789,7 +789,7 @@ describe('IntroScene and its theme', () => {
     expect(scrim.label).toBe('intro-scrim');
     start(scene).progress(1);
     expect(scrim.alpha).toBe(1);
-    const out = gsap.timeline({ paused: true });
+    const out = tweens.timeline({ paused: true });
     scene.outro(out);
     out.progress(1);
     expect(scrim.alpha).toBe(0);
@@ -814,7 +814,7 @@ describe('IntroScene and its theme', () => {
     const { IntroCard } = await import('../src/scenes/intro-card');
     const calls: string[] = [];
     class Beat extends IntroCard {
-      override enter(tl: gsap.core.Timeline, at: number): void {
+      override enter(tl: Timeline, at: number): void {
         calls.push(`enter ${this.ctx.index} ${at > 0}`);
         super.enter(tl, at);
       }
@@ -833,7 +833,7 @@ describe('IntroScene and its theme', () => {
     const scene = await open({ cardClass: Beat, cards: slides(2) });
     expect(inside(scene).cards.every((c) => c instanceof Beat)).toBe(true);
     start(scene).progress(1);
-    scene.outro(gsap.timeline({ paused: true }));
+    scene.outro(tweens.timeline({ paused: true }));
     scene.left();
     expect(calls).toEqual(['enter 0 true', 'enter 1 true', 'idle 0', 'idle 1', 'exit 0', 'exit 1', 'stop 0', 'stop 1']);
   });

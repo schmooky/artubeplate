@@ -4,7 +4,7 @@
 // way. For a game written to be read, see stories/start/pick-a-card.story.ts.
 
 import { Graphics, Sprite, Texture, type Text } from 'pixi.js';
-import { gsap } from 'gsap';
+import { tweens } from '@artubeplate/core/motion';
 import { createArtubeGame, type ArtubeGame, type CreateArtubeGameOptions, type GameConfig, type GameRound, type Phase, type ViewHooks } from '@artubeplate/core';
 import { loadArtifact, type LoadedArtifact } from '@artubeplate/core/math';
 import type { GameStage } from '@artubeplate/core/pixi';
@@ -102,7 +102,7 @@ export class Readout implements ViewHooks {
   }
 
   onSpinStart(): void {
-    gsap.killTweensOf(this.big.scale);
+    tweens.killTweensOf(this.big.scale);
     this.big.text = '…';
     this.big.scale.set(1);
     this.note.text = 'waiting for the RGS';
@@ -116,11 +116,11 @@ export class Readout implements ViewHooks {
   show(x: number, amount: string, mode: string): void {
     this.big.text = x > 0 ? `×${Number(x.toFixed(2))}` : '×0';
     this.note.text = x > 0 ? `${amount}, mode "${mode}"` : `no win, mode "${mode}"`;
-    gsap.fromTo(this.big.scale, { x: 1.25, y: 1.25 }, { x: 1, y: 1, duration: 0.35, ease: 'back.out(2)' });
+    tweens.fromTo(this.big.scale, { x: 1.25, y: 1.25 }, { x: 1, y: 1, duration: 0.35, ease: 'back.out(2)' });
   }
 
   destroy(): void {
-    gsap.killTweensOf(this.big.scale);
+    tweens.killTweensOf(this.big.scale);
     this.offResize();
     this.area.dispose();
     if (!this.root.destroyed) this.root.destroy({ children: true });

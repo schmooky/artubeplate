@@ -3,7 +3,7 @@
 //   `__ARTUBEPLATE_MOCK__` define, which the artubeplate Vite plugin sets false for a plain build
 //   (true for `vite dev` and demo builds).
 // - The scenes and fx subpaths only bring what is used: the scene director alone carries no
-//   shader transitions or gsap, the particle blitter alone carries no pylinka.
+//   shader transitions and no tweener, the particle blitter alone carries no pylinka.
 // - The assets subpath stays out of a game that does not import it, and its runtime side never
 //   carries the Node-side AssetPack pipeline (which only the Vite plugin imports).
 // Each case bundles a fixture in fixtures/treeshake with Vite (minified, as for production) and
@@ -27,7 +27,7 @@ const MOCK = [
   'no-answer-played', // dev/tools: a network cheat's id
 ];
 const SHADERS = 'transition(vUV)'; // scenes/shaders: the transition fragment wrapper
-const GSAP = /GreenSock|gsap/i;
+const TWEENER = 'motion: unknown ease'; // motion/ease: what an ease it cannot read throws
 const PYLINKA = /pylinka/i;
 const ASSETS = 'webm|mp3|m4a|ogg|wav|flac'; // assets/index: what counts as an audio file
 const PIPELINE = 'artubeplate-manifest.json'; // assets/pipeline: the AssetPack manifest it writes
@@ -52,7 +52,6 @@ describe('tree-shaking: the mock RGS stays out of a build for Artube', () => {
     for (const marker of MOCK) expect(code, marker).not.toContain(marker);
     // …nor anything from the scenes or fx subpaths it does not import.
     expect(code).not.toContain(SHADERS);
-    expect(code).not.toMatch(GSAP);
     expect(code).not.toMatch(PYLINKA);
     expect(code).not.toContain(ASSETS);
   }, 120_000);
@@ -64,11 +63,13 @@ describe('tree-shaking: the mock RGS stays out of a build for Artube', () => {
 });
 
 describe('tree-shaking: the scenes and fx subpaths bring only what is used', () => {
-  it('the scene director alone: no shader transitions, no gsap', async () => {
+  it('the scene director alone: no shader transitions, no tweener', async () => {
     const code = await bundle('scenes-director.ts');
     expect(code).not.toContain(SHADERS);
-    expect(code).not.toMatch(GSAP);
-    expect(await bundle('scenes-all.ts')).toContain(SHADERS);
+    expect(code).not.toContain(TWEENER);
+    const all = await bundle('scenes-all.ts');
+    expect(all).toContain(SHADERS);
+    expect(all).toContain(TWEENER);
   }, 120_000);
 
   it('the particle blitter alone: no pylinka', async () => {

@@ -1,4 +1,4 @@
-// @artubeplate/core/scenes: screens and the moves between them, for pixi v8 + GSAP 3.
+// @artubeplate/core/scenes: screens and the moves between them, for pixi v8.
 //
 //   const director = new SceneDirector(app, { speed: () => turbo.speed });
 //   director.foreground.addChild(logo);                       // persistent, above every scene

@@ -1,6 +1,6 @@
 // What the transitions are built from (internal: not part of the public entry).
 //
-//   tween / wait / playTimeline   GSAP as promises
+//   tween / wait / playTimeline   the tweener as promises
 //   throughVeil                   a veil fades in, the swap happens behind it, the veil fades out
 //   freeze                        both screens as two sprites over a hidden stage: the old one,
 //                                 then (after the swap) the new one. What a transition that moves
@@ -9,18 +9,18 @@
 //                                 animation never ends cannot hold the game
 
 import { Container, Graphics, Rectangle, Sprite, type Texture } from 'pixi.js';
-import { gsap } from 'gsap';
+import { tweens, type Timeline, type TweenVars } from '../motion/clock';
 import type { TransitionContext } from './types';
 
-export const tween = (target: object, vars: gsap.TweenVars): Promise<void> =>
+export const tween = (target: object, vars: TweenVars): Promise<void> =>
   new Promise((resolve) => {
-    gsap.to(target, { ...vars, onComplete: () => resolve() });
+    tweens.to(target, { ...vars, onComplete: () => resolve() });
   });
 
-export const wait = (seconds: number): Promise<void> => new Promise((resolve) => gsap.delayedCall(Math.max(0, seconds), () => resolve()));
+export const wait = (seconds: number): Promise<void> => new Promise((resolve) => tweens.delayedCall(Math.max(0, seconds), () => resolve()));
 
 /** Play a paused timeline at `1 / speed` and resolve when it ends (at once when it is empty). */
-export function playTimeline(tl: gsap.core.Timeline, speed: number): Promise<void> {
+export function playTimeline(tl: Timeline, speed: number): Promise<void> {
   if (tl.duration() <= 0) {
     tl.progress(1).kill();
     return Promise.resolve();
@@ -120,7 +120,7 @@ export async function freeze(ctx: TransitionContext): Promise<Frozen> {
 /** `work`, or nothing after `seconds`: whichever comes first. A rejection counts as done. */
 export function bounded(work: unknown, seconds: number): Promise<void> {
   return new Promise((resolve) => {
-    const timer = gsap.delayedCall(Math.max(0, seconds), () => resolve());
+    const timer = tweens.delayedCall(Math.max(0, seconds), () => resolve());
     const done = (): void => {
       timer.kill();
       resolve();

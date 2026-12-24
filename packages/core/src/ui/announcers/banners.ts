@@ -17,7 +17,7 @@
 // Each is one `banner()` with its own words, sizes, entrance and place on screen.
 
 import { Container } from 'pixi.js';
-import { gsap } from 'gsap';
+import { tweens, type Playback } from '../../motion/clock';
 import { SilkGraphics } from 'pixi-silk';
 import type { AnnounceHold, Announcement } from '../announce-stage';
 import type { VeilOptions } from '../announce-veil';
@@ -84,7 +84,7 @@ export function banner(o: BannerOptions): Announcement {
   if (back) view.addChild(back);
   view.addChild(light, flashRing, block);
   if (sparks) view.addChild(sparks);
-  const loops: gsap.core.Animation[] = [];
+  const loops: Playback[] = [];
 
   return {
     name: o.name ?? 'banner',
@@ -95,7 +95,7 @@ export function banner(o: BannerOptions): Announcement {
     ...(o.at ? { at: o.at } : {}),
 
     show(context) {
-      const tl = gsap.timeline({ paused: true });
+      const tl = tweens.timeline({ paused: true });
       // The ring and the sparks play beside the entrance: the hold does not wait for them to burn out.
       const burst = (delay: number, reach: number, ringTo = 2.6): void => {
         const fx = aside(context.speed, loops, delay);
@@ -126,7 +126,7 @@ export function banner(o: BannerOptions): Announcement {
         rise(tl, block, 0, enter === 'rise' ? 70 : -70, 0.4);
         if (sparks) burst(0.2, width * 0.5);
       }
-      if (rays) loops.push(gsap.to(rays, { rotation: Math.PI * 2, duration: 24, ease: 'none', repeat: -1 }));
+      if (rays) loops.push(tweens.to(rays, { rotation: Math.PI * 2, duration: 24, ease: 'none', repeat: -1 }));
       return tl;
     },
 
@@ -143,7 +143,7 @@ export function banner(o: BannerOptions): Announcement {
     },
 
     hide() {
-      const tl = gsap.timeline({ paused: true });
+      const tl = tweens.timeline({ paused: true });
       tl.to(view, { alpha: 0, duration: 0.24, ease: 'power1.in' }, 0);
       tl.to(block.scale, { x: 0.86, y: 0.86, duration: 0.24, ease: 'power2.in' }, 0);
       return tl;
@@ -295,7 +295,7 @@ export function multiplierUp(o: MultiplierUpOptions): Announcement {
     ...(o.veil !== undefined ? { veil: o.veil } : {}),
 
     show() {
-      const tl = gsap.timeline({ paused: true });
+      const tl = tweens.timeline({ paused: true });
       tl.fromTo([back, halo], { alpha: 0 }, { alpha: 1, duration: 0.2, ease: 'none' }, 0);
       if (caption) rise(tl, caption, 0, -20, 0.3);
       tl.fromTo(numberHolder, { alpha: 0 }, { alpha: 1, duration: 0.12, ease: 'none' }, 0);
@@ -304,7 +304,7 @@ export function multiplierUp(o: MultiplierUpOptions): Announcement {
     },
 
     run() {
-      const tl = gsap.timeline({ paused: true });
+      const tl = tweens.timeline({ paused: true });
       if (from === o.to) return tl;
       // The number rolls up one step at a time, then lands with a punch and a ring.
       const state = { value: from };
@@ -322,7 +322,7 @@ export function multiplierUp(o: MultiplierUpOptions): Announcement {
     },
 
     hide() {
-      const tl = gsap.timeline({ paused: true });
+      const tl = tweens.timeline({ paused: true });
       tl.to(view, { alpha: 0, y: view.y - 40, duration: 0.26, ease: 'power2.in' }, 0);
       return tl;
     },
@@ -374,7 +374,7 @@ export function toast(o: ToastOptions): Announcement {
     at: o.at ?? { x: 0.5, y: 0.72 },
 
     show() {
-      const tl = gsap.timeline({ paused: true });
+      const tl = tweens.timeline({ paused: true });
       if (enter === 'pop') {
         tl.fromTo(view, { alpha: 0 }, { alpha: 1, duration: 0.12, ease: 'none' }, 0);
         tl.fromTo(view.scale, { x: 0.6, y: 0.6 }, { x: 1, y: 1, duration: 0.3, ease: 'back.out(2.2)' }, 0);
@@ -389,7 +389,7 @@ export function toast(o: ToastOptions): Announcement {
     },
 
     hide() {
-      return gsap.to(view, { alpha: 0, y: enter === 'drop' ? -30 : 30, duration: 0.22, ease: 'power2.in', paused: true });
+      return tweens.to(view, { alpha: 0, y: enter === 'drop' ? -30 : 30, duration: 0.22, ease: 'power2.in', paused: true });
     },
 
     dispose() {

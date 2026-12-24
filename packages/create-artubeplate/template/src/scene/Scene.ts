@@ -20,7 +20,7 @@
 // canvases fitted into the PLAY AREA (the screen above the HUD bar). The numbers are in ../layout.
 
 import { Application, Assets, Container, Graphics, Sprite, Texture } from 'pixi.js';
-import { gsap } from 'gsap';
+import { tweens, type Timeline } from '@artubeplate/core/motion';
 import { ReelSetBuilder, SpeedPresets, SpinTextureCache, StaticSpinSymbol, WinPresenter, anticipationForScatters, type ReelSet, type Win } from 'pixi-reels';
 import type { AudioLoop, AudioPort, TurboState, ViewHooks } from '@artubeplate/core';
 import { Blitter, LineShow, SilhouetteMask } from '@artubeplate/core/fx';
@@ -96,7 +96,7 @@ class GameScene extends SceneContainer {
   }
 
   /** After the intro: the board scales in around its centre while the backdrop and logo stay. */
-  intro(tl: gsap.core.Timeline): void {
+  intro(tl: Timeline): void {
     scaleIn(tl, this.board, { duration: 0.5 });
   }
 }
@@ -473,7 +473,7 @@ export class Scene implements ViewHooks {
   /** Pin the logo and the board where `pins()` puts them (the logo not while the intro drops it in). */
   private fitPins(): void {
     const pins = this.pins();
-    if (!gsap.isTweening(this.logo)) this.logoArea.repin(this.logo, pins.logo);
+    if (!tweens.isTweening(this.logo)) this.logoArea.repin(this.logo, pins.logo);
     this.boardArea.repin(this.board, pins.board);
   }
 
