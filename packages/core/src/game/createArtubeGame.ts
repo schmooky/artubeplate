@@ -845,6 +845,11 @@ export function createArtubeGame<T = unknown, V = unknown, P = unknown>(options:
     portrait?.localize(config.messages, runtime.language);
     const cards = buyCardsFor(session, config);
     const spec = buildSpec({ session, config, language: runtime.language, ...(runtime.lobbyUrl ? { lobbyUrl: runtime.lobbyUrl } : {}), cards });
+    // The layout the HUD is forced to, if any: the operator's `?channel=`, over the game's own
+    // `hudOptions.channel`. The portrait column is an upright phone on any device: the touch
+    // bar, never the desktop plate. The canvas menu gets the same answer (no SPACEBAR TO SPIN
+    // on a touch device).
+    const forcedChannel = portrait ? ('mobile' as const) : (runtime.channel ?? opts.hudOptions?.channel);
     const hudObj = (hud = mountDomHud(spec, {
       // What the player chose comes back on the next visit, per game: sound, music, the mute,
       // every speed switch and SPACEBAR TO SPIN (the HUD keeps them; a game may pass its own).
@@ -853,9 +858,7 @@ export function createArtubeGame<T = unknown, V = unknown, P = unknown>(options:
       container: hudHost,
       // One look, built in: the classic slot bar (see ../skin).
       skin: { css: artubeplateSkinCss },
-      ...(runtime.channel ? { channel: runtime.channel } : {}),
-      // The portrait column is an upright phone on any device: the touch bar, never the desktop plate.
-      ...(portrait ? { channel: 'mobile' as const } : {}),
+      ...(forcedChannel ? { channel: forcedChannel } : {}),
       features: cards,
       onBuy: (id) => onBuy(id),
     }));
@@ -961,6 +964,7 @@ export function createArtubeGame<T = unknown, V = unknown, P = unknown>(options:
           whenBusy: 'defer',
           // the rules audit's warnings, on the mock only (a build for Artube has no mock)
           audit: network.kind === 'mock',
+          ...(forcedChannel ? { channel: forcedChannel } : {}),
           ...(typeof opts.menu === 'object' ? opts.menu : {}),
         }));
         panelHold = () => mounted.isOpen.value || mounted.pending;

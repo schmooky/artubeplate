@@ -27,6 +27,7 @@
 
 import { auditRules, type OpenUI } from '@open-slot-ui/core';
 import { blocksFromSpec, factVars, type SpecContext } from './from-spec';
+import { keyboardless, type HudChannel } from './keyboard';
 import { createSilkMenu, type SilkMenu, type SilkMenuOptions, type SilkMenuStage } from './menu';
 import type { MenuBlock, MenuIcon, MenuReadable, MenuSection, MenuValue } from './model';
 import { parseHexColor, type MenuThemeInput } from './theme';
@@ -78,6 +79,13 @@ export interface MountSilkMenuOptions extends Omit<SilkMenuOptions, 'sections' |
    * when it plays on the mock, so a build for Artube never shows it.
    */
   audit?: boolean;
+  /**
+   * The layout the HUD was forced to (`mountDomHud({ channel })`), if any. It decides whether
+   * SPACEBAR TO SPIN is offered, by the HTML menu's own rule (./keyboard): never on `'mobile'`,
+   * always on `'desktop'`, and with neither the device is asked (a finger for a pointer and no
+   * hover: no row). `createArtubeGame` passes what it forced: `?channel=`, a portrait only game.
+   */
+  channel?: HudChannel;
 }
 
 export type MountedSilkMenu = SilkMenu & { unmount(): void };
@@ -122,8 +130,10 @@ function watchPanel(panel: PanelLike, fn: (open: boolean) => void): () => void {
 
 export function mountSilkMenu(stage: SilkMenuStage, hud: SilkMenuHud, options: MountSilkMenuOptions = {}): MountedSilkMenu {
   const { ui, root } = hud;
-  const { sections: customize, info = true, symbolImage, hudTheme = true, title, audit = false, ...rest } = options;
+  const { sections: customize, info = true, symbolImage, hudTheme = true, title, audit = false, channel, ...rest } = options;
   const disposers: Array<() => void> = [];
+  // SPACEBAR TO SPIN is a desktop option: no row on a touch device (Artube TRC, as the HTML menu).
+  const noKeyboard = keyboardless(channel);
 
   // ── values bound to the HUD's controls ──────────────────────────────────
   /** A volume slider as a switch: off is zero, on is the level it had (the HTML rows' rule). */
@@ -221,6 +231,7 @@ export function mountSilkMenu(stage: SilkMenuStage, hud: SilkMenuHud, options: M
           break;
         }
         case 'spacebar':
+          if (noKeyboard) break;
           out.push({ type: 'toggle', id: 'spacebar', label, icon: 'spacebar', value: toggleValue(ui.spacebar) });
           break;
         case 'toggle': {
