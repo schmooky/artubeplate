@@ -1,9 +1,11 @@
 // @artubeplate/core/testing runs whole rounds headless: the mock RGS (re-exported), an instant
-// ticker, and a recording HudPort that notices can be answered on.
+// ticker, a clock that plays the kit's animations without the wait, and a recording HudPort
+// that notices can be answered on.
 
 import type { HudPort, HudStateName, NoticeRequest } from '../engine/hud-port';
 
 export { InstantTicker } from '../engine/ticker';
+export { fastClock, type FastClockOptions } from './fast-clock';
 export { MockRgs, type MockRgsOptions } from '../rgs/MockRgs';
 
 export interface RecordingHud extends HudPort {

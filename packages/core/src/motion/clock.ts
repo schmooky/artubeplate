@@ -5,13 +5,16 @@
 //
 // A tween moves only when its clock does. The shared `clock` looks after itself: on a page with
 // nothing else driving it, it runs on `requestAnimationFrame` while it has something to play
-// and stops when it has not. `createArtubeGame` drives it from the Pixi ticker once there is a
-// stage (`clock.drive(app.ticker)`), so tweens, reels and the frame that draws them share one
-// beat. A test drives it by hand:
+// and stops when it has not. Where there are no animation frames (Node, a worker) it runs on a
+// timer, so a tween awaited there still ends. `createArtubeGame` drives it from the Pixi ticker
+// once there is a stage (`clock.drive(app.ticker)`), so tweens, reels and the frame that draws
+// them share one beat. A test drives it by hand:
 //
 //   const release = clock.drive(null);   // nothing ticks it but the test
 //   clock.tick(300);                     // 300 ms pass, exactly
 //   release();                           // back to whoever drove it before
+//
+// or lets `fastClock()` of `@artubeplate/core/testing` play every frame without the wait.
 //
 // A frame that arrives more than half a second late (a tab that was hidden, a breakpoint)
 // counts as one 33 ms frame: an animation carries on from where it was, it does not jump.
@@ -32,6 +35,10 @@ export interface ClockTicker {
 
 /** Ahead of a game's own ticker work (Pixi's `UPDATE_PRIORITY.HIGH`), so a frame draws what its tweens just wrote. */
 const TICKER_PRIORITY = 25;
+/** The frame of a clock that runs on a timer, where there are no animation frames. */
+const TIMER_FRAME_MS = 16;
+
+const nowMs = (): number => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 
 /** One `drive()` call: who asked, so that its release gives the clock back to the one before. */
 interface Driver {
@@ -52,7 +59,8 @@ export class MotionClock {
   private _driver: Driver | null = null;
   /** Its own frames: 0 none asked for, 1 one is asked for, 2 one is playing. */
   private _own: 0 | 1 | 2 = 0;
-  private _handle = 0;
+  private _handle: unknown = null;
+  private _onTimer = false;
   private _last = 0;
   private _ms = 0;
 
@@ -130,7 +138,7 @@ export class MotionClock {
       this._wake();
       return;
     }
-    if (this._own === 1) cancelAnimationFrame(this._handle);
+    if (this._own === 1) (this._onTimer ? clearTimeout : cancelAnimationFrame)(this._handle as number);
     this._own = 0;
     driver.ticker?.add(this._onTicker, this, TICKER_PRIORITY);
     if (driver.wake && this.busy) driver.wake();
@@ -142,21 +150,23 @@ export class MotionClock {
       this._driver.wake?.();
       return;
     }
-    if (this._own || typeof requestAnimationFrame !== 'function') return;
-    this._last = performance.now();
+    if (this._own) return;
+    this._last = nowMs();
     this._ask();
   }
 
   private _ask(): void {
     this._own = 1;
-    this._handle = requestAnimationFrame(this._loop);
+    this._onTimer = typeof requestAnimationFrame !== 'function';
+    this._handle = this._onTimer ? setTimeout(this._loop, TIMER_FRAME_MS) : requestAnimationFrame(this._loop);
   }
 
-  private readonly _loop = (now: number): void => {
+  private readonly _loop = (now?: number): void => {
     // 2 while the frame plays: what it adds needs no wake of its own.
     this._own = 2;
-    const elapsed = now - this._last;
-    this._last = now;
+    const at = typeof now === 'number' ? now : nowMs();
+    const elapsed = at - this._last;
+    this._last = at;
     try {
       this.frame(elapsed);
     } finally {

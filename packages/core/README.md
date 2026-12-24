@@ -318,15 +318,22 @@ await tl.play();
 
 Tweens move on a `clock`, not on wall time. The stage the core makes drives the clock from its
 ticker, so tweens, reels and the frame that draws them share one beat; without a stage the clock
-runs on animation frames while it has something to play. A frame that comes more than half a
-second late (a hidden tab) counts as one 33 ms frame. A test moves it by hand:
+runs on animation frames while it has something to play, and where there are none (Node) on a
+16 ms timer, so an awaited tween always ends. A frame that comes more than half a second late (a
+hidden tab) counts as one 33 ms frame. A test moves it by hand, or lets every frame play with no
+wait between them:
 
 ```ts
 import { clock } from '@artubeplate/core/motion';
+import { fastClock } from '@artubeplate/core/testing';
 
 const release = clock.drive(null);   // nothing ticks it but the test
 clock.tick(300);                     // exactly 300 ms pass
-release();
+release();                           // back to whatever drove it before
+
+const stop = fastClock();            // 60 frames a second of clock time, as fast as the machine plays them
+await scene.playBigWin();            // 4 s of animation, a few milliseconds of test
+stop();
 ```
 
 Before 4.0 the kit animated with GSAP, which a game had to install. The calls, the settings, the

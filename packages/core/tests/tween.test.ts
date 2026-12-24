@@ -96,6 +96,7 @@ describe('the clock', () => {
   });
 
   it('is driven by a ticker through one subscription, ahead of the game`s own', () => {
+    fakeFrames(); // released at the end, the clock runs itself: on frames this test never fires
     const clock = new MotionClock();
     const { ticker, listeners } = fakeTicker();
     const release = clock.drive(ticker);
@@ -192,13 +193,41 @@ describe('the clock', () => {
     expect(o.x).toBe(20);
   });
 
-  it('where there are no animation frames (Node), waits to be ticked', () => {
+  it('where there are no animation frames (Node), it runs on a timer: an awaited tween still ends', async () => {
     vi.stubGlobal('requestAnimationFrame', undefined);
-    const clock = new MotionClock();
-    const o = { x: 0 };
-    expect(() => clock.tweens.to(o, { x: 100, duration: 1, ease: 'none' })).not.toThrow();
-    clock.tick(500);
-    expect(o.x).toBe(50);
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
+    try {
+      const clock = new MotionClock();
+      expect(vi.getTimerCount()).toBe(0); // making a clock asks for nothing
+      const o = { x: 0 };
+      let done = false;
+      void clock.tweens.to(o, { x: 100, duration: 0.1, ease: 'none' }).then(() => void (done = true));
+      clock.tweens.to({ y: 0 }, { y: 1, duration: 0.05 });
+      expect(vi.getTimerCount()).toBe(1); // one timer, however many tweens
+      await vi.advanceTimersByTimeAsync(48); // three frames of 16 ms
+      expect(o.x).toBe(48);
+      expect(done).toBe(false);
+      await vi.advanceTimersByTimeAsync(64);
+      expect(o.x).toBe(100);
+      expect(done).toBe(true);
+      expect(vi.getTimerCount()).toBe(0); // nothing left: the timer stops
+
+      // A driver takes the clock from the timer, and gives it back.
+      clock.tweens.to(o, { x: 0, duration: 0.1, ease: 'none' });
+      expect(vi.getTimerCount()).toBe(1);
+      const release = clock.drive(null);
+      expect(vi.getTimerCount()).toBe(0);
+      await vi.advanceTimersByTimeAsync(160);
+      expect(o.x).toBe(100);
+      clock.tick(50);
+      expect(o.x).toBe(50);
+      release();
+      expect(vi.getTimerCount()).toBe(1);
+      await vi.advanceTimersByTimeAsync(160);
+      expect(o.x).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('releasing a driver gives the clock back to the one before it, in whatever order they go', () => {
