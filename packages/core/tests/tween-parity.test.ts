@@ -6,6 +6,9 @@
 // to its own tweener (4.0), with both engines run side by side on these scenes: an animation
 // written for the one plays the same on the other. A change to the tweener that moves any of
 // these numbers changes how every game on the kit looks.
+//
+// tween-parity.record.mjs is the recorder: given a copy of GSAP it plays every scene on it, says
+// whether the fixture still holds what GSAP does, and records a new scene.
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';

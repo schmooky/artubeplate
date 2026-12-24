@@ -1048,4 +1048,38 @@ Object.assign(SCENES, {
       };
     },
   },
+  'timeline: no length, repeated with a repeat delay': {
+    step: 25,
+    steps: 22,
+    build: (g, log) => {
+      const a = P();
+      const alone = g.timeline({ repeat: 2, repeatDelay: 0.1 }).call(() => log('alone'));
+      const inner = g.timeline({ repeat: 2, repeatDelay: 0.1 }).set(a, { y: '+=1' }).call(() => log('inner'));
+      const outer = g.timeline({ onComplete: () => log('outer complete') });
+      outer.add(inner, 0.2).to(a, { x: 10, duration: 0.1, ease: 'none' });
+      return { sample: () => [alone.duration(), alone.totalDuration(), inner.totalDuration(), outer.duration(), a.x, a.y] };
+    },
+  },
+  'killed, then moved to its end by hand': {
+    step: 100,
+    steps: 7,
+    build: (g, log) => {
+      const a = P();
+      const b = P();
+      const tl = g.timeline({ onComplete: () => log('timeline complete'), onInterrupt: () => log('timeline interrupt') });
+      tl.to(a, { x: 100, duration: 1, ease: 'none', onComplete: () => log('x complete') }).call(() => log('call'), [], 0.5);
+      const t = g.to(b, { y: 100, duration: 1, ease: 'none', onComplete: () => log('y complete'), onInterrupt: () => log('y interrupt') });
+      return { sample: () => [a.x, b.y, tl.progress(), t.progress()], at: { 2: () => (tl.kill(), t.kill()), 4: () => (tl.progress(1), t.progress(1)) } };
+    },
+  },
+  'timeline: repeated with a repeat delay, jumped to its very end': {
+    step: 100,
+    steps: 6,
+    build: (g, log) => {
+      const a = P();
+      const tl = g.timeline({ repeat: 1, repeatDelay: 0.3, onComplete: () => log('complete') });
+      tl.to(a, { x: 100, duration: 1, ease: 'none', onStart: () => log('x start'), onComplete: () => log('x complete') }).call(() => log('call'), [], 0.5);
+      return { sample: () => [a.x, tl.totalProgress()], at: { 2: () => tl.totalProgress(1) } };
+    },
+  },
 } satisfies Record<string, Scene>);
