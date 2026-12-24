@@ -5,8 +5,10 @@
 import type { BuyFeature } from '@open-slot-ui/dom';
 import { LABEL_KEYS, resolveHudChrome, type BlockSpec, type GameFacts, type GameModeFact, type HudChromeSpec, type MenuItemSpec, type MenuSpec, type UISpec } from '@open-slot-ui/core';
 import type { GameModeInfo, SessionResponse } from '../rgs/protocol';
-import { rulesKit, type GameConfig } from './config';
+import { rulesKit, type GameConfig, type RulesKit } from './config';
 import { currencyFor } from '../currency';
+import { buildSlotRules, parseSlotConfig, rulesGaps, rulesGapsMessage, type RulesExtras } from '../rules';
+import { keyboardless, type HudChannel } from '../menu/keyboard';
 
 /**
  * The bar's own English copy (BONUS BUY, BUY BONUS, PRESS PLAY TO SPIN!, BALANCE…) from
@@ -21,6 +23,21 @@ const HUD_COPY: Record<string, string> = Object.fromEntries(
 export function messagesFor(language: string, messages: Record<string, Record<string, string>> = {}): Record<string, Record<string, string>> {
   const en = { ...HUD_COPY, ...messages.en };
   return { ...messages, en, [language]: { ...en, ...messages[language] } };
+}
+
+/**
+ * The language the game shows for a session: the session's own when the game has messages for it
+ * (`GameConfig.messages`), else English, which every other key falls back to. Artube's TRC asks
+ * both: the disclaimer translated in each language a game supports (row 48), and English used
+ * where English is the only one (row 67), so the rules do not end in a paragraph of a language
+ * the rest of the game does not speak.
+ */
+export function shownLanguage(language: string, messages: Record<string, Record<string, string>> = {}): string {
+  const code = language.trim().toLowerCase();
+  const primary = code.split(/[-_]/)[0] || 'en';
+  if (primary === 'en') return 'en';
+  const has = (key: string): boolean => Object.keys(messages[key] ?? {}).length > 0;
+  return has(code) || has(primary) ? primary : 'en';
 }
 
 const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1).replace(/[_-]+/g, ' ');
@@ -116,6 +133,94 @@ export interface SpecInput {
   language: string;
   lobbyUrl?: string;
   cards: BuyFeature[];
+  /**
+   * The layout the HUD is forced to, if any (`?channel=`, the portrait column). With `'mobile'`,
+   * or on a touch device when none is forced, the rules say nothing of the spacebar: the same
+   * rule the menu drops its SPACEBAR TO SPIN row by (`keyboardless`).
+   */
+  channel?: HudChannel;
+  /** What only the caller knows is on (the promotions widget): laid over what the spec says. */
+  extras?: RulesExtras;
+  /**
+   * Told what Artube's TRC asks of the rules and the core could not write (a line per gap, with
+   * its row), when the core writes the rules itself. `createArtubeGame` passes `console.warn` on
+   * the mock, so a game in development hears it and a deployed build stays quiet.
+   */
+  warn?: (message: string) => void;
+}
+
+/** The English word of the bar for a label key (`super_turbo_uc` gives SUPER TURBO), or the text itself. */
+const wordOf = (key: string): string => HUD_COPY[key] ?? key;
+
+/**
+ * What the game has switched on, read off the spec the HUD is mounted with (so it cannot say
+ * something the HUD does not do) and the game's config: the rules describe these and nothing
+ * else (`RulesExtras`, Artube TRC "Additional Functionality"). `more` is laid over the result.
+ *
+ * The spacebar is a desktop control: on a device with no keyboard (`keyboardless(channel)`: the
+ * HUD forced to the touch layout, or a finger for a pointer and no hover) it is not an extra, so
+ * the rules shown there do not mention it (Artube TRC, "Cross-platform Check": desktop controls
+ * are not displayed on mobile). `channel` is the layout the HUD is forced to, if any.
+ */
+export function rulesExtrasFor(spec: Pick<UISpec, 'hud' | 'autoplay' | 'spin' | 'jurisdiction'>, config: GameConfig, more: RulesExtras = {}, channel?: HudChannel): Required<RulesExtras> {
+  const chrome = resolveHudChrome(spec.hud);
+  const ban = spec.jurisdiction ?? {};
+  const f = chrome.features;
+  const menu = f.menu !== false;
+  const speeds = ban.disabledTurbo ? [] : chrome.speeds;
+  const auto = spec.autoplay;
+  const buttons = config.barButtons === false ? { sound: false, turbo: false } : (config.barButtons ?? {});
+  return {
+    slamStop: !ban.disabledSlamstop,
+    holdToSpin: spec.spin?.press === 'hold-to-spin' && !ban.disabledSpacebar,
+    speeds: speeds.map((s) => wordOf(s.name)),
+    // One switch per scope shows only when the menu row opens into them.
+    bonusSpeed: menu && chrome.speedRow === 'expand' && speeds.some((s) => s.scopes.includes('base') && s.scopes.includes('bonus')),
+    autoplay:
+      f.autoplay === false || ban.disabledAutoplay
+        ? false
+        : {
+            ...(auto?.options?.length ? { counts: [...auto.options] } : {}),
+            advanced: f.autoplayAdvanced !== false,
+            ...(auto?.lossLimits?.length ? { lossLimits: [...auto.lossLimits] } : {}),
+            ...(auto?.winLimits?.length ? { winLimits: [...auto.winLimits] } : {}),
+            requireLimits: !!auto?.requireLimits,
+            stopOnAnyWin: !!auto?.stopOnAnyWin,
+            stopOnFeature: true,
+          },
+    buyMenu: f.buyFeature !== false && !ban.disabledBuyFeature,
+    spacebar: menu && !ban.disabledSpacebar && chrome.menu.some((row) => row.kind === 'spacebar') && !keyboardless(channel),
+    sound: menu && chrome.menu.some((row) => row.kind === 'sound'),
+    music: menu && chrome.menu.some((row) => row.kind === 'music'),
+    soundButton: buttons.sound !== false,
+    turboButton: buttons.turbo !== false && speeds.length > 0,
+    bonusSkip: !!config.bonusSkip,
+    gamification: false,
+    lobby: menu && chrome.menu.some((row) => row.kind === 'lobby'),
+    history: menu && chrome.menu.some((row) => row.kind === 'history'),
+    fullscreen: f.fullscreen === true && !ban.disabledFullscreen,
+    ...more,
+  };
+}
+
+/**
+ * The rules the core writes when the game gives none: `buildSlotRules` on the session and the
+ * math's `settings.config`, with the example in money, the maximum multiplier (the math's, else
+ * `config.maxWinX`), every extra that is on and the disclaimer in the language the game shows
+ * ({@link shownLanguage}). `warn`
+ * hears what Artube's TRC asks of the paytable (row 43) and the rules (row 44) and is missing.
+ */
+export function defaultRules(session: SessionResponse, config: GameConfig, kit: RulesKit, warn?: (message: string) => void): MenuSpec {
+  const { config: slot, issues } = parseSlotConfig(session.gameSettings.config);
+  const modes = session.gameSettings.gameModes;
+  const names = Object.fromEntries(Object.entries(config.modes ?? {}).flatMap(([id, copy]) => (copy?.name ? [[id, copy.name]] : [])));
+  const freeSpins = config.freeSpins === false ? false : config.freeSpins ? true : undefined;
+  if (warn) {
+    const gaps = rulesGaps({ slot, modes, money: kit.money, ...(config.maxWinX ? { maxWinX: config.maxWinX } : {}), ...(freeSpins !== undefined ? { freeSpins } : {}) });
+    if (!slot) gaps.unshift({ row: 43, message: `the math's settings.config is not a slot config (${issues.join('; ')}), so the rules have no paytable: write config.rules yourself` });
+    if (gaps.length) warn(rulesGapsMessage(gaps, config.title));
+  }
+  return buildSlotRules({ slot, modes, names, title: config.title, money: kit.money, ...(config.maxWinX ? { maxWinX: config.maxWinX } : {}), extras: kit.extras, language: kit.language });
 }
 
 /** The game's messages with the feature counter's caption ("RESPINS") when the config sets one. */
@@ -125,17 +230,14 @@ function counterMessages(config: GameConfig): Record<string, Record<string, stri
   return { ...config.messages, en };
 }
 
-export function buildSpec({ session, config, language, lobbyUrl, cards }: SpecInput): UISpec {
+export function buildSpec({ session, config, language, lobbyUrl, cards, channel, extras, warn }: SpecInput): UISpec {
   const ss = session.sessionSettings;
   const base = baseModeOf(session.gameSettings.gameModes);
   const levels = ss.allowedBets.length ? ss.allowedBets : [1];
   const index = Math.max(0, Math.min(levels.length - 1, ss.defaultBetIndex));
-  const rules = typeof config.rules === 'function' ? config.rules(session, rulesKit(session)) : config.rules;
-  const menu: MenuSpec | undefined = Array.isArray(rules) ? { rules: rules as BlockSpec[] } : (rules as MenuSpec | undefined);
-
 
   const autoplayCounts = ss.availableAutoSpinCounts?.filter((n) => n > 0) ?? [];
-  return {
+  const spec: UISpec = {
     currency: currencyFor(ss.currency, ss.currencyMinimalUnit),
     betLadder: { levels, index },
     autoplay: {
@@ -183,7 +285,6 @@ export function buildSpec({ session, config, language, lobbyUrl, cards }: SpecIn
       },
       config,
     ),
-    ...(menu ? { menu } : {}),
     facts: factsFor(session, config),
     locale: { locale: language, messages: messagesFor(language, counterMessages(config)) },
     // The core locks the round's controls itself (bet, buy) and keeps SPIN live for slam-stop.
@@ -194,4 +295,13 @@ export function buildSpec({ session, config, language, lobbyUrl, cards }: SpecIn
     // featureBuyText (the coin, and the accents while a lucky bet or a bought feature is on).
     ...(config.spec?.theme ? { theme: config.spec.theme } : {}),
   };
+  // The rules, written last: they describe the HUD as it is mounted, so they read the finished
+  // spec. A game's own rules get the same facts through the kit; with none given (and no menu of
+  // its own in `config.spec`) the core writes them, which is the path that meets Artube's TRC.
+  const kit = rulesKit(session, rulesExtrasFor(spec, config, extras, channel), shownLanguage(language, config.messages));
+  const own = typeof config.rules === 'function' ? config.rules(session, kit) : config.rules;
+  const rules = own ?? (spec.menu || spec.rules ? undefined : defaultRules(session, config, kit, warn));
+  const menu: MenuSpec | undefined = Array.isArray(rules) ? { rules: rules as BlockSpec[] } : (rules as MenuSpec | undefined);
+  // As before: a menu in `config.spec` (the escape hatch, merged last) wins over `config.rules`.
+  return menu && !config.spec?.menu ? { ...spec, menu } : spec;
 }

@@ -59,7 +59,7 @@ plugin serves it to the mock and validates it on start.
 | `src/ui/overlay.ts` | The win box (a base-game win counts up under the board on a phone, over it elsewhere), line-win labels, the announcement banner and the BIG → MEGA → EPIC win announcer, all from `@artubeplate/core/ui`. |
 | `src/phases/present.ts` | Animates a round: wins, respins, the scatter, the big-win announcer, and the bonus: coins fly into the plaque, the FREE SPINS announcer, the rules screen (click), the music crossfades to the bonus track, a dissolve into the bonus, free spins that play by themselves (sticky wilds, retriggers), the TOTAL WIN screen (click), back to the base game and its track. |
 | `raw-assets/` | The source art and sound: the asset pipeline turns it into `public/assets/` (git-ignored) on every `npm run dev` / `build`. See [Art and sound](#art-and-sound-the-asset-pipeline). |
-| `thumbnails/` | The two Artube Hub thumbnails, 301×180 and 400×535, as JPEG (within the 50 / 100 KB limits) and layered PSD, with the title on them. Replace them with your art. |
+| `thumbnails/` | The three Artube Hub thumbnails, with the title on each: 301×180 and 400×535 as JPEG (within the 50 / 100 KB limits) and layered PSD, and the 56×56 icon as PNG. Replace them with your art. `tools/thumbnails/make-thumbnails.mjs` in the artubeplate repository renders all three from a running build and fails when one has the wrong pixel size or is over its limit; `check-thumbnails.mjs` beside it checks a folder you made by hand. |
 
 The core owns the rest: the RGS connection and its recovery rules, the HUD, free rounds, max win,
 errors, autoplay, turbo and slam-stop, buy features and lucky bets, and the Artube loader.
@@ -195,17 +195,17 @@ client owns, and the testable rows are exercised against every change to artubep
 | Checklist section | Handled by | You |
 |---|---|---|
 | PreChecks: unique name, no brands, clean assets | Not automated | Search the title (it must be unique and trademark-free); keep logos and brands out of the art. |
-| Game thumbnails | `thumbnails/`: 301×180 ≤ 50 KB and 400×535 ≤ 100 KB, JPEG + PSD, title on them | Replace with your art, keep the title exact. |
-| Auto play: start, counter on STOP, manual stop, low-balance stop with a message | core + HUD | Nothing. |
+| Game thumbnails | `thumbnails/`: 301×180 ≤ 50 KB and 400×535 ≤ 100 KB as JPEG (PNG is allowed too) + PSD, and 56×56 as PNG only; the title on all three | Replace with your art, keep the title exact on every one, the 56×56 icon included. |
+| Auto play: start, counter on STOP, manual stop, low-balance stop with a message | core + HUD: through a run the autoplay button is the stop, a stop square over the rounds left, named "Stop autoplay, N left" | Nothing. |
 | Bet: display, ± buttons, limits, locked mid-round, currency | core + HUD | Nothing. |
 | Environment: iOS Safari, Android Chrome, desktop, iframe, DEMO indicator | core + HUD (DEMO as the currency in demo sessions) | Test on devices before go-live. |
 | Errors: insufficient funds (no request sent), connection loss, 5xx | core | Nothing. |
 | Free rounds: offer, decline, auto-play, counter, turbo, total, refresh | core (the FREE ROUNDS box takes the round button's place) | Nothing. |
 | Free spins: announcer, counter, total win, retrigger, bet lock, refresh | this template (`present.ts`) + core round recovery | Keep the beats when you restyle, and the bonus's edges: `ctx.turbo.feature(true)` at the trigger (where the core also ends autoplay for a player who asked it to stop on a feature), `ctx.turbo.spin()` at the start of every free spin (a speed switched during one counts from the next), `feature(false)` after the bonus. |
 | Loader: Artube logo, studio logo | `@artube/loader` (mandatory); the core's studio screen comes after it | Want your own screen (a logo over the blurred backdrop, a bar, a clear into the intro)? `loader: { studio: { … } }` in `src/main.ts`. |
-| Menu: paytable with a money example, rules with modes/prices/RTP/max win, spacebar setting, saved settings, disclaimer | core (`buildSlotRules`) + HUD | Keep the rules' copy in your math's `settings.config`. |
+| Menu: paytable with a money example, rules with modes/prices/RTP/max win/free spins trigger, extras described, spacebar setting (not on a touch device, in the menu or in the rules), saved settings, disclaimer in each language the game has | core: with no `rules` in `src/config.ts` it writes them (`buildSlotRules`) and warns in the dev console, with the checklist row, about a piece it could not write; + HUD | Keep the rules' copy in your math's `settings.config` (`maxWin`, `scatter.freeSpins`, `texts`). Describe anything you add yourself (a button, a mode, a feature) in `extraRules`. Give `messages` for each language you release in: the disclaimer then follows the player's language (18 are written; have each translation checked by a native speaker), and stays English otherwise. |
 | Performance, responsive (pinch, rotation, small windows) | core + HUD; `Scene.pins()` keeps the board and the logo clear of the HUD's controls | Profile your own art. Pin new pieces through `pins()` if they sit near the screen's edges. |
-| Sound: toggle, sounds on spin / win / free spins start and end | core + this template | Replace the sounds. |
-| Speed mode: toggle, state, applies from the next round, saved | core + HUD | Nothing. |
+| Sound: toggle in the interface and in the settings, sounds on spin / win / free spins start and end | core (the SOUND button on the bar and the menu's SOUND switch are one switch) + this template | Replace the sounds. Placing your own sound button? `barButtons: { sound: false }` removes the bar's. |
+| Speed mode: button, state, applies from the next round, saved | core (the TURBO button on the bar steps off, TURBO, SUPER TURBO and is lit while a speed is on) + HUD (the menu's switches) | Nothing. Placing your own turbo button? `barButtons: { turbo: false }` removes the bar's. |
 | Spin, state recovery, win details, English, RTP 95 to 98 % | core; `npm run math:check` checks that the declared RTP matches the weights, not the range | Keep the RTP between 95 and 98 % and upload math that passes. |
 

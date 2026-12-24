@@ -452,6 +452,7 @@ and `title` as data), plus:
 | `symbolImage(symbol)` | A picture for a paytable symbol that names one but carries no icon. |
 | `hudTheme` | `false`: do not take colours and font from the HUD's theme. |
 | `title` | The header's title. Default the game's name. |
+| `channel` | `'mobile'` or `'desktop'`: the layout the HUD was mounted with, when it was forced. SPACEBAR TO SPIN is not offered on `'mobile'`, always on `'desktop'`, and otherwise wherever the device has a keyboard (not `(hover: none) and (pointer: coarse)`), the rule the HTML menu follows. `createArtubeGame` passes it: `channel=mobile` in the launch URL and the portrait-only mode both force `'mobile'`. |
 
 ```ts
 mountSilkMenu(ctx.stage, ctx.hud, {
@@ -467,7 +468,7 @@ The default sections come from the HUD's model, so nothing is stored twice:
 - **SETTINGS**: the rows of `ui.chrome.menu`. Sound and music are the two volume sliders, switched
   between zero and their last level exactly as the HTML rows do (music is dead while sound is
   off). Each speed is a switch (one per scope when the menu is set to expand them) and keeps the
-  turbo button in step. The spacebar option, a game's own toggles (`menu-<id>` controls), the
+  turbo button in step. The spacebar option (not on a touch device, see `channel` below), a game's own toggles (`menu-<id>` controls), the
   history entry, and the operator's rows (lobby, deposit, real money, support, custom actions,
   links) follow, then any control blocks of `spec.menu.settings`.
 - **PAYTABLE**: `spec.menu.paytable`, translated block by block (`from-spec.ts`).

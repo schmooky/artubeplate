@@ -506,6 +506,12 @@ game.silkHud?.snapshot().repaints;
       `?lng=ar`, `ar-<hash>.silk` and its pages load, and the default locale's bundle only if `ar`
       lacks keys (DevTools, Network).
 - [ ] The build is a plain build, not `build:demo`.
+- [ ] The three thumbnails are in `thumbnails/`, each with the game's exact title on it: 301×180
+      (PNG or JPEG, at most 50 KB) and 400×535 (PNG or JPEG, at most 100 KB), both with their
+      source PSD, and 56×56 as PNG. `node tools/thumbnails/check-thumbnails.mjs <dir>` (in the
+      artubeplate repository) reads the pixel size, the format and the weight of each file and
+      exits with 1 when one is off; `make-thumbnails.mjs` beside it renders all three from a
+      running build, or the icon alone from art you have (`--icon-from <image> --title "…"`).
 
 ## Stories
 

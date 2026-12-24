@@ -1155,6 +1155,66 @@ ${ROOT} #AutoplayBtn.is-disabled { opacity: 0.6; }
 @media (prefers-reduced-motion: reduce) {
   ${ROOT} *, ${ROOT} *::before, ${ROOT} *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
 }
+/* ── the bar's own buttons: SOUND and TURBO (hud/bar-buttons.ts) ───────────────
+   open-slot-ui's bar has neither; Artube's TRC asks for both in the interface. Two square
+   buttons with hard edges, no rounding. On the desktop plate they are a cell after ☰, one over
+   the other, the plate's full height. SOUND wears the speaker, struck out and dim while the
+   sound is off. TURBO wears the bolt struck through while off; while a speed is on the cell
+   fills with the accent and wears that speed's glyph (one bolt, two for SUPER TURBO). */
+${ROOT} .BarToggles { display: flex; flex-direction: column; flex: none; align-self: stretch; width: 46px; margin: -10px 0; border: 0 solid var(--hs-divider); border-inline-end-width: 1px; }
+${ROOT} .BarToggle {
+  flex: 1; display: grid; place-items: center; width: 100%; min-height: 0;
+  font-size: 26px; color: #e6e6e6; background: transparent; border-radius: 0;
+  pointer-events: auto;
+  transition: color var(--hs-motion), background-color var(--hs-motion);
+}
+${ROOT} .BarToggle + .BarToggle { border-top: 1px solid var(--hs-divider); }
+/* the hover light is the desktop's: a tap leaves a phone's button hovered, which must not recolour it */
+${ROOT}:not([data-channel="mobile"]) .BarToggle:hover:not(:disabled) { color: #fff; }
+${ROOT} .BarToggle--sound[aria-pressed="false"] { color: var(--hs-muted); }
+${ROOT} .BarToggle--turbo[aria-pressed="true"], ${ROOT}:not([data-channel="mobile"]) .BarToggle--turbo[aria-pressed="true"]:hover:not(:disabled) { background: var(--hs-yellow); color: var(--hs-ink); }
+${ROOT}[data-state^="feature"] .BarToggles { margin: -4px 0; }
+/* a phone: two 44px squares, the touch target ☰ and the autoplay button have, in a row at the
+   right, over the + button and the autoplay button (the corner opposite the coin): 6px clear of
+   + under them, and of SPIN beside them down to a 320px screen. They stay through a bonus, and
+   step out under a sheet that covers the bar. */
+${ROOT}[data-channel="mobile"] .BarToggles {
+  position: absolute; left: auto; right: 8px; top: -132px; z-index: 2;
+  flex-direction: row; gap: 6px; width: auto; height: 44px; margin: 0; border: 0;
+}
+${ROOT}[data-channel="mobile"] .BarToggle {
+  flex: none; width: 44px; height: 44px; font-size: 24px;
+  color: var(--hs-text); background: var(--hs-soft); border: 1px solid rgba(173, 181, 189, 0.35);
+}
+${ROOT}[data-channel="mobile"] .BarToggle--sound[aria-pressed="false"] { color: var(--hs-muted); }
+${ROOT}[data-channel="mobile"] .BarToggle--turbo[aria-pressed="true"] { color: var(--hs-ink); background: var(--hs-yellow); border-color: var(--hs-yellow); }
+${ROOT}[data-channel="mobile"] .MainPanel.main-menu-active .BarToggles,
+${ROOT}[data-channel="mobile"] .MainPanel.autoplay-menu-active .BarToggles,
+${ROOT}[data-channel="mobile"]:has(#FeatureBuyWindow.is-visible) .BarToggles { visibility: hidden; }
+/* sideways: beside ☰ and level with it, over the strip at the bottom-left, clear of the coin */
+${ROOT}[data-channel="mobile"][data-orientation="landscape"] .BarToggles { right: auto; left: calc(60px + env(safe-area-inset-left)); top: -52px; }
+@media (max-height: 259px) {
+  ${ROOT}[data-channel="mobile"][data-orientation="landscape"] .BarToggles { left: calc(120px + env(safe-area-inset-left)); }
+}
+
+/* ── autoplay's button is the run's STOP (autoplay.stopControl: 'autoplay-button') ──
+   Through a run the button counts the rounds left and a press ends the run. open-slot-ui shows
+   the count alone, on a small white tile; here the button wears the stop glyph, a plain square,
+   over the count, so it reads as the stop it is (Artube's TRC: "the remaining autoplay spins
+   counter is displayed on the Stop button"). hud/bar-buttons.ts adds the square. */
+${ROOT} #AutoplayBtn .AutoplayBtnStop { display: none; }
+${ROOT} #AutoplayBtn.is-counting .AutoplayBtnStop {
+  display: block; position: absolute; left: 50%; top: 50%;
+  width: 16px; height: 16px; margin: -20px 0 0 -8px;
+  background: currentColor; border-radius: 0;
+}
+${ROOT} #AutoplayBtn.is-counting .AutoplayBtnCounter {
+  inset: 50% 0 auto 0; transform: none; min-width: 0; margin: 1px 0 0; padding: 0;
+  background: none; border-radius: 0; color: inherit;
+  font-size: 16px; line-height: 18px; font-weight: 800;
+}
+${ROOT}[data-channel="mobile"] #AutoplayBtn.is-counting .AutoplayBtnStop { width: 12px; height: 12px; margin: -16px 0 0 -6px; }
+${ROOT}[data-channel="mobile"] #AutoplayBtn.is-counting .AutoplayBtnCounter { font-size: 13px; line-height: 15px; }
 /* ── right to left ─────────────────────────────────────────────────────────────
    Arabic, Hebrew, Persian, Urdu. Flex rows mirror by themselves: the readouts, the action box and
    its BET, arrows, SPIN and autoplay. These rules move what is placed by hand. On a phone held
@@ -1183,6 +1243,8 @@ ${RTL_UPRIGHT} .ToggleButton__container--feature-buy { left: auto; right: 8px; }
 ${RTL_UPRIGHT} .ActionPanel__container--autoplay { right: auto; left: 8px; }
 ${RTL_UPRIGHT} #BetAmountDecrease { left: var(--ohm-changer-gap, 6px); }
 ${RTL_UPRIGHT} #BetAmountIncrease { left: calc(var(--ohm-changer-gap, 6px) * -1); }
+/* the bar's SOUND and TURBO: ☰ is at the right corner and autoplay at the left, so these go left */
+${RTL_UPRIGHT} .BarToggles { right: auto; left: 8px; }
 /* sideways: the lane keeps its own order */
 ${RTL_SIDEWAYS} .ActionPanel { direction: ltr; }
 `;

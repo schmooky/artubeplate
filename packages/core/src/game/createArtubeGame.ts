@@ -36,6 +36,7 @@ import { currencyFor } from '../currency';
 import { artubeplateSkinCss } from '../skin';
 import { fitToSlot } from '../skin/fit';
 import { bindMixerToHud, startMusicOnFirstGesture, type MixerLike } from '../audio/bind';
+import { bindAutoplayStop, mountBarButtons, scopeSpeedLevel } from '../hud/bar-buttons';
 import { bindInputSounds, type InputSoundMap } from '../audio/inputs';
 import type { GameAudioOptions, SoundEntry } from '../audio';
 import { resolveGameConfig, type GameConfig } from './config';
@@ -844,7 +845,26 @@ export function createArtubeGame<T = unknown, V = unknown, P = unknown>(options:
     config = resolveGameConfig(opts.config, session);
     portrait?.localize(config.messages, runtime.language);
     const cards = buyCardsFor(session, config);
-    const spec = buildSpec({ session, config, language: runtime.language, ...(runtime.lobbyUrl ? { lobbyUrl: runtime.lobbyUrl } : {}), cards });
+    // The promotions widget starts only with a token and never on the mock (see below): the
+    // rules mention it exactly then.
+    const widgetOn = !!session.gamificationToken && opts.gamification !== false && network.kind !== 'mock';
+    // The layout the HUD is forced to, if any: the operator's `?channel=`, over the game's own
+    // `hudOptions.channel`. The portrait column is an upright phone on any device: the touch
+    // bar, never the desktop plate. The canvas menu and the rules get the same answer (no
+    // SPACEBAR TO SPIN, and no word of the spacebar, on a touch device).
+    const forcedChannel = portrait ? ('mobile' as const) : (runtime.channel ?? opts.hudOptions?.channel);
+    const spec = buildSpec({
+      session,
+      config,
+      language: runtime.language,
+      ...(runtime.lobbyUrl ? { lobbyUrl: runtime.lobbyUrl } : {}),
+      cards,
+      ...(forcedChannel ? { channel: forcedChannel } : {}),
+      extras: { gamification: widgetOn },
+      // In development (the mock) the console says what Artube's TRC asks of the rules and the
+      // core could not write, with the row. A deployed build has no mock and stays quiet.
+      ...(network.kind === 'mock' ? { warn: (message: string) => console.warn(message) } : {}),
+    });
     const hudObj = (hud = mountDomHud(spec, {
       // What the player chose comes back on the next visit, per game: sound, music, the mute,
       // every speed switch and SPACEBAR TO SPIN (the HUD keeps them; a game may pass its own).
@@ -853,9 +873,7 @@ export function createArtubeGame<T = unknown, V = unknown, P = unknown>(options:
       container: hudHost,
       // One look, built in: the classic slot bar (see ../skin).
       skin: { css: artubeplateSkinCss },
-      ...(runtime.channel ? { channel: runtime.channel } : {}),
-      // The portrait column is an upright phone on any device: the touch bar, never the desktop plate.
-      ...(portrait ? { channel: 'mobile' as const } : {}),
+      ...(forcedChannel ? { channel: forcedChannel } : {}),
       features: cards,
       onBuy: (id) => onBuy(id),
     }));
@@ -863,6 +881,11 @@ export function createArtubeGame<T = unknown, V = unknown, P = unknown>(options:
     if (portrait) disposers.push(portrait.bindHud(hudObj));
     if (config.featureCounter?.lives) disposers.push(livesPips(hudObj, config.featureCounter.lives));
     labelHud(hudObj.root);
+    // The bar's own SOUND and TURBO buttons, on the HUD's own controls (Artube TRC: sound in the
+    // interface, a turbo button that shows its state). A game that places its own turns them off.
+    if (config.barButtons !== false) disposers.push(mountBarButtons(hudObj, config.barButtons ?? {}));
+    // The autoplay button is the run's stop: through a run it says so (a stop glyph, its name).
+    disposers.push(bindAutoplayStop(hudObj, ARIA_LABELS.AutoplayBtn));
     disposers.push(hudDirection(hudObj, opts.dir));
     // The stake's box is narrow: its value shrinks to fit whatever the platform's font (../skin/fit).
     const betValue = hudObj.root.querySelector<HTMLElement>('#BetAmountValue');
@@ -961,6 +984,7 @@ export function createArtubeGame<T = unknown, V = unknown, P = unknown>(options:
           whenBusy: 'defer',
           // the rules audit's warnings, on the mock only (a build for Artube has no mock)
           audit: network.kind === 'mock',
+          ...(forcedChannel ? { channel: forcedChannel } : {}),
           ...(typeof opts.menu === 'object' ? opts.menu : {}),
         }));
         panelHold = () => mounted.isOpen.value || mounted.pending;
@@ -1019,16 +1043,10 @@ export function createArtubeGame<T = unknown, V = unknown, P = unknown>(options:
       window.addEventListener('pointerdown', tapToSkip);
       disposers.push(() => window.removeEventListener('pointerdown', tapToSkip));
     }
+    // The menu's switches and the bar's turbo button move the same controls: one way in.
     const syncSpeed = (): void => {
-      const speeds = hudObj.ui.speeds;
-      let base = 0;
-      let bonus = 0;
-      speeds.forEach((s, i) => {
-        if (s.base.isOn || (s.scopes.length === 0 && s.isOn)) base = Math.max(base, i + 1);
-        if (s.bonus.isOn || (s.scopes.length === 0 && s.isOn)) bonus = Math.max(bonus, i + 1);
-      });
-      turbo.setLevel(base, 'base');
-      turbo.setLevel(bonus, 'bonus');
+      turbo.setLevel(scopeSpeedLevel(hudObj.ui, 'base'), 'base');
+      turbo.setLevel(scopeSpeedLevel(hudObj.ui, 'bonus'), 'bonus');
     };
     // The speed switches came back from the last visit with the HUD (`persist` above).
     for (const s of hudObj.ui.speeds) disposers.push(s.base.state.subscribe(syncSpeed), s.bonus.state.subscribe(syncSpeed));

@@ -50,6 +50,8 @@ const HUD_CONTROLS = [
   '#AutoplayBtn',
   '#MainMenuToggle',
   '#FeatureBuyToggle',
+  // The bar's own SOUND and TURBO (hud/bar-buttons.ts): beside ☰ on a phone held sideways.
+  '.BarToggle',
   '.FeaturePanel',
   '.FreeRoundsPanel.is-visible',
 ];
@@ -74,7 +76,8 @@ function controlBox(el: Element): ViewportRect | null {
 /**
  * The HUD's controls that stand over the play area, as boxes in the host's CSS pixels, each grown
  * by `margin`. On a phone held sideways that is the SPIN lane at the right edge (− SPIN + and the
- * autoplay button, or the free-spins box in their place) and ☰ with the coin at the left; on an
+ * autoplay button, or the free-spins box in their place) and ☰ with the coin and the bar's SOUND
+ * and TURBO buttons at the left; on an
  * upright phone and on a desktop the controls sit in the bar under the play area and the list is
  * empty. A control the HUD only hides for a moment (a bonus screen fades the bar out) still
  * counts, so a layout does not jump when it comes back. A game keeps its logo and its board out of

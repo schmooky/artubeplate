@@ -14,6 +14,7 @@
 
 export { createSilkMenu, type SilkMenu, type SilkMenuOptions, type SilkMenuStage } from './menu';
 export { mountSilkMenu, silkMenuCss, MENU_ATTR, MENU_OPEN_ATTR, type MountedSilkMenu, type MountSilkMenuOptions, type SilkMenuHud, type SilkMenuUi } from './bind';
+export { keyboardless, KEYBOARDLESS_QUERY, type HudChannel } from './keyboard';
 export { freezeGame, prefersReducedMotion, type FreezeHandle, type FreezeOptions, type FreezeStage } from './freeze';
 
 export {

@@ -7,6 +7,7 @@
 import type { DomHud } from '@open-slot-ui/dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MENU_ATTR, MENU_OPEN_ATTR, mountSilkMenu, silkMenuCss, type MountSilkMenuOptions, type MountedSilkMenu, type SilkMenuHud, type SilkMenuUi } from '../src/menu/bind';
+import { KEYBOARDLESS_QUERY, keyboardless } from '../src/menu/keyboard';
 import type { SilkMenuStage } from '../src/menu/menu';
 import type { GameStage } from '../src/pixi/stage';
 import { blocksFromSpec, factVars, modeStats, specText } from '../src/menu/from-spec';
@@ -702,5 +703,46 @@ describe('open-slot-ui blocks as menu blocks', () => {
     expect((out[1] as ToggleBlock).hint).toBe('Vibrate on a win');
     (out[2] as ActionBlock).onPress();
     expect(pressed).toHaveBeenCalledTimes(1);
+  });
+});
+
+// Artube TRC, rows 16 and 46: "Spin on Spacebar" is a desktop option and is not offered on mobile.
+// The canvas menu follows the rule the HTML menu removes its row by (src/menu/keyboard.ts).
+describe('SPACEBAR TO SPIN is not offered on a touch device (TRC rows 16 and 46)', () => {
+  const settingIds = (r: Rig): unknown[] => r.sections()[0]?.content.map((b) => ('id' in b ? b.id : b.type)) ?? [];
+  /** A device whose answer to every media query in `yes` is "matches". */
+  const device = (...yes: string[]): void => {
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: yes.includes(query), media: query, addEventListener() {}, removeEventListener() {} }));
+  };
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('a HUD forced to the touch layout (?channel=mobile, a portrait only game) has no row', () => {
+    const ids = settingIds(rig({ channel: 'mobile' }));
+    expect(ids).not.toContain('spacebar');
+    expect(ids).toEqual(['sound', 'music', 'turbo', 'super-turbo', 'quick', 'history', 'lobby', 'bonus-terms', 'spacer', 'about']);
+  });
+
+  it('a phone (a finger for a pointer, no hover) has no row, whatever its size', () => {
+    device(KEYBOARDLESS_QUERY);
+    expect(settingIds(rig())).not.toContain('spacebar');
+    expect(keyboardless()).toBe(true);
+  });
+
+  it('a desktop keeps the row: by its pointer, and when the operator says desktop on a touch screen', () => {
+    device();
+    expect(settingIds(rig())).toContain('spacebar');
+    // A laptop with a touch screen still has a mouse and a keyboard: (pointer: coarse) alone is not a phone.
+    device('(pointer: coarse)', '(any-pointer: coarse)');
+    expect(settingIds(rig())).toContain('spacebar');
+    device(KEYBOARDLESS_QUERY);
+    expect(settingIds(rig({ channel: 'desktop' }))).toContain('spacebar');
+    expect(keyboardless('desktop')).toBe(false);
+    expect(keyboardless('mobile')).toBe(true);
+  });
+
+  it('with no matchMedia at all (a server, a test) the row stays', () => {
+    vi.stubGlobal('matchMedia', undefined);
+    expect(keyboardless()).toBe(false);
+    expect(settingIds(rig())).toContain('spacebar');
   });
 });
