@@ -41,7 +41,7 @@ export default defineConfig({
       { find: /^@artubeplate\/core\/silk$/, replacement: join(CORE, 'silk/cards.ts') },
       { find: /^@artubeplate\/core\/([a-z-]+)$/, replacement: join(CORE, '$1/index.ts') },
     ],
-    dedupe: ['pixi.js', 'gsap', 'pixi-silk', 'pixi-marrow', '@open-slot-ui/core', '@open-slot-ui/dom'],
+    dedupe: ['pixi.js', 'pixi-silk', 'pixi-marrow', '@open-slot-ui/core', '@open-slot-ui/dom'],
   },
   server: { port: 5320, strictPort: true, fs: { allow: [resolve(__dirname, '..')] } },
   build: {

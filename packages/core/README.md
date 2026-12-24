@@ -20,7 +20,7 @@ The fastest way in is `npm create artubeplate@latest`, which sets all of this up
 
 ```bash
 npm i @artubeplate/core @open-slot-ui/core @open-slot-ui/dom @artube/loader @schmooky/zvuk
-npm i pixi.js gsap   # for @artubeplate/core/scenes, /ui, /fx and /motion
+npm i pixi.js   # for @artubeplate/core/scenes, /ui, /fx and /motion
 ```
 
 Node ≥ 22.15 for the CLI (it uses `node:zlib` zstd). The browser code has no such requirement.
@@ -212,10 +212,10 @@ moves. `hudPlayArea` lays its containers out again when those controls change. N
 | `@artubeplate/core/rgs` | Wire types and tolerant normalizers, `RGS_ERRORS` / `RgsError`, `readRuntime` / `isArtubeLaunch` / `hubUrl`, `ArtubeRgsClient`, `MockRgs`, `loadNetwork` (the transport for this launch; the mock only in dev and demo builds) and `createNetwork` (its synchronous form, which ships the mock in every build). |
 | `@artubeplate/core/math` | The artifact rules as code: `validateArtifact` (isomorphic, streaming), `parseManifest`, exact RTP, the zstd one-frame check, `loadArtifact` for the mock, `inferSlotConfig`. |
 | `@artubeplate/core/rules` | The `artubeplate/slot@1` schema (`parseSlotConfig`), `buildSlotRules` (paytable, specials, paylines or ways, per-mode sections, RTP grid, controls, legal), `buildIntroSlides` (intro cards from the config and the modes), `symbolTile`. |
-| `@artubeplate/core/scenes` | Scenes and transitions for pixi v8 + GSAP: `SceneDirector` (persistent backdrop and foreground layers), `SceneContainer` (a scene that is a pixi Container, laid out in a design frame), `SmartContainer` (per-orientation layout data in design units, `pinChildAt`, a `SmartViewport` such as `hudPlayArea(host)`, the screen above the HUD bar that follows the bar by itself; `measureHudPlayArea` measures it once; `measureHudKeepOut` / `clearOfHud` / `slideClearOf` / `pinClearOfHud` keep a logo, a board and a side column clear of the HUD's controls), `slamReels` (a slam-stop that waits for a reel still pushing off, so it never jumps), transitions `cut`, `dim`, `shader` (dissolve, wipe, iris, burst, halftone, peel, pixelate, fade, or your own GLSL) and `morph` (keep the background, swap objects on GSAP timelines), the timeline helpers `popIn` / `dropIn` / `fadeIn` / `fadeOut` / `scaleIn`, `IntroScene`, and `stickerSlap` (a snapshot of any container presses onto the scene like a bowed sticker; `StickerQuad` is the sheet with movable corners and a `bow`). See [docs/SCENES.md](../../docs/SCENES.md). |
+| `@artubeplate/core/scenes` | Scenes and transitions for pixi v8: `SceneDirector` (persistent backdrop and foreground layers), `SceneContainer` (a scene that is a pixi Container, laid out in a design frame), `SmartContainer` (per-orientation layout data in design units, `pinChildAt`, a `SmartViewport` such as `hudPlayArea(host)`, the screen above the HUD bar that follows the bar by itself; `measureHudPlayArea` measures it once; `measureHudKeepOut` / `clearOfHud` / `slideClearOf` / `pinClearOfHud` keep a logo, a board and a side column clear of the HUD's controls), `slamReels` (a slam-stop that waits for a reel still pushing off, so it never jumps), transitions `cut`, `dim`, `shader` (dissolve, wipe, iris, burst, halftone, peel, pixelate, fade, or your own GLSL) and `morph` (keep the background, swap objects on timelines), the timeline helpers `popIn` / `dropIn` / `fadeIn` / `fadeOut` / `scaleIn`, `IntroScene`, and `stickerSlap` (a snapshot of any container presses onto the scene like a bowed sticker; `StickerQuad` is the sheet with movable corners and a `bow`). See [docs/SCENES.md](../../docs/SCENES.md). |
 | `@artubeplate/core/ui` | In-canvas UI that looks finished out of the box: `configureTypography` + text roles (`label`, `textStyle`: white, outlined, readable), `ensureFonts`, `WinBox` (count-up), `WinAnnouncer` (BIG → MEGA → EPIC WIN, counted up, text or art titles, FX hooks), `lineWinLabel`, `BigWinBanner`, `drawPanel`, `drawBackdrop`. See [docs/SCENES.md](../../docs/SCENES.md#type-and-win-ui-artubeplatecoreui). |
 | `@artubeplate/core/fx` | Cartoon effects: `Blitter` (sprites burst out of a point and streak into a counter, calling back on every arrival) and `CartoonFx` (GPU particle bursts on pylinka: sparkle, shard, puff, confetti, glow; pooled emitters, presets as data, your art or the drawn defaults). `CartoonFx.create()` loads `@pylinka/core` and `@pylinka/graph` when called, so they are needed only by games that use it. `StickerBakery` bakes the sticker look (an ink line hugging the shape, a white border around it, measured against the piece) onto flat art at load, so every piece and anything drawn in code share one line weight; `ink: 0` gives a white edge alone, `wobble` a hand-cut border that swells and thins along the outline, `shadow` a soft halo baked under the whole sticker. `LineShow` draws a line slot's win lines, white and simple: the round's overview (every line at once, every winning symbol woken) and the idle cycle's snake (a thick head tapering to a thin tail racing the zigzag into the last symbol, with an optional thin trail), every fade a group fade through one `AlphaFilter`, so crossing lines and joins never show while they fade; `SilhouetteMask` keeps those lines behind the winning symbols, holes included (a Q's counter), by masking the line layer with the symbols' hole-filled silhouettes re-posed every frame; `silhouetteOf` makes such a silhouette for any texture. See [docs/SCENES.md](../../docs/SCENES.md#effects-artubeplatecorefx). |
-| `@artubeplate/core/motion` | The studio motion style as data and code (pixi v8 + GSAP 3): `motion.rig` wraps a piece in a `root` for layout and `move` / `body` layers for motion; `motion.play(rig, name, { variant, dir, speed, on })` plays a primitive from the spec (`appear`, `popIn`, `land`, `slam`, `exit`, `wow` S/M/L, `pulse`, `float`, `tease`, `shake`, `hop`, `roll`, `tumble`, `turn`, `swap`, `flip`); `motion.fly` / `motion.count` / `motion.cascade` / `motion.prism` for groups, counters and cubes; `motion.skip` / `motion.stop`; `motion.settled(animation)` (a promise that also settles when the animation is cut short, for cleanup after it); `motion.seconds` / `motion.ease` for the tokens; and `motion.spec`, the playbook's `motion-style.json`. See [Motion](#motion). |
+| `@artubeplate/core/motion` | The kit's tweener (`tweens.to/from/fromTo/set/timeline/delayedCall`, on a `clock` the stage's ticker drives) and the studio motion style as data and code (pixi v8): `motion.rig` wraps a piece in a `root` for layout and `move` / `body` layers for motion; `motion.play(rig, name, { variant, dir, speed, on })` plays a primitive from the spec (`appear`, `popIn`, `land`, `slam`, `exit`, `wow` S/M/L, `pulse`, `float`, `tease`, `shake`, `hop`, `roll`, `tumble`, `turn`, `swap`, `flip`); `motion.fly` / `motion.count` / `motion.cascade` / `motion.prism` for groups, counters and cubes; `motion.skip` / `motion.stop`; `motion.settled(animation)` (a promise that also settles when the animation is cut short, for cleanup after it); `motion.seconds` / `motion.ease` for the tokens; and `motion.spec`, the playbook's `motion-style.json`. See [Motion](#motion). |
 | `@artubeplate/core/audio` | `GameAudio` / `createGameAudio`: the slot mix on zvuk (below). Loaded lazily by the core when a game passes `audio`. |
 | `@artubeplate/core/assets` | The game side of the asset pipeline: `loadAssets` (the manifest's texture bundles through Pixi's Assets, with progress), `imageUrl` (an image's webp for an `<img>`: a HUD card, the rules window), `soundsFromManifest` (its audio as zvuk entries: folder = bus, `.N` = variants, music stems), `textureManifest`, `loadBakedText` (the baked localized text of the session's language, by a fallback chain such as `ar-EG`, `ar`, `en`). |
 | `@artubeplate/core/pixi` | `createStage`: the Pixi application the core makes for a game (pixi-silk's DPR-exact canvas), with the `hud`, `modal` and `overlay` layers above the game, `renderOnDemand`, `lowEnd`, `hold()` / `invalidate()`. The core calls it; a game reaches for it to run a piece outside `createArtubeGame`. |
@@ -264,7 +264,7 @@ With the asset pipeline, `soundsFromManifest(assets)` writes `sounds` for you fr
 
 ## Motion
 
-`@artubeplate/core/motion` plays the Lowres Labs studio motion on pixi v8 + GSAP 3. The numbers
+`@artubeplate/core/motion` plays the Lowres Labs studio motion on pixi v8. The numbers
 come from one JSON (`motion.spec`, the playbook's `motion-style.json`): a frame scale (5, 8, 13, 21,
 34, 55, 89 frames at 60 fps), six eases by intent (out, in, glide, pop, wobble, linear) and every
 primitive as steps: appear, popIn, land, slam, exit, wow (S, M, L), pulse, float, tease, shake, hop,
@@ -284,6 +284,56 @@ scene.pinChildAt(coin.root, PINS.coin);                // layout owns root
 await motion.play(coin, 'land', { on: { impact: () => sfx.play('coin-land') } });
 motion.play(coin, 'wow', { variant: 'M' });
 ```
+
+### The tweener
+
+Every animation in the kit (scenes, transitions, announcers, the studio motion) runs on a tweener
+the kit owns, and a game uses the same one:
+
+```ts
+import { tweens } from '@artubeplate/core/motion';
+
+tweens.to(sprite, { alpha: 0, duration: 0.3, ease: 'power2.in' });
+const tl = tweens.timeline({ paused: true });
+tl.fromTo(card.scale, { x: 0, y: 0 }, { x: 1, y: 1, duration: 0.4, ease: 'back.out(1.7)' })
+  .to(card, { y: 120, duration: 0.2 }, '<0.1')
+  .call(() => sfx.play('card'));
+await tl.play();
+```
+
+- `tweens.to`, `from`, `fromTo`, `set`, `timeline`, `delayedCall`, `killTweensOf`, `getTweensOf`,
+  `isTweening`. A timeline places its children by seconds, a label, `'<'`, `'>'`, `'+=n'` or
+  `'-=n'`, and has `to`, `from`, `fromTo`, `set`, `call`, `add` and `addLabel`.
+- Settings: `duration` (0.5), `delay`, `ease` (`power1.out`), `repeat`, `repeatDelay`, `yoyo`,
+  `stagger`, `paused`, `immediateRender`, `overwrite: true`, `onStart`, `onUpdate`, `onComplete`,
+  `onInterrupt`. Every other key is a number property of the target, or `'+=n'` / `'-=n'`.
+- Eases by name: `none`, `power1` to `power4`, `sine`, `expo`, `circ`, `back`, `elastic`, `bounce`
+  with `.in`, `.out`, `.inOut`, `steps(n)`, or your own function.
+- An animation can `pause()`, `resume()`, `play(from)`, `kill()`, be moved with `time()`,
+  `progress()`, `totalProgress()`, sped up with `timeScale()`, and awaited. A killed animation
+  never settles its promise: give it an `onInterrupt` if something waits on it.
+- A setting it does not take, a property that is not a number or an ease it cannot read throws
+  when the tween is made. A callback that throws, or a target that can no longer be written (a
+  destroyed sprite), stops its own tween and is reported; the frame and the other tweens go on.
+
+Tweens move on a `clock`, not on wall time. The stage the core makes drives the clock from its
+ticker, so tweens, reels and the frame that draws them share one beat; without a stage the clock
+runs on animation frames while it has something to play. A frame that comes more than half a
+second late (a hidden tab) counts as one 33 ms frame. A test moves it by hand:
+
+```ts
+import { clock } from '@artubeplate/core/motion';
+
+const release = clock.drive(null);   // nothing ticks it but the test
+clock.tick(300);                     // exactly 300 ms pass
+release();
+```
+
+Before 4.0 the kit animated with GSAP, which a game had to install. The calls, the settings, the
+ease names and the timing are the same, so moving a game over is a change of import:
+`gsap.to(...)` becomes `tweens.to(...)`, `gsap.core.Timeline` becomes `Timeline`. What the
+tweener leaves out is listed at the top of `motion/tween.ts` (plugins, keyframes, function
+values, playing in reverse); a game that needs those can keep GSAP for its own animations.
 
 ## Real RGS or mock
 

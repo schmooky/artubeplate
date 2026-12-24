@@ -402,7 +402,7 @@ lets go.
 
 ### What a game pauses in `onFreeze`
 
-Freezing is about what is drawn and about idle motion. It never stops `app.ticker`, gsap, or any
+Freezing is about what is drawn and about idle motion. It never stops `app.ticker`, the kit's clock, or any
 timer, and it must not: a round in flight has to run to its end.
 
 Pause, and resume on `false`:

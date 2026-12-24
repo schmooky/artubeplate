@@ -21,7 +21,6 @@
     "@open-slot-ui/core": "^0.18.5",
     "@open-slot-ui/dom": "^0.18.12",
     "@schmooky/zvuk": "^2.0.1",
-    "gsap": "^3.15.1",
     "pixi-reels": "^7.0.1",
     "pixi-silk": "^1.6.0",
     "pixi.js": "^8.24.0"

@@ -12,7 +12,7 @@ Site: [artubeplate.schmooky.dev](https://artubeplate.schmooky.dev), with the
   [open-slot-ui](https://github.com/schmooky/open-slot-ui) HUD built from the session, free rounds,
   max win, reconnects, errors, autoplay, turbo, buy features and lucky bets, audio, the
   `artubeplate` math CLI (validate, convert from Stake Engine, pack), and scenes: an intro screen,
-  transitions (dim, GPU shader, and keep-the-background morphs on GSAP timelines), and
+  transitions (dim, GPU shader, and keep-the-background morphs on timelines), a tweener of its own, and
   `SmartContainer` for layouts per orientation in design units.
 - **`create-artubeplate`**: the scaffolder, and the showcase game it copies: a pixi-reels slot whose
   board, symbols, paytable and rules all come from the math's `settings.config`.

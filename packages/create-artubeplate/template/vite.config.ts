@@ -38,5 +38,5 @@ export default defineConfig(({ command, mode }) => ({
     chunkSizeWarningLimit: 1500,
   },
   // The game, the core, the HUD and pixi-reels must share ONE copy of these.
-  resolve: { dedupe: ['pixi.js', 'gsap', '@open-slot-ui/core', '@open-slot-ui/dom'] },
+  resolve: { dedupe: ['pixi.js', '@open-slot-ui/core', '@open-slot-ui/dom'] },
 }));

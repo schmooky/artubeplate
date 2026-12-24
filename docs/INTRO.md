@@ -261,7 +261,7 @@ class GildedCard extends IntroCard {
 ### A card drawn with pixi-silk
 
 ```ts
-import { gsap } from 'gsap';
+import { tweens } from '@artubeplate/core/motion';
 import { SilkGraphics, vertical } from 'pixi-silk';
 import { IntroCard, mixColor, type IntroArea } from '@artubeplate/core/scenes';
 
@@ -290,7 +290,7 @@ class TicketCard extends IntroCard {
   override idle() {
     const stop = super.idle();
     if (!this.ring || this.ctx.reducedMotion) return stop;
-    const turn = gsap.to(this.ring, { rotation: '+=6.283', duration: 16, ease: 'none', repeat: -1 });
+    const turn = tweens.to(this.ring, { rotation: '+=6.283', duration: 16, ease: 'none', repeat: -1 });
     return () => { stop?.(); turn.kill(); };
   }
 }

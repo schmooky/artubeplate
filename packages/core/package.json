@@ -12,7 +12,7 @@
     "open-slot-ui",
     "typescript",
     "pixijs",
-    "gsap",
+    "tween",
     "scenes",
     "transitions"
   ],
@@ -169,7 +169,6 @@
     "@pylinka/core": ">=2.4.0",
     "@pylinka/graph": ">=2.3.0",
     "@schmooky/zvuk": ">=2.0.1",
-    "gsap": ">=3.12",
     "pixi-marrow": ">=1.0.0",
     "pixi-silk": ">=1.6.0",
     "pixi.js": ">=8.23",
@@ -192,9 +191,6 @@
       "optional": true
     },
     "@schmooky/zvuk": {
-      "optional": true
-    },
-    "gsap": {
       "optional": true
     },
     "pixi-marrow": {
@@ -220,7 +216,6 @@
     "@pylinka/graph": "^2.3.0",
     "@schmooky/zvuk": "^2.0.1",
     "@types/node": "^26.6.12",
-    "gsap": "^3.15.1",
     "jsdom": "^31.3.0",
     "pixi-marrow": "^1.1.0",
     "pixi-silk": "^1.6.0",

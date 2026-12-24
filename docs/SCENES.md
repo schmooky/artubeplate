@@ -10,8 +10,8 @@
 
 The same module switches the game's own screens: into and out of a bonus, a theme, an arena.
 
-Everything is pixi v8 + GSAP 3. Scenes are pixi Containers, and their choreography is written as
-GSAP timelines.
+Everything is pixi v8. Scenes are pixi Containers, and their choreography is written as timelines
+of the kit's tweener (`tweens` and `Timeline`, exported here and from `@artubeplate/core/motion`).
 
 ## The director
 
@@ -49,8 +49,7 @@ add only the ones you need.
 
 ```ts
 import { Assets, Sprite, Text } from 'pixi.js';
-import { gsap } from 'gsap';
-import { SceneContainer, place, popIn, dropIn, fadeIn, fadeOut, type Fit } from '@artubeplate/core/scenes';
+import { SceneContainer, place, popIn, dropIn, fadeIn, fadeOut, tweens, type Fit, type Timeline } from '@artubeplate/core/scenes';
 
 export class InfoScreen extends SceneContainer {
   readonly done: Promise<void>;
@@ -84,14 +83,14 @@ export class InfoScreen extends SceneContainer {
   }
 
   entered(): void {
-    const tl = gsap.timeline();
+    const tl = tweens.timeline();
     popIn(tl, this.cards, { at: 0.15, stagger: 0.12 }); // spin in: scale from 0, unwind a turn
     dropIn(tl, this.strip!, { at: 0.85, distance: 260 * this.fit.scale });
     fadeIn(tl, this.prompt, { at: 1.5 });
     tl.call(() => void (this.ready = true));
   }
 
-  outro(tl: gsap.core.Timeline): void {
+  outro(tl: Timeline): void {
     fadeOut(tl, [...this.cards, this.strip!, this.prompt]); // what morph() plays on the way out
   }
 }
@@ -430,7 +429,7 @@ more cards (or a longer `stagger` / `duration`) take longer, 0.3s for `none`. A 
 options sets the beat by hand: `{ preset: 'deal', from: 'left', stagger: 0.2, promptAt: 2 }`.
 Exits are `fade` (the default), `rise`, `drop`, `spin`, `deal`, `flip` and `none`.
 
-Your own choreography gets the GSAP timeline, the pieces and a context
+Your own choreography gets the timeline, the pieces and a context
 (`ctx.distance(designUnits, piece)` turns design units into the units that piece moves in: the
 logo lives in another layer). Pieces are already where the layout put them, so tween *from*
 somewhere. Input counts from a `ready` label if you add one, else from the number you return,

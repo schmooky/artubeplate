@@ -345,17 +345,17 @@ tieredBigWin({ amount, x, format, theme: { base: 'gold', fontFamily: 'Bangers', 
 | `light` | `'add'` (default) sums the light, for dark scenes; `'normal'` paints it, for light ones. |
 
 Everything is drawn with pixi-silk (exact anti-aliased shapes, soft glows and SDF type) and
-moved with GSAP: no filters, so an announcer costs the same on a phone as on a desktop.
+moved with the kit's tweener: no filters, so an announcer costs the same on a phone as on a desktop.
 
 ## An announcer of your own
 
 An announcer is an object with a `view` and the phases it wants; every method is optional.
-Return a GSAP timeline from a phase and the stage plays it at the round's speed and can jump it
+Return a timeline from a phase (`tweens.timeline()`, from `@artubeplate/core/motion`) and the stage plays it at the round's speed and can jump it
 to its end; return a promise (a Spine track's `finished`) and the stage waits for it.
 
 ```ts
 import { Container, Sprite } from 'pixi.js';
-import { gsap } from 'gsap';
+import { tweens } from '@artubeplate/core/motion';
 import { announcerParts, label, type Announcement } from '@artubeplate/core/ui';
 
 function jackpot(amount: number, format: (n: number) => string): Announcement {
@@ -373,12 +373,12 @@ function jackpot(amount: number, format: (n: number) => string): Announcement {
     veil: { shape: 'spotlight' },
     hold: 2,
     show() {
-      const tl = gsap.timeline({ paused: true });
+      const tl = tweens.timeline({ paused: true });
       announcerParts.slam(tl, title, 0, 2.4, 0.34, true);   // from big, hidden from the first frame
       return tl;
     },
     run: (ctx) =>
-      gsap
+      tweens
         .timeline({ paused: true })
         .to(count, { v: amount, duration: 2.5, onUpdate: () => void (number.text = format(count.v)) })
         .call(() => ctx.cue('counted', amount)),
