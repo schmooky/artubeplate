@@ -55,7 +55,16 @@ export interface SlotConfig {
   paylines?: number[][];
   wild?: { symbol: string; reels?: number[]; multipliers?: number[]; multipliersAdd?: boolean };
   scatter?: { symbol: string; pays?: Record<string, number>; freeSpins?: Record<string, number> };
-  freeSpins?: { retrigger?: number; sticky?: boolean };
+  freeSpins?: {
+    retrigger?: number;
+    /** A retrigger that depends on the scatters: count → spins added. The rules list it in place of `retrigger`. */
+    retriggers?: Record<string, number>;
+    sticky?: boolean;
+  };
+  /** The game's own mechanics, a section each in this order: a cascade, a multiplier trail, a
+   *  symbol that changes. The rules show them where a game's `featureRules` go, after the
+   *  paytable. `symbol` puts that symbol's tile beside the text; `{{title}}` interpolates. */
+  features?: Array<{ id?: string; title: string; text: string; symbol?: string }>;
   /** Round cap, × total bet. */
   maxWin?: number;
   /** Per-mode card copy (name, description, image). */
@@ -538,6 +547,15 @@ export function buildSlotRules({ slot: given, modes, names, title, featureRules,
 
   // ── rules: the game's features first, where a player looks for the mechanic ───────
   if (featureRules?.length) rules.push(...featureRules);
+  // The mechanics the math's config describes itself: one heading and one paragraph each.
+  (slot?.features ?? []).forEach((f, i) => {
+    if (!f || typeof f.title !== 'string' || typeof f.text !== 'string' || !f.title.trim() || !f.text.trim()) return;
+    const id = `r-feature-${typeof f.id === 'string' && f.id ? f.id : i + 1}`;
+    const tile = f.symbol ? slot?.symbols.find((s) => s.id === f.symbol) : undefined;
+    const body = f.text.replaceAll('{{title}}', title);
+    rules.push({ kind: 'heading', id: `${id}-h`, text: f.title.replaceAll('{{title}}', title) });
+    rules.push(tile ? { kind: 'media', id, src: symbolTile(tile), width: 96, height: 96, side: 'left', text: body } : { kind: 'text', id, text: body });
+  });
   if (slot?.texts?.respin) {
     rules.push({ kind: 'heading', id: 'r-respin-h', text: 'Respin' });
     rules.push({ kind: 'text', id: 'r-respin', text: t('respin') });
@@ -545,11 +563,18 @@ export function buildSlotRules({ slot: given, modes, names, title, featureRules,
   if (slot?.scatter?.freeSpins && Object.keys(slot.scatter.freeSpins).length) {
     rules.push({ kind: 'heading', id: 'r-fs-h', text: 'Free Spins' });
     const awards = Object.entries(slot.scatter.freeSpins).map(([c, n]) => `${c} scatters award ${n} free spins`);
+    // A retrigger by scatter count is listed count by count; a flat one as "+N each time".
+    const table = Object.entries(slot.freeSpins?.retriggers ?? {}).filter(([, n]) => Number(n) > 0);
+    const again = table.length
+      ? `can be retriggered: ${table.map(([c, n]) => `${c} scatters add ${n} free spins`).join('; ')}`
+      : slot.freeSpins?.retrigger
+        ? `can be retriggered (+${slot.freeSpins.retrigger} spins each time)`
+        : 'cannot be retriggered';
     rules.push({
       kind: 'text',
       id: 'r-fs',
       covers: ['freespins', 'freespins:count'],
-      text: `${t('freeSpins') || ''} ${awards.join('; ')}. Free spins ${slot.freeSpins?.retrigger ? `can be retriggered (+${slot.freeSpins.retrigger} spins each time)` : 'cannot be retriggered'}.`.trim(),
+      text: `${t('freeSpins') || ''} ${awards.join('; ')}. Free spins ${again}.`.trim(),
     });
   } else if (slot?.texts?.freeSpins?.trim()) {
     // No scatter table to read the trigger from (a feature of another kind): the math's own
