@@ -87,7 +87,7 @@ export function onDisk(files: Files, sub = ''): string {
   return dir;
 }
 
-export const TEMPLATE_MATH = join(__dirname, '../../create-artubeplate/template/math');
+export const TEMPLATE_MATH = join(__dirname, 'fixtures/lines-math'); // a lines game frozen for these tests; the showcase's own set has tests/showcase-math.test.ts
 
 /** Load the showcase math through the browser loader (fetch + zstd), from disk. */
 export function loadTemplateMath(): Promise<LoadedArtifact> {
