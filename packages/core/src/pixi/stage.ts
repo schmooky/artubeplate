@@ -21,10 +21,17 @@
 // The stage's ticker also drives the kit's clock (../motion/clock): every tween and timeline
 // moves on the beat of the frame that draws it, ahead of the game's own ticker work. Without a
 // stage the clock runs on its own animation frames.
+//
+// A frame that throws does not end the frames (./frames): Pixi would stop asking for them, and
+// with the reels and the clock on this ticker the round in flight would never end.
 
 import { Container, type Application, type ApplicationOptions } from 'pixi.js';
 import { createSilkApp, enableLowEnd, renderOnDemand, type FrameGate } from 'pixi-silk';
 import { clock } from '../motion/clock';
+import { keepFramesComing, type FrameErrorHandler } from './frames';
+
+// A game that keeps its own application (`pixi: false`) guards its ticker with the same call.
+export { keepFramesComing, consoleFrameErrors, type FrameErrorHandler, type FrameTicker } from './frames';
 
 export interface PixiOptions extends Partial<ApplicationOptions> {
   /** Upper bound for the resolution when it follows devicePixelRatio. Default 2 (a slot's art is authored for it). */
@@ -43,6 +50,12 @@ export interface PixiOptions extends Partial<ApplicationOptions> {
    * the page behind it never scrolls.
    */
   touchAction?: string;
+  /**
+   * Called with what a frame threw: a ticker listener of the game's, or the renderer. The frame
+   * ends there and the next one comes as usual. Default: reported to the console (the first of
+   * a kind in full, then a line every 5 s while it keeps coming).
+   */
+  onFrameError?: FrameErrorHandler;
 }
 
 export interface GameStage {
@@ -77,7 +90,7 @@ export const OVERLAY_LAYER_Z = 2000;
 
 /** Make the game's application in `host` (it fills it) and the layers over the game. */
 export async function createStage(host: HTMLElement, opts: PixiOptions = {}): Promise<GameStage> {
-  const { renderOnDemand: onDemand = false, lowEnd = false, maxResolution = 2, touchAction = 'none', ...pixi } = opts;
+  const { renderOnDemand: onDemand = false, lowEnd = false, maxResolution = 2, touchAction = 'none', onFrameError, ...pixi } = opts;
   const listeners = new Set<(width: number, height: number, resolution: number) => void>();
   const silk = await createSilkApp({
     backgroundAlpha: 0,
@@ -98,6 +111,7 @@ export async function createStage(host: HTMLElement, opts: PixiOptions = {}): Pr
   const overlay = new Container({ label: 'artubeplate:overlay', zIndex: OVERLAY_LAYER_Z });
   app.stage.addChild(hud, modal, overlay);
 
+  const releaseFrames = keepFramesComing(app.ticker, onFrameError);
   const releaseClock = clock.drive(app.ticker);
 
   const low = lowEnd ? enableLowEnd(silk, { renderOnDemand: true }) : null;
@@ -127,6 +141,7 @@ export async function createStage(host: HTMLElement, opts: PixiOptions = {}): Pr
     destroy() {
       listeners.clear();
       releaseClock();
+      releaseFrames();
       low?.disable();
       if (!low) gate?.destroy();
       silk.destroy();
