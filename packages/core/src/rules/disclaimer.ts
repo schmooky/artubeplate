@@ -13,6 +13,9 @@
 //      animations only show that result;
 //   4. if the connection drops during a round, the round is completed on the server and its
 //      result is shown when the player returns.
+// `createArtubeGame` shows a translation only where the game has that language (`messages` for
+// it; `shownLanguage` in game/spec.ts): an English-only game keeps the English text whatever
+// `?lng=` says, as Artube's TRC asks ("English is used by default").
 // The translations were written with the kit and have NOT been checked by a native speaker or a
 // lawyer: have each one reviewed before a release in that language, and replace it with the
 // operator's own wording where one is required (`buildSlotRules({ disclaimer })`).

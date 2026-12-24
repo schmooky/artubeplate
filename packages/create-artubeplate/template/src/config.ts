@@ -48,7 +48,7 @@ export const GAME_CONFIG: GameConfig = {
   // No `rules` here: the core writes them from the session and the math's `settings.config`, the
   // way Artube's TRC asks (the paytable with an example in money, the modes and their prices, the
   // RTP, the maximum multiplier, the free spins trigger, every control that is on, the disclaimer
-  // in the player's language), and says in the console, with the checklist row, what it could
+  // in each language the game has `messages` for), and says in the console, with the checklist row, what it could
   // not write. To add your own sections, write them yourself and keep the rest:
   //   rules: (session, kit) => buildSlotRules({ slot, modes, title, money: kit.money,
   //     extras: kit.extras, language: kit.language, extraRules: [/* your blocks */] }),

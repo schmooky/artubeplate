@@ -68,9 +68,22 @@ describe('with no rules of its own, the core writes them (TRC rows 43 and 44)', 
     expect(built({ modes: { buyfs: { name: 'Paw Parade' } } }).block('r-mode-buyfs-h')).toContain('Paw Parade');
   });
 
-  it('writes the disclaimer in the language of the session', () => {
-    expect(built({}, undefined, undefined, 'de').block('r-legal')).toContain('Eine Fehlfunktion macht alle Gewinne und Spiele ungültig');
+  it('writes the disclaimer in the language of the session, for a game that has that language (row 48)', () => {
+    const german = { messages: { de: { 'game.title': 'Schnurrhaar-Pharao' } } };
+    expect(built(german, undefined, undefined, 'de').block('r-legal')).toContain('Eine Fehlfunktion macht alle Gewinne und Spiele ungültig');
+    expect(built(german, undefined, undefined, 'de-AT').block('r-legal')).toContain('Eine Fehlfunktion macht');
+    // Another language of the same game, one it has no messages for.
+    expect(built(german, undefined, undefined, 'fr').block('r-legal')).toContain('Malfunction voids all pays and plays');
+  });
+
+  it('keeps to English where English is all the game has (row 67)', () => {
+    expect(built({}, undefined, undefined, 'de').block('r-legal')).toContain('Malfunction voids all pays and plays');
+    expect(built({ messages: { de: {} } }, undefined, undefined, 'de').block('r-legal')).toContain('Malfunction voids all pays and plays');
     expect(built({}, undefined, undefined, 'xx').block('r-legal')).toContain('Malfunction voids all pays and plays');
+  });
+
+  it('a language the game has and the kit has no disclaimer for falls back to English', () => {
+    expect(built({ messages: { sv: { a: 'b' } } }, undefined, undefined, 'sv').block('r-legal')).toContain('Malfunction voids all pays and plays');
   });
 });
 

@@ -35,7 +35,7 @@ const controls = (extras?: RulesExtras, modes?: GameModeInfo[]): Record<string, 
 /** Every word of the Controls, one string. */
 const said = (extras?: RulesExtras, modes?: GameModeInfo[]): string => Object.entries(controls(extras, modes)).flat().join(' ');
 /** Every extra on. */
-const ALL: RulesExtras = { ...KIT_RULES_EXTRAS, autoplay: { counts: [10, 25], lossLimits: [5, 20], winLimits: [10, 50], requireLimits: true, stopOnAnyWin: true }, bonusSkip: true, gamification: true, lobby: true };
+const ALL: RulesExtras = { ...KIT_RULES_EXTRAS, autoplay: { counts: [10, 25], lossLimits: [5, 20], winLimits: [10, 50], requireLimits: true, stopOnAnyWin: true }, bonusSkip: true, gamification: true, lobby: true, history: true, fullscreen: true };
 
 describe('the Controls of the rules describe what is switched on (TRC row 45)', () => {
   it('describes the kit defaults when no extras are given: hold to spin, the speeds, autoplay, the bar buttons', () => {
@@ -53,6 +53,14 @@ describe('the Controls of the rules describe what is switched on (TRC row 45)', 
     expect(c.PROMOTIONS).toBeUndefined();
     expect(c.SKIP).toBeUndefined();
     expect(c.MENU).not.toContain('HOME');
+  });
+
+  it('the slam stop: said only where the round button stops the reels', () => {
+    expect(controls().SPIN).toContain('it reads STOP');
+    const off = controls({ slamStop: false });
+    expect(off.SPIN).not.toMatch(/STOP|land them/);
+    expect(off.SPACEBAR).not.toContain('stops the reels');
+    expect(off.AUTOPLAY).not.toContain('hurries');
   });
 
   it('hold to spin: said only when the round button does it', () => {
@@ -154,6 +162,12 @@ describe('the Controls of the rules describe what is switched on (TRC row 45)', 
     expect(controls({ lobby: true }).MENU).toContain('HOME, back to the lobby');
   });
 
+  it('round history and the fullscreen switch: off in the kit, described when a game turns them on', () => {
+    expect(said()).not.toMatch(/history|fullscreen/i);
+    expect(controls({ history: true }).MENU).toContain('HISTORY, your past rounds');
+    expect(controls({ fullscreen: true }).FULLSCREEN).toContain('whole screen');
+  });
+
   it('writes plain text: no em dash, no empty item, whatever is on', () => {
     for (const extras of [undefined, ALL, { speeds: [], autoplay: false as const, sound: false, music: false, soundButton: false, spacebar: false, buyMenu: false, holdToSpin: false }]) {
       const c = controls(extras);
@@ -183,7 +197,13 @@ describe('the extras are read off the HUD the game mounts', () => {
     expect(x.speeds).toEqual(['TURBO', 'SUPER TURBO']);
     expect(x.bonusSpeed).toBe(true);
     expect(x.autoplay).toMatchObject({ counts: [10, 25, 50, 100], lossLimits: [5, 20, 50], winLimits: [10, 20, 75], requireLimits: false, stopOnAnyWin: false });
-    expect(x).toMatchObject({ buyMenu: true, spacebar: true, sound: true, music: true, soundButton: true, turboButton: true, bonusSkip: false, gamification: false, lobby: false });
+    expect(x).toMatchObject({ buyMenu: true, spacebar: true, sound: true, music: true, soundButton: true, turboButton: true, bonusSkip: false, gamification: false, lobby: false, history: false, fullscreen: false });
+  });
+
+  it('follows the HUD features a game turns on: history, fullscreen', () => {
+    expect(extrasOf({ hud: { features: { history: true } } }).history).toBe(true);
+    expect(extrasOf({ hud: { features: { fullscreen: true } } }).fullscreen).toBe(true);
+    expect(extrasOf({ hud: { features: { fullscreen: true } }, jurisdiction: { disabledFullscreen: true } }).fullscreen).toBe(false);
   });
 
   it('follows the config: the limits, the bar buttons, the bonus skip', () => {
@@ -200,6 +220,8 @@ describe('the extras are read off the HUD the game mounts', () => {
     expect(turbo.turboButton).toBe(false);
     expect(extrasOf({ jurisdiction: { disabledAutoplay: true } }).autoplay).toBe(false);
     expect(extrasOf({ jurisdiction: { disabledBuyFeature: true } }).buyMenu).toBe(false);
+    expect(extrasOf().slamStop).toBe(true);
+    expect(extrasOf({ jurisdiction: { disabledSlamstop: true } }).slamStop).toBe(false);
     const keys = extrasOf({ jurisdiction: { disabledSpacebar: true } });
     expect(keys.spacebar).toBe(false);
     expect(keys.holdToSpin).toBe(false);
@@ -214,6 +236,7 @@ describe('the extras are read off the HUD the game mounts', () => {
     const config: GameConfig = {
       title: 'T',
       barButtons: { sound: false },
+      messages: { de: { hello: 'Hallo' } },
       rules: (_session, kit) => {
         seen = kit;
         return [];
@@ -222,6 +245,9 @@ describe('the extras are read off the HUD the game mounts', () => {
     buildSpec({ session, config, language: 'de', cards: [], extras: { gamification: true } });
     expect(seen?.extras).toMatchObject({ soundButton: false, turboButton: true, gamification: true, holdToSpin: true });
     expect(seen?.language).toBe('de');
+    // A language the game has no messages for: the game shows English, and the kit says so.
+    buildSpec({ session, config, language: 'fr', cards: [] });
+    expect(seen?.language).toBe('en');
   });
 
   it('the rules the core writes say what the config switched off no more', () => {

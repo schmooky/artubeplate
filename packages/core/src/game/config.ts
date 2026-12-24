@@ -31,7 +31,10 @@ export interface RulesKit {
    * `rules` as a function.
    */
   readonly extras: RulesExtras;
-  /** The session's language (`?lng=`), for the disclaimer: `buildSlotRules({ language })`. */
+  /**
+   * The language the game shows for this session, for the disclaimer (`buildSlotRules({ language })`):
+   * the session's (`?lng=`) when the game has `messages` for it, else `en`.
+   */
   readonly language: string;
 }
 
@@ -91,7 +94,8 @@ export interface GameConfig {
    * Leave it out and the core writes the rules itself with `buildSlotRules`, from the session and
    * the math's `settings.config` (schema `artubeplate/slot@1`): the paytable with an example in
    * money, the modes and their prices, the RTP, the maximum multiplier, what triggers the free
-   * spins, every extra that is on, and the disclaimer in the session's language. On the mock it
+   * spins, every extra that is on, and the disclaimer in the session's language when the game has
+   * `messages` for that language (else in English, like the rest of the game). On the mock it
    * says in the console, with the row of Artube's TRC, what it could not write. A game that gives
    * its own rules keeps full control of them, and the duty to state all of that.
    */

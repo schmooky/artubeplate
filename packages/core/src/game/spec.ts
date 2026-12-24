@@ -24,6 +24,21 @@ export function messagesFor(language: string, messages: Record<string, Record<st
   return { ...messages, en, [language]: { ...en, ...messages[language] } };
 }
 
+/**
+ * The language the game shows for a session: the session's own when the game has messages for it
+ * (`GameConfig.messages`), else English, which every other key falls back to. Artube's TRC asks
+ * both: the disclaimer translated in each language a game supports (row 48), and English used
+ * where English is the only one (row 67), so the rules do not end in a paragraph of a language
+ * the rest of the game does not speak.
+ */
+export function shownLanguage(language: string, messages: Record<string, Record<string, string>> = {}): string {
+  const code = language.trim().toLowerCase();
+  const primary = code.split(/[-_]/)[0] || 'en';
+  if (primary === 'en') return 'en';
+  const has = (key: string): boolean => Object.keys(messages[key] ?? {}).length > 0;
+  return has(code) || has(primary) ? primary : 'en';
+}
+
 const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1).replace(/[_-]+/g, ' ');
 
 /** The base mode: `base` if the maths has one, else the first `None` mode, else the first mode. */
@@ -144,6 +159,7 @@ export function rulesExtrasFor(spec: Pick<UISpec, 'hud' | 'autoplay' | 'spin' | 
   const auto = spec.autoplay;
   const buttons = config.barButtons === false ? { sound: false, turbo: false } : (config.barButtons ?? {});
   return {
+    slamStop: !ban.disabledSlamstop,
     holdToSpin: spec.spin?.press === 'hold-to-spin' && !ban.disabledSpacebar,
     speeds: speeds.map((s) => wordOf(s.name)),
     // One switch per scope shows only when the menu row opens into them.
@@ -169,6 +185,8 @@ export function rulesExtrasFor(spec: Pick<UISpec, 'hud' | 'autoplay' | 'spin' | 
     bonusSkip: !!config.bonusSkip,
     gamification: false,
     lobby: menu && chrome.menu.some((row) => row.kind === 'lobby'),
+    history: menu && chrome.menu.some((row) => row.kind === 'history'),
+    fullscreen: f.fullscreen === true && !ban.disabledFullscreen,
     ...more,
   };
 }
@@ -176,7 +194,8 @@ export function rulesExtrasFor(spec: Pick<UISpec, 'hud' | 'autoplay' | 'spin' | 
 /**
  * The rules the core writes when the game gives none: `buildSlotRules` on the session and the
  * math's `settings.config`, with the example in money, the maximum multiplier (the math's, else
- * `config.maxWinX`), every extra that is on and the disclaimer in the session's language. `warn`
+ * `config.maxWinX`), every extra that is on and the disclaimer in the language the game shows
+ * ({@link shownLanguage}). `warn`
  * hears what Artube's TRC asks of the paytable (row 43) and the rules (row 44) and is missing.
  */
 export function defaultRules(session: SessionResponse, config: GameConfig, kit: RulesKit, warn?: (message: string) => void): MenuSpec {
@@ -267,7 +286,7 @@ export function buildSpec({ session, config, language, lobbyUrl, cards, extras, 
   // The rules, written last: they describe the HUD as it is mounted, so they read the finished
   // spec. A game's own rules get the same facts through the kit; with none given (and no menu of
   // its own in `config.spec`) the core writes them, which is the path that meets Artube's TRC.
-  const kit = rulesKit(session, rulesExtrasFor(spec, config, extras), language);
+  const kit = rulesKit(session, rulesExtrasFor(spec, config, extras), shownLanguage(language, config.messages));
   const own = typeof config.rules === 'function' ? config.rules(session, kit) : config.rules;
   const rules = own ?? (spec.menu || spec.rules ? undefined : defaultRules(session, config, kit, warn));
   const menu: MenuSpec | undefined = Array.isArray(rules) ? { rules: rules as BlockSpec[] } : (rules as MenuSpec | undefined);
