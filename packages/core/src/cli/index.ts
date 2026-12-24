@@ -6,6 +6,8 @@
 //   artubeplate math from-stake <dir> --out <dir> [options]
 //   artubeplate math pack <dir> --out <dir>    compress/normalize a hand-made set
 //   artubeplate math analyze <dir>             what is wrong with the math, as numbers
+//   artubeplate test review --url … --math …   every kind of round on video, on one page (./testing)
+//   artubeplate trc check [<game dir>]         the TRC rows that need no browser (./testing)
 //
 // Zero dependencies beyond Node ≥ 22.15 (node:zlib zstd).
 
@@ -38,6 +40,9 @@ ${bold('Usage')}
   artubeplate math analyze ${cyan('<dir>')} [--mode <name>]... [--out <dir>] [--k <n>] [--sessions <n>]
                            [--seed <n>] [--baseline <dir>] [--targets <file.json>] [--reader <file.json>]
                            [--feel <file.json>] [--verbose] [--json] [--no-html] [--fail-on error|warn]
+
+  artubeplate test review --url ${cyan('<url>')} --math ${cyan('<dir>')} [--out <dir>] [--start "<command>"] [--skips]
+  artubeplate trc check ${cyan('[<game dir>]')} [--math <dir>] [--json]        (docs/TESTING.md)
 
 ${bold('validate')}   runs every check Artube Hub runs on upload: the file set (index.json + a
              weights/books pair per mode, nothing extra), one zstd stream per file, the
@@ -142,6 +147,12 @@ function kv(list: string[] | undefined, name: string): Record<string, string> {
 }
 
 async function main(): Promise<void> {
+  // The testing commands have their own file and their own options (docs/TESTING.md).
+  if (process.argv[2] === 'test' || process.argv[2] === 'trc') {
+    const { runTesting } = await import('./testing');
+    process.exitCode = await runTesting(process.argv.slice(2));
+    return;
+  }
   const { positionals, values } = parseArgs({
     allowPositionals: true,
     options: {
