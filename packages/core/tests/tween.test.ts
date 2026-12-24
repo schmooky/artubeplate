@@ -602,6 +602,30 @@ describe('where it does not do what GSAP did, on purpose', () => {
     expect(trace.samples[42]!.slice(0, 5)).toEqual([25, 0, 0, -5, 8]);
   });
 
+  it('a timeline with no length that repeats fires what it holds once a play, and completes', () => {
+    // GSAP gives it the same length (its repeat delays) and the same calls, but never its onComplete.
+    const clock = manual();
+    const at: number[] = [];
+    const fired: string[] = [];
+    const tl = clock.tweens.timeline({ repeat: 2, repeatDelay: 0.1, onComplete: () => fired.push('complete') }).call(() => at.push(clock.time));
+    expect(tl.duration()).toBe(0);
+    expect(tl.totalDuration()).toBeCloseTo(0.2, 9);
+    for (let i = 0; i < 30; i++) clock.tick(10);
+    expect(at).toEqual([0.01, 0.11, 0.2]); // a play starts on the first frame past the end of the one before; the last one at the very end
+    expect(fired).toEqual(['complete']);
+    expect(clock.animations()).toHaveLength(0);
+
+    // Placed on another timeline it takes its 0.2 s there, and the timeline ends with it.
+    const outer = clock.tweens.timeline({ onComplete: () => fired.push('outer complete') });
+    const calls: number[] = [];
+    const from = clock.time;
+    outer.add(clock.tweens.timeline({ repeat: 2, repeatDelay: 0.1 }).call(() => calls.push(Math.round((clock.time - from) * 1000))), 0.2);
+    expect(outer.duration()).toBeCloseTo(0.4, 9);
+    for (let i = 0; i < 50; i++) clock.tick(10);
+    expect(calls).toEqual([200, 310, 400]);
+    expect(fired).toEqual(['complete', 'outer complete']);
+  });
+
   it('moving a timeline back shows the earlier pose and fires nothing', () => {
     const clock = manual();
     const o = { x: 0, y: 0 };

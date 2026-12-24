@@ -993,6 +993,9 @@ export class Timeline extends Playback {
       this._initted = true;
       return;
     }
+    // An empty timeline is as long as its repeat delays: it is measured before it is placed, since
+    // children with no length (a call, a set) never ask for it to be measured again.
+    setDuration(this, 0);
     if (parent) addTo(parent, this, parent._root ? parent._time : parent._position(undefined));
     if (vars.paused) this.pause();
   }
@@ -1217,14 +1220,17 @@ export class Timeline extends Playback {
         if (!prevTime && this._tTime && prevIteration !== iteration && this._tTime - prevIteration * cycle - this._dur <= 0) prevIteration = iteration;
         if (iteration !== prevIteration && !this._lock) {
           // A new play: finish the one before (what sits at its very end still shows and fires),
-          // put every child back at its start, then play on from the top.
-          this._lock = 1;
-          this.render(dur || precise(iteration * cycle), suppressEvents, !dur);
-          this._lock = 0;
-          this._tTime = tTime;
-          if ((dur && dur !== this._time) || prevPaused !== !this._ts || this._killed) return this;
-          dur = this._dur;
-          tDur = this._tDur;
+          // put every child back at its start, then play on from the top. A timeline with no
+          // length has nothing left to finish: all it holds fired when its play began.
+          if (dur) {
+            this._lock = 1;
+            this.render(dur, suppressEvents);
+            this._lock = 0;
+            this._tTime = tTime;
+            if (dur !== this._time || prevPaused !== !this._ts || this._killed) return this;
+            dur = this._dur;
+            tDur = this._tDur;
+          }
           this._rewindChildren();
           prevTime = -0.0001;
           if (!this._ts && !prevPaused) return this;
