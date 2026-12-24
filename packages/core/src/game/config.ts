@@ -5,6 +5,7 @@
 import { formatAmount, type BlockSpec, type HudChromeSpec, type JurisdictionConfig, type MenuSpec, type UISpec } from '@open-slot-ui/core';
 import type { SessionResponse } from '../rgs/protocol';
 import type { BarButtonsOptions } from '../hud/bar-buttons';
+import { KIT_RULES_EXTRAS, type RulesExtras } from '../rules';
 import { currencyFor } from '../currency';
 
 /**
@@ -22,12 +23,22 @@ export interface RulesKit {
    * `{{cost.<id>}}` is the surcharge (open-slot-ui's definition), which reads wrong as a price.
    */
   price(modeId: string): string;
+  /**
+   * What the game has switched on: hold to spin, the speeds, autoplay and its limits, the buy
+   * menu, the bar's sound and turbo buttons, the promotions widget. Pass it to `buildSlotRules`
+   * (`extras: kit.extras`) and the rules describe exactly those. Inside `fromSession` it is the
+   * kit's defaults, as the config is not final there: a game that needs the final one gives
+   * `rules` as a function.
+   */
+  readonly extras: RulesExtras;
+  /** The session's language (`?lng=`), for the disclaimer: `buildSlotRules({ language })`. */
+  readonly language: string;
 }
 
 const timesText = (x: number): string => `${x.toLocaleString('en-US', { maximumFractionDigits: 2 })}×`;
 
-/** The kit for a session. */
-export function rulesKit(session: SessionResponse): RulesKit {
+/** The kit for a session. `extras` and `language` are what `buildSpec` knows of the game by then. */
+export function rulesKit(session: SessionResponse, extras: RulesExtras = KIT_RULES_EXTRAS, language = 'en'): RulesKit {
   const ss = session.sessionSettings;
   const bet = ss.allowedBets[ss.defaultBetIndex] ?? ss.allowedBets[0] ?? 1;
   const currency = currencyFor(ss.currency, ss.currencyMinimalUnit);
@@ -35,6 +46,8 @@ export function rulesKit(session: SessionResponse): RulesKit {
     bet,
     money: (x) => formatAmount(x * bet, currency, { round: 'down' }),
     price: (id) => timesText(session.gameSettings.gameModes.find((m) => m.id === id)?.priceMultiplier ?? 1),
+    extras,
+    language,
   };
 }
 
@@ -74,6 +87,13 @@ export interface GameConfig {
    * The INFO window: an open-slot-ui MenuSpec (paytable → rules), plain blocks, or a function of
    * the session, so the rules can be built from the modes, prices and RTPs the platform sent
    * (see `buildSlotRules` in `@artubeplate/core/rules`).
+   *
+   * Leave it out and the core writes the rules itself with `buildSlotRules`, from the session and
+   * the math's `settings.config` (schema `artubeplate/slot@1`): the paytable with an example in
+   * money, the modes and their prices, the RTP, the maximum multiplier, what triggers the free
+   * spins, every extra that is on, and the disclaimer in the session's language. On the mock it
+   * says in the console, with the row of Artube's TRC, what it could not write. A game that gives
+   * its own rules keeps full control of them, and the duty to state all of that.
    */
   rules?: MenuSpec | BlockSpec[] | ((session: SessionResponse, kit: RulesKit) => MenuSpec | BlockSpec[]);
   /** Maximum win as × base bet, shown in the MAX WIN overlay and the rules. */

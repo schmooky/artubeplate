@@ -8,6 +8,9 @@
 
 import type { BlockSpec, MenuSpec } from '@open-slot-ui/core';
 import type { GameModeInfo } from '../rgs/protocol';
+import { disclaimerFor } from './disclaimer';
+
+export { ARTUBE_DISCLAIMER, ARTUBE_DISCLAIMERS, disclaimerFor } from './disclaimer';
 
 export type SymbolKind = 'high' | 'mid' | 'low' | 'wild' | 'scatter' | 'special';
 
@@ -127,12 +130,6 @@ function luminance(hex: string): number {
   return (0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
 }
 
-/** The standard platform disclaimer (a `legal` block). Replace with the operator's if required. */
-export const ARTUBE_DISCLAIMER =
-  'Malfunction voids all pays and plays. The expected return to player (RTP) is the theoretical long-term average over a very large number of rounds. ' +
-  'Every round outcome is determined by the game server when the round is played; the animations only show that result. ' +
-  'If the connection drops during a round, the round is completed on the server and its result is shown when you return.';
-
 const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1).replace(/[_-]+/g, ' ');
 const times = (x: number): string => `${(+x.toFixed(2)).toLocaleString('en-US')}×`;
 
@@ -228,6 +225,75 @@ export function bonusRules(slot: SlotConfig | null, title = ''): string[] {
   return lines.length ? lines : ['The free spins play at the bet that won them.'];
 }
 
+/** What the autoplay panel offers, for the rules to state. */
+export interface AutoplayRules {
+  /** The run lengths the panel offers (10, 25, 50, 100). */
+  counts?: number[];
+  /** The panel has an ADVANCED section with the stops below. Default true. */
+  advanced?: boolean;
+  /** The loss limits it offers, in bets. A typed amount is always possible. */
+  lossLimits?: number[];
+  /** The single win limits it offers, in bets. */
+  winLimits?: number[];
+  /** Both limits must be chosen before a run may start (a jurisdiction rule). */
+  requireLimits?: boolean;
+  /** The panel offers STOP ON ANY WIN. */
+  stopOnAnyWin?: boolean;
+  /** The panel offers STOP ON SPECIAL FEATURE WIN. Default true. */
+  stopOnFeature?: boolean;
+}
+
+/**
+ * What the game has switched on beyond the bare round: the rules describe each of these and
+ * nothing that is off (Artube's TRC, "Additional Functionality": whatever the checklist does not
+ * cover is described in the game rules and works as described there). `createArtubeGame` fills
+ * this from the session and the game's config (`RulesKit.extras`); without it the rules describe
+ * the kit's defaults ({@link KIT_RULES_EXTRAS}).
+ */
+export interface RulesExtras {
+  /** The round button held down keeps spinning (the kit's default, `spin.press: 'hold-to-spin'`). */
+  holdToSpin?: boolean;
+  /** The speeds the HUD has, by name and in order: `['Turbo', 'Super turbo']`. Empty: no turbo. */
+  speeds?: string[];
+  /** Each speed has a switch for the bonus apart from the base game's. */
+  bonusSpeed?: boolean;
+  /** Autoplay and what its panel offers, or `false` where there is none. */
+  autoplay?: AutoplayRules | false;
+  /** The coin and its buy menu. Mentioned only for a game with a buy feature or a boost. */
+  buyMenu?: boolean;
+  /** SPACEBAR TO SPIN, the desktop option. */
+  spacebar?: boolean;
+  /** The menu's SOUND switch, and its MUSIC switch. */
+  sound?: boolean;
+  music?: boolean;
+  /** The bar's own sound button, and its turbo button (`GameConfig.barButtons`). */
+  soundButton?: boolean;
+  turboButton?: boolean;
+  /** A bonus can be hurried: the spacebar, a tap on the game (`GameConfig.bonusSkip`). */
+  bonusSkip?: boolean;
+  /** The platform's promotions widget is on for this session (tournaments, prize drops). */
+  gamification?: boolean;
+  /** The menu has HOME, back to the operator's lobby. */
+  lobby?: boolean;
+}
+
+/** The extras of a game on the kit's defaults: what `createArtubeGame` turns on by itself. */
+export const KIT_RULES_EXTRAS: Readonly<Required<RulesExtras>> = {
+  holdToSpin: true,
+  speeds: ['Turbo', 'Super turbo'],
+  bonusSpeed: true,
+  autoplay: {},
+  buyMenu: true,
+  spacebar: true,
+  sound: true,
+  music: true,
+  soundButton: true,
+  turboButton: true,
+  bonusSkip: false,
+  gamification: false,
+  lobby: false,
+};
+
 export interface BuildRulesInput {
   slot: SlotConfig | null;
   /** The session's modes (RTP, price, type): the platform's truth. */
@@ -243,10 +309,60 @@ export interface BuildRulesInput {
   /** `x` times the default bet in the session's currency (`RulesKit.money`): with it the
    *  paytable gets a worked example in money, as TRC reviewers look for. */
   money?: (x: number) => string;
+  /** The round cap as × bet when the math's config states none (`GameConfig.maxWinX`). */
+  maxWinX?: number;
+  /** What the game has switched on (`RulesKit.extras`). Default: the kit's own defaults. */
+  extras?: RulesExtras;
+  /** The session's language, for the disclaimer (./disclaimer.ts). Default English. */
+  language?: string;
+  /** The operator's own disclaimer, in place of the kit's. */
+  disclaimer?: string;
+}
+
+/** A piece the TRC asks of the paytable or the rules that these inputs cannot give. */
+export interface RulesGap {
+  /** The row of Artube's TRC ("Checklist #2") that asks for it. */
+  row: number;
+  /** What is missing and where to put it, one sentence. */
+  message: string;
+}
+
+/**
+ * What Artube's TRC asks of the paytable (row 43) and the rules (row 44) that `buildSlotRules`
+ * cannot write from these inputs: no paytable, no money example, no maximum multiplier, no RTP,
+ * free spins with nothing that says what triggers them. Empty when the rules will have it all.
+ * `freeSpins` says the game has free spins even though the math's config names no trigger
+ * (`GameConfig.freeSpins`).
+ */
+export function rulesGaps({ slot, modes, money, maxWinX, freeSpins }: Pick<BuildRulesInput, 'slot' | 'modes' | 'money' | 'maxWinX'> & { freeSpins?: boolean }): RulesGap[] {
+  const gaps: RulesGap[] = [];
+  const table = slot?.pays?.table ?? {};
+  const pays = Object.values(table).some((byCount) => Object.keys(byCount ?? {}).length > 0);
+  if (!pays) gaps.push({ row: 43, message: 'the paytable has no symbol payouts: give the math config (settings.config) its pays.table' });
+  if (!money) gaps.push({ row: 43, message: 'the paytable has no example in money, so it shows no currency: pass money (RulesKit.money) to buildSlotRules' });
+  if (!(Number(slot?.maxWin) > 0 || Number(maxWinX) > 0)) gaps.push({ row: 44, message: 'the rules state no maximum multiplier: set maxWin in the math config, or GameConfig.maxWinX' });
+  const base = modes.find((m) => m.type === 'None') ?? modes[0];
+  if (!base || !(Number(base.rtp) > 0)) gaps.push({ row: 44, message: 'the rules state no RTP: the session has no game mode with one' });
+  const triggers = Object.keys(slot?.scatter?.freeSpins ?? {}).length > 0;
+  const has = freeSpins ?? !!slot?.freeSpins;
+  if (has && !triggers && !slot?.texts?.freeSpins?.trim()) {
+    gaps.push({ row: 44, message: 'the game has free spins and the rules do not say what triggers or retriggers them: set scatter.freeSpins in the math config, or texts.freeSpins' });
+  }
+  return gaps;
+}
+
+/** `gaps` as one loud console message, a line per gap with its TRC row. */
+export function rulesGapsMessage(gaps: readonly RulesGap[], title = ''): string {
+  return [`[artubeplate] THE GAME RULES${title ? ` OF ${title.toUpperCase()}` : ''} DO NOT MEET ARTUBE'S TRC:`, ...gaps.map((g) => `  TRC row ${g.row}: ${g.message}.`), '  A game that passes its own config.rules is not checked.'].join('\n');
 }
 
 /** Build the INFO window as an open-slot-ui MenuSpec: one rules document, paytable included. */
-export function buildSlotRules({ slot, modes, names, title, featureRules, extraRules, money }: BuildRulesInput): MenuSpec {
+export function buildSlotRules({ slot: given, modes, names, title, featureRules, extraRules, money, maxWinX, extras, language, disclaimer }: BuildRulesInput): MenuSpec {
+  // The cap the game's config states stands in where the math's config has none.
+  const slot = given && !given.maxWin && Number(maxWinX) > 0 ? { ...given, maxWin: Number(maxWinX) } : given;
+  const capX = slot?.maxWin ?? (Number(maxWinX) > 0 ? Number(maxWinX) : 0);
+  // What is switched on: the caller's word, over the kit's defaults.
+  const x: Required<RulesExtras> = { ...KIT_RULES_EXTRAS, ...extras };
   const nameOf = (id: string): string => names?.[id] ?? slot?.modes?.[id]?.name ?? cap(id);
   const t = (key: string, fallback = ''): string => (slot?.texts?.[key] ?? fallback).replaceAll('{{title}}', title);
   const rules: BlockSpec[] = [];
@@ -276,7 +392,7 @@ export function buildSlotRules({ slot, modes, names, title, featureRules, extraR
   // ── at a glance: the numbers a player (and a reviewer) looks for first ─────────
   const glance: Array<{ label: string; value: string }> = [];
   if (base) glance.push({ label: 'RTP', value: `${(base.rtp <= 1 ? base.rtp * 100 : base.rtp).toFixed(2)}%` });
-  if (slot?.maxWin) glance.push({ label: 'Max win', value: `${slot.maxWin.toLocaleString('en-US')}× the bet` });
+  if (capX) glance.push({ label: 'Max win', value: `${capX.toLocaleString('en-US')}× the bet` });
   if (base?.volatility) glance.push({ label: 'Volatility', value: cap(base.volatility) });
   if (slot) glance.push({ label: 'Board', value: `${slot.board.reels} reels × ${slot.board.rows} rows` });
   if (slot?.paylines?.length) glance.push({ label: 'Paylines', value: `${slot.paylines.length}, fixed` });
@@ -305,7 +421,7 @@ export function buildSlotRules({ slot, modes, names, title, featureRules, extraR
     kind: 'steps',
     id: 'r-how',
     ordered: true,
-    items: ['Choose your bet with the bet buttons: ▲ / ▼ next to the bet on a computer, − / + beside the round button on a phone.', 'Press the round button (or the spacebar on a computer) to play a round.', 'Winning combinations are highlighted and paid automatically.'],
+    items: ['Choose your bet with the bet buttons: ▲ / ▼ next to the bet on a computer, − / + beside the round button on a phone.', `Press the round button${x.spacebar ? ' (or the spacebar on a computer)' : ''} to play a round.`, 'Winning combinations are highlighted and paid automatically.'],
   });
 
   if (slot) {
@@ -426,6 +542,11 @@ export function buildSlotRules({ slot, modes, names, title, featureRules, extraR
       covers: ['freespins', 'freespins:count'],
       text: `${t('freeSpins') || ''} ${awards.join('; ')}. Free spins ${slot.freeSpins?.retrigger ? `can be retriggered (+${slot.freeSpins.retrigger} spins each time)` : 'cannot be retriggered'}.`.trim(),
     });
+  } else if (slot?.texts?.freeSpins?.trim()) {
+    // No scatter table to read the trigger from (a feature of another kind): the math's own
+    // words say what triggers and retriggers the free spins.
+    rules.push({ kind: 'heading', id: 'r-fs-h', text: 'Free Spins' });
+    rules.push({ kind: 'text', id: 'r-fs', covers: ['freespins'], text: t('freeSpins') });
   }
 
   // Prices are `{{price.<id>}}`: the HUD fills them from the live facts, so the copy can never
@@ -456,7 +577,7 @@ export function buildSlotRules({ slot, modes, names, title, featureRules, extraR
   rules.push({
     kind: 'text',
     id: 'r-stats-note',
-    text: `Each game mode has its own theoretical return to player (RTP), the long-term average over a very large number of rounds.${slot?.maxWin ? ` The maximum win is ${times(slot.maxWin)} the bet in a single round; a round ends as soon as it is reached.` : ''} Operators may also cap the amount paid out in a single round.`,
+    text: `Each game mode has its own theoretical return to player (RTP), the long-term average over a very large number of rounds.${capX ? ` The maximum win is ${times(capX)} the bet in a single round; a round ends as soon as it is reached.` : ''} Operators may also cap the amount paid out in a single round.`,
   });
   for (const m of modes) {
     const isBase = m.id === base?.id;
@@ -467,39 +588,88 @@ export function buildSlotRules({ slot, modes, names, title, featureRules, extraR
       covers: [`rtp:${m.id}`, `maxwin:${m.id}`],
       items: [
         { label: 'RTP', value: pct(m.rtp) },
-        ...(slot?.maxWin ? [{ label: 'Max win', value: `${slot.maxWin.toLocaleString('en-US')}× the bet` }] : []),
+        ...(capX ? [{ label: 'Max win', value: `${capX.toLocaleString('en-US')}× the bet` }] : []),
         ...(m.volatility ? [{ label: 'Volatility', value: cap(m.volatility) }] : []),
         { label: m.type === 'BuyFeature' ? 'Price' : 'Cost of a round', value: `${times(m.priceMultiplier)} the bet` },
       ],
     });
   }
 
-  // ── the controls as this HUD has them ──────────────────────────────────────────
+  // ── the controls as this HUD has them: every extra that is on, and none that is off ──────
   const buys = modes.filter((m) => m.type === 'BuyFeature');
   const boosts = modes.filter((m) => m.type === 'LuckyBet');
-  const buyMenu = [...buys.map((b) => `${nameOf(b.id)} is bought for ${times(b.priceMultiplier)} the bet`), ...boosts.map((b) => `${nameOf(b.id)} is switched on and plays every round at ${times(b.priceMultiplier)} the bet`)];
-  rules.push({ kind: 'heading', id: 'r-controls-h', text: 'Controls' });
-  rules.push({
-    kind: 'kv',
-    id: 'r-controls',
-    covers: ['controls'],
-    items: [
-      { term: 'SPIN', text: 'The round button plays a round at the current bet. While the reels spin it reads STOP: press it to land them at once. The outcome does not change.' },
-      { term: 'BET', text: 'Raise or lower the bet with the arrows beside the bet on a computer, or with the minus and plus beside the round button on a phone. The bet is locked while a round plays.' },
-      {
-        term: 'AUTOPLAY',
-        text: 'The autoplay button opens the autoplay panel: choose the number of rounds and start. ADVANCED adds the stops: when the balance falls by a chosen amount, when a single win passes a chosen amount, when any win lands, or when a feature is won. The rounds left show on the autoplay button, and pressing it ends autoplay. The round button only hurries the round in play.',
-      },
-      ...(buyMenu.length ? [{ term: 'BUY BONUS', text: `The coin opens the buy menu: ${buyMenu.join('; ')}. A confirmation is asked before a purchase.` }] : []),
-      { term: 'MENU', text: 'SOUND and MUSIC switches; TURBO and SUPER TURBO, each with its own switch for the base game and for the bonus; SPACEBAR TO SPIN on a computer; INFO, these rules.' },
-      { term: 'TURBO', text: 'TURBO shortens the spins and the win shows; SUPER TURBO shortens them further. A change applies from the next round. The outcome never changes.' },
-      { term: 'SPACEBAR', text: 'On a computer, with SPACEBAR TO SPIN on, the spacebar plays a round and stops the reels, like the round button.' },
-      { term: 'BALANCE, WIN', text: 'BALANCE is the money you play with. WIN is what the round in play has paid.' },
-    ],
+  const buyMenu = x.buyMenu ? [...buys.map((b) => `${nameOf(b.id)} is bought for ${times(b.priceMultiplier)} the bet`), ...boosts.map((b) => `${nameOf(b.id)} is switched on and plays every round at ${times(b.priceMultiplier)} the bet`)] : [];
+  const speeds = x.speeds.map((name) => name.trim().toUpperCase()).filter(Boolean);
+  const and = (xs: string[]): string => listOf(xs).replace(/ or (?!.* or )/, ' and ');
+  const controls: Array<{ term: string; text: string }> = [];
+  controls.push({
+    term: 'SPIN',
+    text:
+      'The round button plays a round at the current bet. While the reels spin it reads STOP: press it to land them at once. The outcome does not change.' +
+      (x.holdToSpin ? ' Hold the round button down to play round after round; let go and play stops after the round in play.' : ''),
   });
+  controls.push({ term: 'BET', text: 'Raise or lower the bet with the arrows beside the bet on a computer, or with the minus and plus beside the round button on a phone. The bet is locked while a round plays.' });
+  if (x.autoplay) {
+    const a = x.autoplay;
+    // The panel's chips are multiples of the bet ("20×"), and so is the number typed into CUSTOM.
+    const bets = (xs: number[] | undefined): string => (xs?.length ? `${listOf(xs.map((n) => n.toLocaleString('en-US')))} times the bet, or a multiple you type` : 'a multiple of the bet you choose');
+    const stops = [
+      `LOSS LIMIT, when the run has lost ${bets(a.lossLimits)}`,
+      `SINGLE WIN LIMIT, when one round wins ${bets(a.winLimits)}`,
+      ...(a.stopOnAnyWin ? ['STOP ON ANY WIN, when any round pays'] : []),
+      ...(a.stopOnFeature === false ? [] : ['STOP ON SPECIAL FEATURE WIN, when a feature is won']),
+    ];
+    controls.push({
+      term: 'AUTOPLAY',
+      text:
+        `The autoplay button opens the autoplay panel: choose ${a.counts?.length ? `${listOf(a.counts.map(String))} rounds` : 'the number of rounds'} and the run starts.` +
+        (a.advanced === false ? '' : ` ADVANCED adds the stops: ${stops.join('; ')}.`) +
+        (a.advanced !== false && a.requireLimits ? ' A loss limit and a single win limit must be set before a run can start.' : '') +
+        ' A run also ends when the balance cannot pay the next round. Through a run the autoplay button shows a stop square with the rounds left: press it to end the run. The round button only hurries the round in play.',
+    });
+  }
+  if (buyMenu.length) controls.push({ term: 'BUY BONUS', text: `The coin opens the buy menu: ${buyMenu.join('; ')}. A confirmation is asked before a purchase.` });
+  if (x.sound || x.soundButton) {
+    controls.push({
+      term: 'SOUND',
+      text:
+        (x.soundButton ? `The speaker button on the bar switches all sound off and on${x.sound ? '; SOUND in the menu is the same switch' : ''}.` : 'SOUND in the menu switches all sound off and on.') +
+        (x.music ? ' MUSIC in the menu switches the music alone.' : ''),
+    });
+  }
+  if (speeds.length) {
+    const cycle = ['off', ...speeds, 'off'].join(', ');
+    controls.push({
+      term: speeds[0]!,
+      text:
+        `${speeds[0]} shortens the spins and the win shows${speeds.length > 1 ? `; ${and(speeds.slice(1))} ${speeds.length > 2 ? 'shorten' : 'shortens'} them further` : ''}. Only one speed is on at a time.` +
+        (x.turboButton ? ` The bolt button on the bar steps through them (${cycle}) and is lit while a speed is on.` : '') +
+        (x.bonusSpeed ? ` In the menu ${speeds.length > 1 ? 'each speed' : 'it'} has one switch for the base game and one for the bonus, so the bonus can play at its own speed.` : ' The menu has the same switch.') +
+        ' A change applies from the next round. The outcome never changes.',
+    });
+  }
+  const menu = [
+    ...(x.sound ? [x.music ? 'SOUND and MUSIC switches' : 'the SOUND switch'] : x.music ? ['the MUSIC switch'] : []),
+    ...(speeds.length ? [`${and(speeds)}${x.bonusSpeed ? ', each with its own switch for the base game and for the bonus' : ''}`] : []),
+    ...(x.spacebar ? ['SPACEBAR TO SPIN on a computer'] : []),
+    'INFO, these rules',
+    ...(x.lobby ? ['HOME, back to the lobby'] : []),
+  ];
+  controls.push({ term: 'MENU', text: `${menu.join('; ')}.`.replace(/^./, (c) => c.toUpperCase()) });
+  if (x.spacebar) controls.push({ term: 'SPACEBAR', text: 'On a computer, with SPACEBAR TO SPIN on, the spacebar plays a round and stops the reels, like the round button.' });
+  if (x.bonusSkip) controls.push({ term: 'SKIP', text: `In a bonus${x.spacebar ? ', the spacebar or' : ','} a tap on the game hurries the animation in play. The outcome does not change.` });
+  if (x.gamification) {
+    controls.push({
+      term: 'PROMOTIONS',
+      text: 'The promotions widget on the screen shows the platform\'s tournaments and prize drops, with their own terms. They are run apart from the game and do not change the outcome of a round.',
+    });
+  }
+  controls.push({ term: 'BALANCE, WIN', text: 'BALANCE is the money you play with. WIN is what the round in play has paid.' });
+  rules.push({ kind: 'heading', id: 'r-controls-h', text: 'Controls' });
+  rules.push({ kind: 'kv', id: 'r-controls', covers: ['controls'], items: controls });
   if (extraRules?.length) rules.push(...extraRules);
   rules.push({ kind: 'heading', id: 'r-legal-h', text: 'General' });
-  rules.push({ kind: 'legal', id: 'r-legal', text: ARTUBE_DISCLAIMER });
+  rules.push({ kind: 'legal', id: 'r-legal', text: disclaimer?.trim() || disclaimerFor(language) });
 
   return { rules };
 }

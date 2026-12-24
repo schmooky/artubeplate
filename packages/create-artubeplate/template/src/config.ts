@@ -4,7 +4,7 @@
 // how to read them, plus the few knobs the platform cannot know.
 
 import type { AudioSpec, GameConfig } from '@artubeplate/core';
-import { buildSlotRules, symbolTile } from '@artubeplate/core/rules';
+import { symbolTile } from '@artubeplate/core/rules';
 import { slotFromSession } from './game/slot';
 // The manifest of raw-assets/ (the asset pipeline): textures for Pixi, sounds for zvuk.
 import assets from 'artubeplate:assets';
@@ -25,7 +25,7 @@ export const GAME_CONFIG: GameConfig = {
   ...(import.meta.env.VITE_GAME_SERVER_ID ? { gameServerId: import.meta.env.VITE_GAME_SERVER_ID } : {}),
   autoplay: { lossLimits: [5, 20, 50, 100], winLimits: [10, 50, 100] },
   // Everything else is read from the math once the session arrives.
-  fromSession: (session, kit) => {
+  fromSession: (session) => {
     const slot = slotFromSession(session.gameSettings.config);
     const title = slot.title && !slot.title.includes('{{') ? slot.title : '{{name}}';
     const modes: GameConfig['modes'] = {};
@@ -43,9 +43,16 @@ export const GAME_CONFIG: GameConfig = {
       modes,
       ...(slot.maxWin ? { maxWinX: slot.maxWin } : {}),
       ...(slot.scatter?.freeSpins ? { freeSpins: { count: Math.min(...Object.values(slot.scatter.freeSpins)), retrigger: !!slot.freeSpins?.retrigger } } : { freeSpins: false as const }),
-      rules: buildSlotRules({ slot, modes: session.gameSettings.gameModes, title, names: Object.fromEntries(Object.entries(modes).flatMap(([id, c]) => (c?.name ? [[id, c.name]] : []))), money: kit.money }),
     };
   },
+  // No `rules` here: the core writes them from the session and the math's `settings.config`, the
+  // way Artube's TRC asks (the paytable with an example in money, the modes and their prices, the
+  // RTP, the maximum multiplier, the free spins trigger, every control that is on, the disclaimer
+  // in the player's language), and says in the console, with the checklist row, what it could
+  // not write. To add your own sections, write them yourself and keep the rest:
+  //   rules: (session, kit) => buildSlotRules({ slot, modes, title, money: kit.money,
+  //     extras: kit.extras, language: kit.language, extraRules: [/* your blocks */] }),
+  // with `buildSlotRules` from '@artubeplate/core/rules'. Rules you write are yours to keep true.
 };
 
 // Audio. Every file in raw-assets/audio{m}/ is a sound (the asset pipeline encodes it to webm +

@@ -845,7 +845,20 @@ export function createArtubeGame<T = unknown, V = unknown, P = unknown>(options:
     config = resolveGameConfig(opts.config, session);
     portrait?.localize(config.messages, runtime.language);
     const cards = buyCardsFor(session, config);
-    const spec = buildSpec({ session, config, language: runtime.language, ...(runtime.lobbyUrl ? { lobbyUrl: runtime.lobbyUrl } : {}), cards });
+    // The promotions widget starts only with a token and never on the mock (see below): the
+    // rules mention it exactly then.
+    const widgetOn = !!session.gamificationToken && opts.gamification !== false && network.kind !== 'mock';
+    const spec = buildSpec({
+      session,
+      config,
+      language: runtime.language,
+      ...(runtime.lobbyUrl ? { lobbyUrl: runtime.lobbyUrl } : {}),
+      cards,
+      extras: { gamification: widgetOn },
+      // In development (the mock) the console says what Artube's TRC asks of the rules and the
+      // core could not write, with the row. A deployed build has no mock and stays quiet.
+      ...(network.kind === 'mock' ? { warn: (message: string) => console.warn(message) } : {}),
+    });
     // The layout the HUD is forced to, if any: the operator's `?channel=`, over the game's own
     // `hudOptions.channel`. The portrait column is an upright phone on any device: the touch
     // bar, never the desktop plate. The canvas menu gets the same answer (no SPACEBAR TO SPIN

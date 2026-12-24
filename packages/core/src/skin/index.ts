@@ -1155,37 +1155,6 @@ ${ROOT} #AutoplayBtn.is-disabled { opacity: 0.6; }
 @media (prefers-reduced-motion: reduce) {
   ${ROOT} *, ${ROOT} *::before, ${ROOT} *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
 }
-/* ── right to left ─────────────────────────────────────────────────────────────
-   Arabic, Hebrew, Persian, Urdu. Flex rows mirror by themselves: the readouts, the action box and
-   its BET, arrows, SPIN and autoplay. These rules move what is placed by hand. On a phone held
-   sideways the SPIN lane, the menu button and the coin keep their places: the lane sits under the
-   right thumb in every language, and only the strip of readouts mirrors. */
-${RTL_DESK} #MainMenuToggle { margin-left: 0; margin-right: 1px; }
-${RTL_DESK} .DataPanel__container { padding-left: 0; padding-right: 8px; }
-${RTL_DESK} .ActionPanel { margin-left: 0; margin-right: auto; }
-${RTL_DESK} .BetAmountChangersWidget { border-left: 0; border-right: 1px solid rgba(0, 0, 0, 0.6); }
-${RTL_DESK} .ToggleButton__container--feature-buy { right: auto; left: 100%; margin-right: 0; margin-left: 16.8px; }
-${RTL_DESK} #MainMenu.is-visible { left: auto; right: -4.8px; }
-${RTL_DESK} #AutoplayNav.is-visible { right: auto; left: 0; }
-${RTL_DESK} .ToggleButton--advanced-autoplay-menu { margin-right: 0; margin-left: -16px; border-radius: 0 0 20px 0; }
-${RTL_DESK} .Modal__close-button { right: auto; left: 0; }
-${RTL} .Toggle--label::before { left: calc(100% - 21px); }
-${RTL} .Toggle--input:checked + .Toggle--label::before { left: 3px; }
-${RTL} .BetHistory__table th { text-align: right; }
-${RTL} .inline-padding { padding: 0 0 0 6px; }
-${RTL} .divider-vertical { border-left: 0; border-right: 1px solid rgba(255, 255, 255, 0.6); padding-left: 0; padding-right: 6px; }
-${RTL_PHONE} #BalanceItem { padding-left: 0; padding-right: 8px; }
-${RTL_PHONE} .Modal__close-button { right: auto; left: 8px; }
-/* upright: the menu button and the coin over it at the right corner, autoplay at the left; minus
-   now stands right of SPIN and plus left of it, so their clearance swaps sides */
-${RTL_UPRIGHT} .ToggleButton__container--main-menu { left: auto; right: 8px; }
-${RTL_UPRIGHT} .ToggleButton__container--feature-buy { left: auto; right: 8px; }
-${RTL_UPRIGHT} .ActionPanel__container--autoplay { right: auto; left: 8px; }
-${RTL_UPRIGHT} #BetAmountDecrease { left: var(--ohm-changer-gap, 6px); }
-${RTL_UPRIGHT} #BetAmountIncrease { left: calc(var(--ohm-changer-gap, 6px) * -1); }
-/* sideways: the lane keeps its own order */
-${RTL_SIDEWAYS} .ActionPanel { direction: ltr; }
-
 /* ── the bar's own buttons: SOUND and TURBO (hud/bar-buttons.ts) ───────────────
    open-slot-ui's bar has neither; Artube's TRC asks for both in the interface. Two square
    buttons with hard edges, no rounding. On the desktop plate they are a cell after ☰, one over
@@ -1225,8 +1194,6 @@ ${ROOT}[data-channel="mobile"][data-orientation="landscape"] .BarToggles { right
 @media (max-height: 259px) {
   ${ROOT}[data-channel="mobile"][data-orientation="landscape"] .BarToggles { left: calc(120px + env(safe-area-inset-left)); }
 }
-/* right to left, upright: ☰ is at the right corner and autoplay at the left, so these go left */
-${RTL_UPRIGHT} .BarToggles { right: auto; left: 8px; }
 
 /* ── autoplay's button is the run's STOP (autoplay.stopControl: 'autoplay-button') ──
    Through a run the button counts the rounds left and a press ends the run. open-slot-ui shows
@@ -1246,4 +1213,36 @@ ${ROOT} #AutoplayBtn.is-counting .AutoplayBtnCounter {
 }
 ${ROOT}[data-channel="mobile"] #AutoplayBtn.is-counting .AutoplayBtnStop { width: 12px; height: 12px; margin: -16px 0 0 -6px; }
 ${ROOT}[data-channel="mobile"] #AutoplayBtn.is-counting .AutoplayBtnCounter { font-size: 13px; line-height: 15px; }
+/* ── right to left ─────────────────────────────────────────────────────────────
+   Arabic, Hebrew, Persian, Urdu. Flex rows mirror by themselves: the readouts, the action box and
+   its BET, arrows, SPIN and autoplay. These rules move what is placed by hand. On a phone held
+   sideways the SPIN lane, the menu button and the coin keep their places: the lane sits under the
+   right thumb in every language, and only the strip of readouts mirrors. */
+${RTL_DESK} #MainMenuToggle { margin-left: 0; margin-right: 1px; }
+${RTL_DESK} .DataPanel__container { padding-left: 0; padding-right: 8px; }
+${RTL_DESK} .ActionPanel { margin-left: 0; margin-right: auto; }
+${RTL_DESK} .BetAmountChangersWidget { border-left: 0; border-right: 1px solid rgba(0, 0, 0, 0.6); }
+${RTL_DESK} .ToggleButton__container--feature-buy { right: auto; left: 100%; margin-right: 0; margin-left: 16.8px; }
+${RTL_DESK} #MainMenu.is-visible { left: auto; right: -4.8px; }
+${RTL_DESK} #AutoplayNav.is-visible { right: auto; left: 0; }
+${RTL_DESK} .ToggleButton--advanced-autoplay-menu { margin-right: 0; margin-left: -16px; border-radius: 0 0 20px 0; }
+${RTL_DESK} .Modal__close-button { right: auto; left: 0; }
+${RTL} .Toggle--label::before { left: calc(100% - 21px); }
+${RTL} .Toggle--input:checked + .Toggle--label::before { left: 3px; }
+${RTL} .BetHistory__table th { text-align: right; }
+${RTL} .inline-padding { padding: 0 0 0 6px; }
+${RTL} .divider-vertical { border-left: 0; border-right: 1px solid rgba(255, 255, 255, 0.6); padding-left: 0; padding-right: 6px; }
+${RTL_PHONE} #BalanceItem { padding-left: 0; padding-right: 8px; }
+${RTL_PHONE} .Modal__close-button { right: auto; left: 8px; }
+/* upright: the menu button and the coin over it at the right corner, autoplay at the left; minus
+   now stands right of SPIN and plus left of it, so their clearance swaps sides */
+${RTL_UPRIGHT} .ToggleButton__container--main-menu { left: auto; right: 8px; }
+${RTL_UPRIGHT} .ToggleButton__container--feature-buy { left: auto; right: 8px; }
+${RTL_UPRIGHT} .ActionPanel__container--autoplay { right: auto; left: 8px; }
+${RTL_UPRIGHT} #BetAmountDecrease { left: var(--ohm-changer-gap, 6px); }
+${RTL_UPRIGHT} #BetAmountIncrease { left: calc(var(--ohm-changer-gap, 6px) * -1); }
+/* the bar's SOUND and TURBO: ☰ is at the right corner and autoplay at the left, so these go left */
+${RTL_UPRIGHT} .BarToggles { right: auto; left: 8px; }
+/* sideways: the lane keeps its own order */
+${RTL_SIDEWAYS} .ActionPanel { direction: ltr; }
 `;
