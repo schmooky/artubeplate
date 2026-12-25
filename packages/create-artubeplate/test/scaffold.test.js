@@ -62,22 +62,31 @@ test('scaffolds the template: name substituted, workspace dep pinned, .gitignore
   assert.ok(existsSync(join(dir, '.gitignore')));
   assert.ok(!existsSync(join(dir, 'node_modules')));
   assert.match(readFileSync(join(dir, 'index.html'), 'utf8'), /<title>Lucky Cats<\/title>/);
-  assert.deepEqual(readdirSync(join(dir, 'math')).sort(), ['books_base.jsonl.zst', 'books_buyfs.jsonl.zst', 'books_luckybet.jsonl.zst', 'index.json', 'lookUpTable_base_0.csv.zst', 'lookUpTable_buyfs_0.csv.zst', 'lookUpTable_luckybet_0.csv.zst']);
+  assert.deepEqual(readdirSync(join(dir, 'math')).sort(), ['books_base.jsonl.zst', 'books_buyfs.jsonl.zst', 'index.json', 'lookUpTable_base_0.csv.zst', 'lookUpTable_buyfs_0.csv.zst']);
 });
 
-test('ships the source art, sound and thumbnails, never the asset pipeline\'s output', () => {
+test('ships the source sound and thumbnails, never the asset pipeline\'s output or the review screenshots', () => {
   const root = tmp();
   execFileSync('node', [bin, 'p', '--yes'], { cwd: root, encoding: 'utf8' });
   const dir = join(root, 'p');
-  assert.ok(existsSync(join(dir, 'raw-assets', 'game{m}', 'symbols{tps}')), 'symbol art to pack');
+  // The showcase draws its symbols in code: the sounds are all it has to pack.
+  assert.ok(existsSync(join(dir, 'raw-assets', 'README.md')), 'where art and sound go');
   assert.ok(readdirSync(join(dir, 'raw-assets', 'audio{m}', 'reels')).some((f) => f.endsWith('.wav')), 'sounds to encode');
-  // The three variants of Artube's checklist: 301×180 and 400×535 with their PSD, and the 56×56 PNG.
-  for (const f of ['thumbnail-301x180.jpg', 'thumbnail-301x180.psd', 'thumbnail-400x535.jpg', 'thumbnail-400x535.psd', 'thumbnail-56x56.png']) assert.ok(existsSync(join(dir, 'thumbnails', f)), f);
+  assert.deepEqual(readdirSync(join(dir, 'raw-assets', 'audio{m}', 'music')).sort(), ['base.mp3', 'bonus.mp3']);
+  assert.ok(existsSync(join(dir, 'src', 'scene', 'TypeSymbol.ts')), 'the symbol drawn in code');
+  // The three variants of Artube's checklist: 301×180 and 400×535 (JPEG or PNG) with their PSD, and the 56×56 PNG.
+  const thumbs = readdirSync(join(dir, 'thumbnails'));
+  for (const name of ['thumbnail-301x180', 'thumbnail-400x535']) {
+    assert.ok(thumbs.some((f) => f === `${name}.jpg` || f === `${name}.png`), name);
+    assert.ok(thumbs.includes(`${name}.psd`), `${name}.psd`);
+  }
+  assert.ok(thumbs.includes('thumbnail-56x56.png'), 'thumbnail-56x56.png');
   const icon = readFileSync(join(dir, 'thumbnails', 'thumbnail-56x56.png'));
   assert.equal(icon.subarray(1, 4).toString('latin1'), 'PNG', 'the icon is copied as bytes, not as text');
   assert.deepEqual([icon.readUInt32BE(16), icon.readUInt32BE(20)], [56, 56]);
   assert.ok(!existsSync(join(dir, 'public', 'assets')), 'public/assets is generated, not copied');
   assert.ok(!existsSync(join(dir, '.assetpack')), 'the pipeline cache is not copied');
+  assert.ok(!existsSync(join(dir, 'review')), 'the review screenshots are not copied');
   const gitignore = readFileSync(join(dir, '.gitignore'), 'utf8');
   assert.match(gitignore, /^\/public\/assets\/$/m);
   assert.match(gitignore, /^\.assetpack\/$/m);

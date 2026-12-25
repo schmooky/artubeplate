@@ -39,6 +39,7 @@
     "!template/*.local",
     "!template/public/assets",
     "!template/.assetpack",
+    "!template/review",
     "README.md",
     "LICENSE"
   ],
