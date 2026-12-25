@@ -87,6 +87,8 @@ open artubeplate-review/index.html
 One card per round: the video with a ring where the test pressed, the timeline, the audit, and
 what the game paid against the math.
 
+![A round on the review page](review/02-round-click-ring.png)
+
 ## An instant game
 
 ```ts
