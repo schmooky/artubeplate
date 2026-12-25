@@ -49,7 +49,7 @@ All optional.
 |---|---|---|
 | `font` | | One family for the bar, the menu and canvas text ([FONTS.md](../../docs/FONTS.md)). |
 | `dir` | `'auto'` | `'ltr'`, `'rtl'` or `'auto'`: the bar mirrors for Arabic, Hebrew, Persian, Urdu. |
-| `pixi` | on | `{ renderOnDemand, maxResolution }`, or `false` for no Pixi application of the core's. |
+| `pixi` | on | `{ renderOnDemand, maxResolution, renderer, canvasFps }`, or `false` for no Pixi application of the core's. It starts on WebGL2, WebGL1 or Canvas 2D ([RENDERERS.md](../../docs/RENDERERS.md)). |
 | `paint` | `'silk'` | `'silk'`, `'dom'` or `{ theme, filter, painters, skins }`: how the bar is painted ([SILK_HUD.md](../../docs/SILK_HUD.md)). |
 | `bar` | `'stock'` | `'own'`: the game lays out its own bar ([LAYOUT.md](../../docs/LAYOUT.md)). |
 | `menu` | `'silk'` | `'silk'`, `'dom'` or `{ theme, sections, freeze }` ([MENU.md](../../docs/MENU.md)). |

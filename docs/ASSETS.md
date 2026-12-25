@@ -273,6 +273,7 @@ The step owns its folder. It removes a file there named like `name-<10 hex digit
 | Renderer resolution capped | `pixi: { maxResolution }`, default 2 | Yes | Nothing |
 | Frames drawn only when something changed | `pixi: { renderOnDemand: true }` | No | Hold the stage while you animate between rounds |
 | Preset for weak devices | `pixi: { lowEnd: true }` | No | Decide when to turn it on |
+| WebGL1 and Canvas 2D where there is no WebGL2 | The renderer ladder ([RENDERERS.md](./RENDERERS.md)) | Yes | Read `ctx.renderer.lowEnd` and drop heavy effects |
 | A container kept as a texture | Pixi's `cacheAsTexture` | No | Your own static groups |
 
 ### Keep a static group as a texture
