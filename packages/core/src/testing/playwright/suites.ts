@@ -41,6 +41,10 @@ export interface ConformanceOptions {
   math?: string;
   /** The thumbnails folder, when it is not `<root>/thumbnails`. */
   thumbnails?: string;
+  /** The languages the game claims, when not the kit's 18 (`GameConfig.languages`): the static language check reads the folder for these. */
+  languages?: readonly string[];
+  /** The folder of the game's own texts, when it is not `<root>/src/locales`. */
+  locales?: string;
   /** A JSON file with the results of the headless checks (`{ "<ref>": { "status": "pass" } }`), written by the game's vitest run. */
   headless?: string;
   /** Rounds of the long session check. Default 40 (the headless soak plays 200). */
@@ -889,14 +893,20 @@ export function menuSuite(options: ConformanceOptions = {}): void {
       expect(english, 'the malfunction disclaimer in English').toMatch(/malfunction/i);
       const { locales } = await game.state();
       const untranslated: string[] = [];
+      const english_: string[] = [];
       for (const locale of locales.filter((l) => l !== 'en')) {
         await game.open({ lang: locale });
+        const s = await game.state();
         const text = legal(await menuOf(game));
-        if (!text || text === english) untranslated.push(locale);
+        if (!text || text === english || s.locale !== locale) untranslated.push(locale);
+        // A language the game claims is one the whole game speaks: no text of the kit, of the
+        // game or of the math's config may read in English there.
+        if (s.untranslated?.length) english_.push(`${locale}: ${s.untranslated.slice(0, 6).join(', ')}${s.untranslated.length > 6 ? ` and ${s.untranslated.length - 6} more` : ''}`);
       }
       expect(untranslated, 'languages whose rules carry no disclaimer of their own').toEqual([]);
+      expect(english_, 'texts that read in English in a language the game claims: translate the keys in GameConfig.messages, or take the language out of GameConfig.languages').toEqual([]);
       return `checked in ${locales.join(', ')}`;
-    });
+    }, { timeout: 300_000 });
   });
 }
 
@@ -1118,7 +1128,7 @@ export async function buildTrcReport(dir: string, options: ConformanceOptions = 
     const headless = readJson<Record<string, TrcCheckResult>>(resolve(options.headless));
     for (const [ref, result] of Object.entries(headless ?? {})) checks[trcKey('headless', ref)] = result;
   }
-  if (options.root) Object.assign(checks, await staticChecks({ root: resolve(options.root), ...(options.math ? { math: resolve(options.math) } : {}), ...(options.thumbnails ? { thumbnails: resolve(options.thumbnails) } : {}) }));
+  if (options.root) Object.assign(checks, await staticChecks({ root: resolve(options.root), ...(options.math ? { math: resolve(options.math) } : {}), ...(options.thumbnails ? { thumbnails: resolve(options.thumbnails) } : {}) , ...(options.languages ? { languages: options.languages } : {}), ...(options.locales ? { locales: resolve(options.locales) } : {}) }));
   const audits: AuditReport[] = [];
   const auditsDir = join(dir, 'audits');
   if (existsSync(auditsDir)) {

@@ -79,8 +79,22 @@ describe('thumbnails (TRC 5)', () => {
 describe('the showcase', () => {
   it('ships the three thumbnails the checklist asks for', async () => {
     const checks = await staticChecks({ root: TEMPLATE });
-    expect(Object.keys(checks).sort()).toEqual(['static:buy-options', 'static:math.rtp', 'static:thumbnails']);
+    expect(Object.keys(checks).sort()).toEqual(['static:buy-options', 'static:languages', 'static:math.rtp', 'static:thumbnails']);
     expect(checks['static:thumbnails']).toMatchObject({ status: 'pass' });
+  });
+
+  it('speaks every language it claims: no text of the kit, the game or the math is left in English', async () => {
+    const checks = await staticChecks({ root: TEMPLATE });
+    expect(checks['static:languages']).toMatchObject({ status: 'pass' });
+    expect(checks['static:languages']!.note).toMatch(/texts of the kit and 47 of the game in each/);
+  });
+
+  it('a game with English words only fails the language row, which names the keys and the two ways out', async () => {
+    const checks = await staticChecks({ root: TEMPLATE, locales: join(scratch, 'empty') });
+    expect(checks['static:languages']).toMatchObject({ status: 'fail' });
+    expect(checks['static:languages']!.note).toMatch(/math\.symbol\.H1/);
+    expect(checks['static:languages']!.note).toMatch(/languages/);
+    expect((await staticChecks({ root: TEMPLATE, locales: join(scratch, 'empty'), languages: ['en'] }))['static:languages']).toMatchObject({ status: 'pass' });
   });
 
   it('its bonus can be bought, and its math passes the validator with every RTP inside 95 to 98%', async () => {

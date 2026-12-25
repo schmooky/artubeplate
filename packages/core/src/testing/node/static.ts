@@ -7,6 +7,9 @@ import { extname, join } from 'node:path';
 import { loadArtifactDir, validateDir } from '../../node';
 import { pickCases } from '../cases';
 import { trcKey, type TrcCheckResult } from '../trc';
+import { EN, KIT_LANGUAGES, primaryLanguage } from '../../i18n';
+import { languageGaps, languageGapsNote, loadKitLanguages } from '../../i18n/check';
+import { mathTexts } from '../../i18n/math';
 
 export interface StaticCheckOptions {
   /** The game's folder. */
@@ -15,6 +18,10 @@ export interface StaticCheckOptions {
   math?: string;
   /** Where its thumbnails are. Default `<root>/thumbnails`. */
   thumbnails?: string;
+  /** The languages the game claims (`GameConfig.languages`). Default: the kit's 18. */
+  languages?: readonly string[];
+  /** Where its own texts are, a `<code>.json` per language. Default `<root>/src/locales`. */
+  locales?: string;
 }
 
 interface Picture {
@@ -104,6 +111,26 @@ async function rtp(dir: string): Promise<TrcCheckResult> {
   return { status: 'pass', note: report.modes.map((m) => `${m.name} ${m.actualRtp.toFixed(2)}%`).join(', ') };
 }
 
+/**
+ * Rows 48 and 67: in every language the game claims, no text of the kit, of the game
+ * (`<locales>/en.json`) or of the math's config reads in English.
+ */
+async function languages(mathDir: string, localesDir: string, claimed: readonly string[]): Promise<TrcCheckResult> {
+  const messages: Record<string, Record<string, string>> = {};
+  for (const file of await readdir(localesDir).catch(() => [] as string[])) {
+    if (extname(file) !== '.json') continue;
+    messages[primaryLanguage(file.slice(0, -5))] = JSON.parse(await readFile(join(localesDir, file), 'utf8')) as Record<string, string>;
+  }
+  const index = JSON.parse(await readFile(join(mathDir, 'index.json'), 'utf8')) as { settings?: { config?: unknown }; config?: unknown };
+  const config = index.settings?.config ?? index.config;
+  const codes = [...new Set(claimed.map(primaryLanguage))];
+  const gaps = languageGaps({ languages: codes, messages, config, kit: await loadKitLanguages(codes) });
+  const note = languageGapsNote(gaps);
+  if (note) return { status: 'fail', note };
+  const own = Object.keys(messages.en ?? {}).length + Object.keys(mathTexts(config)).length;
+  return { status: 'pass', note: `${codes.join(', ')}: ${Object.keys(EN).length} texts of the kit and ${own} of the game in each` };
+}
+
 const guarded = async (run: () => Promise<TrcCheckResult>): Promise<TrcCheckResult> => {
   try {
     return await run();
@@ -119,5 +146,6 @@ export async function staticChecks(options: StaticCheckOptions): Promise<Record<
     [trcKey('static', 'thumbnails')]: await guarded(() => thumbnails(options.thumbnails ?? join(options.root, 'thumbnails'))),
     [trcKey('static', 'buy-options')]: await guarded(() => buyOptions(math)),
     [trcKey('static', 'math.rtp')]: await guarded(() => rtp(math)),
+    [trcKey('static', 'languages')]: await guarded(() => languages(math, options.locales ?? join(options.root, 'src', 'locales'), options.languages ?? KIT_LANGUAGES)),
   };
 }

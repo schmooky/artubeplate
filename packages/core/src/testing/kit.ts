@@ -31,6 +31,8 @@ import { auditTimeline, type AuditOptions, type AuditReport } from './audit';
 import { caseFacts, findCase, pickCases, type CaseOptions, type CaseScenario, type CaseSelector, type TestCase } from './cases';
 import { instrumentRound, type InstrumentedRound } from './instrument';
 import { TimelineRecorder, type CaseFacts, type InputAction, type RoundTimeline, type Timeline, type TimelineMeta, type TimelineRecorderOptions } from './timeline';
+import { currentCopy, KIT_LANGUAGES, primaryLanguage } from '../i18n';
+import { mathTexts } from '../i18n/math';
 
 export const BRIDGE_VERSION = 1;
 /** The bridge's name on `window`. */
@@ -116,9 +118,11 @@ export interface BridgeState {
   waiting: 'player' | 'timer' | null;
   /** What the player chose: sound, the speeds, spacebar to spin. Null before the HUD is up. */
   settings: Settings | null;
-  /** The language in use, and the ones the game carries texts for. */
+  /** The language in use, and the ones the game claims (`GameConfig.languages`, default the kit's 18). */
   locale: string | null;
   locales: string[];
+  /** The keys that read in English though the language in use is not English. Empty when it is all translated. */
+  untranslated: string[];
   /** The innermost step the game is in (`reels`, `wins`, `screen`…), when it names its steps. */
   step: string | null;
   /** The boot failed with this screen. */
@@ -482,7 +486,8 @@ export function installTestKit(game: KitGame, options: TestingOptions = {}): Tes
       waiting: waits.size ? ([...waits.values()].includes('player') ? 'player' : 'timer') : null,
       settings: ui ? safe(() => captureSettings(ui)) : null,
       locale: ui ? safe(() => ui.locale.get()) : null,
-      locales: [...new Set(['en', ...Object.keys((ctx?.config as { messages?: Record<string, unknown> } | undefined)?.messages ?? {})])],
+      locales: [...new Set(['en', ...((ctx?.config as { languages?: readonly string[] } | undefined)?.languages ?? KIT_LANGUAGES).map(primaryLanguage)])],
+      untranslated: safe(() => untranslatedIn(ctx?.config, session?.gameSettings.config)) ?? [],
       step: openSteps.length ? openSteps[openSteps.length - 1]!.split(':').slice(1).join(':') : null,
       error: bootError,
       transport: snap.transport,
@@ -1034,4 +1039,12 @@ export function installTestKit(game: KitGame, options: TestingOptions = {}): Tes
       }
     },
   };
+}
+
+/** The texts of the running game that read in English though it shows another language. */
+function untranslatedIn(config: unknown, mathConfig: unknown): string[] {
+  const copy = currentCopy();
+  if (copy.language === 'en') return [];
+  const modes = (config as { modes?: Record<string, { name?: string; description?: string; volatility?: string; confirm?: string }> } | undefined)?.modes;
+  return [...Object.keys(copy.english).filter((key) => !copy.has(key)), ...Object.entries(mathTexts(mathConfig, modes)).filter(([key, text]) => copy.lacks(key, text)).map(([key]) => key)];
 }

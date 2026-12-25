@@ -1,8 +1,9 @@
 // The malfunction disclaimer, in every language the HUD has. Artube TRC ("Checklist #2") row 48:
 // the rules include the malfunction disclaimer, and where several languages are supported it is
 // translated and shown in each.
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { LOCALE_LABELS } from '@open-slot-ui/core';
+import { loadKitLanguages } from '../src/i18n/check';
 import { ARTUBE_DISCLAIMER, ARTUBE_DISCLAIMERS, buildSlotRules, disclaimerFor } from '../src/rules';
 
 const LANGUAGES = Object.keys(LOCALE_LABELS);
@@ -10,6 +11,9 @@ const legal = (input: { language?: string; disclaimer?: string } = {}): string =
   const block = (buildSlotRules({ slot: null, modes: [], title: 'T', ...input }).rules ?? []).find((b) => b.id === 'r-legal') as { text?: string } | undefined;
   return block?.text ?? '';
 };
+
+// The rules are built in a language once its file is loaded (createArtubeGame loads the session's).
+beforeAll(async () => void (await loadKitLanguages()));
 
 describe('the disclaimer of the rules (TRC row 48)', () => {
   it('has a text for every language the HUD has', () => {

@@ -92,7 +92,7 @@ export const TRC: ReadonlyArray<TrcRow> = Object.freeze([
   row(45, 'Menu', 'Critical', 'Additional Functionality', 'Anything the checklist does not cover (extra buttons, modes, history, custom features) is described in the rules and works as described.', m('List every control and feature the game has; find each in the rules.')),
   row(46, 'Menu', 'Major', 'Spacebar to Spin', 'The spacebar setting works, and is not offered on a phone.', b('menu.spacebar'), b('environment.mobile')),
   row(47, 'Menu', 'Major', 'Settings Persistence', 'Sound, spacebar to spin and the speed mode are kept across a reload.', b('settings.persist')),
-  row(48, 'Menu', 'Critical', 'Disclaimer Availability', 'The rules carry the malfunction disclaimer, in every language the game supports.', b('rules.disclaimer')),
+  row(48, 'Menu', 'Critical', 'Disclaimer Availability', 'The rules carry the malfunction disclaimer, in every language the game supports.', b('rules.disclaimer'), s('languages')),
   row(49, 'Performance', 'Minor', 'Long Session Stability', 'After 200 or more autoplay spins the frame rate has not dropped.', h('soak'), b('soak'), a('frames.no-stall')),
   row(50, 'Responsive', 'Critical', 'Pinch-to-zoom', 'On a phone pinch to zoom is off, or does not break the layout.', b('responsive.pinch')),
   row(51, 'Responsive', 'Critical', 'Orientation Change', 'Turning the phone during a spin or a win animation leaves a working, well laid out game.', b('responsive.rotate'), h('resize-matrix')),
@@ -111,7 +111,7 @@ export const TRC: ReadonlyArray<TrcRow> = Object.freeze([
   row(64, 'Spin', 'Critical', 'Refresh During Spin', 'After a reload during a spin the balance is the spin\'s result.', h('refresh.spin'), m('On a real session: reload while the reels spin; the balance after the reload includes the round.')),
   row(65, 'State Recovery', 'Critical', 'Session Synchronization', 'After a disconnection the game reads its state again: balance, bonuses in play, free rounds.', h('session.reconnect'), b('session.reconnect')),
   row(66, 'Win', 'Minor', 'Win Details', 'A win shows what won (the line) and how much.', a('win.details'), m('Play a line win: the line and its amount are both shown.')),
-  row(67, 'Language Support', 'Critical', 'Default English Language Support', 'English is there; an unsupported language falls back to English without breaking anything.', b('language.fallback')),
+  row(67, 'Language Support', 'Critical', 'Default English Language Support', 'English is there; an unsupported language falls back to English without breaking anything.', b('language.fallback'), s('languages')),
   row(68, 'Math', 'Critical', 'RTP Within Allowed Range (95-98%)', 'Every mode\'s RTP is within 95 to 98 percent and equals the declared value.', s('math.rtp')),
 ]);
 
