@@ -288,5 +288,7 @@ The recorder keeps 20 000 events and the round in play whole.
 | `ARTUBEPLATE_BOOT_TIMEOUT` | ms to first idle, default 120 000 |
 | `E2E_PORT` | The showcase's dev server port, so two checkouts can test at once |
 
+In CI the browser tests need a machine with a GPU. GitHub's Linux machines have none, so this repo runs them on `macos-latest`. `node tools/gpu-check.mjs` prints the renderer and fails on a software one.
+
 A timing check that fails on a busy machine is rerun before it is believed. The timeline records
 frames that were not drawn as `stall` events, and the timing rules subtract them.

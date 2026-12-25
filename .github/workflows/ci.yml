@@ -5,9 +5,15 @@ on:
     branches: [main]
   pull_request:
 
+# A newer push to the same branch replaces the run in progress.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build-test:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -22,8 +28,11 @@ jobs:
       # The showcase math must stay a valid Artube upload set.
       - run: pnpm math:check
 
+  # On macOS: the browser tests read timings and need a GPU. GitHub's Linux machines have none, the
+  # game then draws in software, a run takes hours and the timing checks fail.
   e2e:
-    runs-on: ubuntu-latest
+    runs-on: macos-latest
+    timeout-minutes: 75
     needs: build-test
     steps:
       - uses: actions/checkout@v4
@@ -34,7 +43,9 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
-      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm exec playwright install chromium
+      # Stops here in seconds when the browser has no GPU.
+      - run: node tools/gpu-check.mjs
       - run: pnpm e2e
       - if: failure()
         uses: actions/upload-artifact@v4
