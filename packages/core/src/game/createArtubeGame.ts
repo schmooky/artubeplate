@@ -16,6 +16,10 @@
 
 import { mountDomHud, type DomHud, type DomHudOptions } from '@open-slot-ui/dom';
 import { configureTypography } from '../ui/typography';
+import { ensureFonts } from '../ui/fonts';
+import { activeTheme, setActiveTheme } from '../theme/active';
+import { applyThemeVars, themeWithFont, themedConfig, themedLoader, themedMenu, themedPaint } from '../theme/apply';
+import type { CompiledTheme } from '../theme/types';
 import type { CurrencySpec } from '@open-slot-ui/core';
 import { readRuntime, isArtubeLaunch, urlParam, type RuntimeConfig } from '../rgs/runtime';
 import { loadNetwork, type CreateNetworkOptions } from '../rgs/index';
@@ -131,6 +135,15 @@ export interface CreateArtubeGameOptions<T = unknown, V = unknown, P = unknown> 
    * (`ensureFonts`, docs/FONTS.md).
    */
   font?: string;
+  /**
+   * The studio's theme, compiled from `artubeplate.theme.json`: the default export of
+   * `artubeplate:theme` with the Vite plugin, or the module `artubeplate theme build` writes. It
+   * is the default look of the bar, the painted bar, the canvas menu, the intro, the announcers,
+   * the loading screens and the canvas text, and its font faces are awaited before the game
+   * mounts. Anything set here or in the config (`config.spec.theme`, `paint.theme`, a menu or
+   * intro theme, `font`) wins over it, key by key. docs/THEME.md
+   */
+  theme?: CompiledTheme;
   /** The book payload (`spinResult.payload`, typed `P`) → your model. Pure. */
   interpretBook: InterpretBook<T, P>;
   /** Mount your scene; the returned object is `ctx.view` in the phases (may implement ViewHooks). */
@@ -324,7 +337,14 @@ function labelHud(root: HTMLElement): void {
 const BALANCE_POLL_MS = 30_000;
 
 export function createArtubeGame<T = unknown, V = unknown, P = unknown>(options: CreateArtubeGameOptions<T, V, P>): ArtubeGame {
-  const opts = options.font ? { ...options, config: withFont(options.config, options.font) } : options;
+  // The theme goes under everything the game set itself. The `font` option is the game's own too.
+  const theme = options.theme ? themeWithFont(options.theme, options.font) : null;
+  const themed = theme ? { ...options, config: themedConfig(options.config, theme), ...(options.loader ? { loader: themedLoader(options.loader, theme) } : {}) } : options;
+  const opts = options.font ? { ...themed, config: withFont(themed.config, options.font) } : themed;
+  if (theme) {
+    configureTypography(theme.typography);
+    setActiveTheme(theme);
+  }
   if (options.font) configureTypography({ fontFamily: options.font });
   const runtime = readRuntime({ overrides: opts.runtime, ...(opts.config.gameServerId ? { gameServerId: opts.config.gameServerId } : {}) });
   const lastSeenKey = (): string => `${LAST_SEEN_KEY}.${runtime.game || opts.config.title}`;
@@ -791,6 +811,9 @@ export function createArtubeGame<T = unknown, V = unknown, P = unknown>(options:
   let loader: GameLoader | null = null;
 
   async function start(): Promise<void> {
+    // The theme's font faces load while the game connects, and are in before the bar is laid out.
+    const themeFonts = theme?.fonts.faces.length ? ensureFonts(theme.fonts.faces, { text: theme.fonts.glyphs }) : null;
+    if (theme && typeof document !== 'undefined') disposers.push(applyThemeVars(theme, document.documentElement));
     // The test kit: dev and test builds only. The define is false in any other build, and the
     // import below is then not in the bundle at all.
     if ((typeof __ARTUBEPLATE_TEST__ === 'boolean' ? __ARTUBEPLATE_TEST__ : !!opts.testing) && opts.testing !== false && !kit) {
@@ -829,6 +852,7 @@ export function createArtubeGame<T = unknown, V = unknown, P = unknown>(options:
       const fallbackBackdrop = studioScreens(opts.loader).map((s) => ('show' in s ? undefined : s.background)).find(Boolean);
       const font = opts.font ?? themeFont(opts.config);
       portrait = mountPortrait({
+        ...(theme?.css['--ap-ground'] ? { color: theme.css['--ap-ground'] } : {}),
         ...opts.portrait,
         ...(opts.hudHost ? { hudHost: opts.hudHost } : {}),
         ...(opts.sceneHost ? { sceneHost: opts.sceneHost } : {}),
@@ -891,6 +915,7 @@ export function createArtubeGame<T = unknown, V = unknown, P = unknown>(options:
 
     applySession(session, false);
     // The effective config: the game's own, plus whatever it derives from the session's math.
+    await themeFonts;
     config = resolveGameConfig(opts.config, session);
     // What the session's math added (its own messages, a narrower list of languages) counts too.
     if (config.messages !== opts.config.messages || config.languages !== opts.config.languages || config.loadMessages !== opts.config.loadMessages || config.featureCounter?.label) {
@@ -981,7 +1006,7 @@ export function createArtubeGame<T = unknown, V = unknown, P = unknown>(options:
           const { mountSilkHud } = await import('../hud/silk-hud');
           // With a bar of the game's own, Silk paints only the strip at the top.
           const own = ownBar ? { roots: ['#CoreOverlay'] } : {};
-          const painted = (silkHud = mountSilkHud(made, hudObj, { ...own, ...(typeof opts.paint === 'object' ? opts.paint : {}) }));
+          const painted = (silkHud = mountSilkHud(made, hudObj, { ...own, ...themedPaint(typeof opts.paint === 'object' ? opts.paint : {}, theme) }));
           disposers.push(() => painted.destroy());
         }
       } catch (e) {
@@ -1054,7 +1079,7 @@ export function createArtubeGame<T = unknown, V = unknown, P = unknown>(options:
           // the rules audit's warnings, on the mock only (a build for Artube has no mock)
           audit: network.kind === 'mock',
           ...(keysChannel ? { channel: keysChannel } : {}),
-          ...(typeof opts.menu === 'object' ? opts.menu : {}),
+          ...themedMenu(typeof opts.menu === 'object' ? opts.menu : {}, theme),
           ...(kit ? { sections: kit.menu(typeof opts.menu === 'object' ? opts.menu.sections : undefined) } : {}),
         }));
         panelHold = () => mounted.isOpen.value || mounted.pending;
@@ -1440,6 +1465,7 @@ export function createArtubeGame<T = unknown, V = unknown, P = unknown>(options:
       }
     };
     for (const d of disposers.splice(0)) quietly(d);
+    if (theme && activeTheme() === theme) setActiveTheme(null);
     // The Pixi stage after everything that draws on it (the Silk HUD, the menu, the isles).
     if (destroyStage) quietly(destroyStage);
     destroyStage = null;

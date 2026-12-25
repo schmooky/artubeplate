@@ -30,6 +30,7 @@ import { SilkRichText, SilkText, type RichInline } from 'pixi-silk/text';
 import { tweens, type Tween } from '../motion/clock';
 import { say } from '../i18n';
 import { typography } from '../ui/typography';
+import { activeTheme } from '../theme/active';
 import type { LoaderScreen } from '../game/loader';
 import { flatBar, type FlatBarOptions, type LoaderBar } from './bars';
 
@@ -212,9 +213,11 @@ const isSpine = (v: unknown): v is { play(name: string, options?: { loop?: boole
 export function createCanvasLoader(options: CanvasLoaderOptions): CanvasLoader {
   const { app } = options;
   const parent = options.parent ?? app.stage;
-  const accent = options.accent ?? ACCENT;
-  const ink = options.ink ?? INK;
-  const font = options.font ?? typography().fontFamily;
+  // The game's theme (`createArtubeGame({ theme })`) stands under the screen's own options.
+  const look = activeTheme()?.loader ?? {};
+  const accent = options.accent ?? look.accent ?? ACCENT;
+  const ink = options.ink ?? look.ink ?? INK;
+  const font = options.font ?? look.font ?? typography().fontFamily;
   const backdrop = options.backdrop ?? null;
   const dim = Math.max(0, Math.min(1, options.dim ?? (backdrop ? 0.6 : 1)));
   const exit = Math.max(0, options.exitMs ?? 650) / 1000;
@@ -331,7 +334,7 @@ export function createCanvasLoader(options: CanvasLoaderOptions): CanvasLoader {
   const layout = (): void => {
     if (gone) return;
     const size = { width: app.screen.width, height: app.screen.height };
-    veil.clear().rect(0, 0, size.width, size.height).fill({ color: options.color ?? GROUND });
+    veil.clear().rect(0, 0, size.width, size.height).fill({ color: options.color ?? look.color ?? GROUND });
     layer.hitArea = new Rectangle(0, 0, size.width, size.height);
     (options.layout ?? canvasLoaderLayout)(parts, size);
   };

@@ -15,6 +15,7 @@
 import type { TextStyleOptions } from 'pixi.js';
 import type { IntroOrientation } from './intro-layout';
 import { say } from '../i18n';
+import { activeTheme } from '../theme/active';
 
 export type IntroLook = 'plate' | 'framed' | 'glass' | 'minimal';
 
@@ -214,15 +215,19 @@ export function resolveIntroTheme(theme: IntroLook | IntroTheme | undefined, acc
   const t: IntroTheme = typeof theme === 'string' ? { look: theme } : (theme ?? {});
   const look: IntroLook = t.look && LOOKS[t.look] ? t.look : 'plate';
   const base = LOOKS[look];
-  const a = t.accent ?? accent ?? base.accent;
+  // The game's theme (`createArtubeGame({ theme })`) stands under the page's own. `plate` takes
+  // all of it. The other looks are built from their accent: they take the accent and the fonts.
+  const kit: IntroTheme = activeTheme()?.intro ?? {};
+  const flat: IntroTheme = look === 'plate' ? kit : {};
+  const a = t.accent ?? accent ?? kit.accent ?? base.accent;
   return {
     look,
     accent: a,
-    colors: { ...base.colors(a), ...t.colors },
-    radius: t.radius ?? base.radius,
+    colors: { ...base.colors(a), ...flat.colors, ...t.colors },
+    radius: t.radius ?? flat.radius ?? base.radius,
     padding: t.padding ?? base.padding,
-    frame: t.frame ?? base.frame,
-    fonts: t.fonts ?? {},
+    frame: t.frame ?? flat.frame ?? base.frame,
+    fonts: { ...kit.fonts, ...t.fonts },
     prompt: { tap: t.prompt?.tap ?? say('intro_tap'), click: t.prompt?.click ?? say('intro_click'), motion: t.prompt?.motion ?? 'pulse' },
     highlight: t.highlight ?? 'numbers',
     bleed: Math.max(0, Math.min(0.4, t.bleed ?? base.bleed)),

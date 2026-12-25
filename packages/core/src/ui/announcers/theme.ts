@@ -8,6 +8,7 @@
 // The font is the game's own (`configureTypography`) unless the theme names another.
 
 import { typography } from '../typography';
+import { activeTheme } from '../../theme/active';
 
 /** What changes when the count enters a tier. A field left out keeps the theme's own. */
 export interface TierLook {
@@ -125,7 +126,8 @@ export function announcerTheme(input: ThemeInput | undefined, fallback: Announce
   const base: AnnouncerTheme = ANNOUNCER_THEMES[named] ?? ANNOUNCER_THEMES[fallback];
   const over = typeof input === 'object' ? input : {};
   const { base: _base, ...fields } = over as Partial<AnnouncerTheme> & { base?: AnnouncerThemeName };
-  return { fontFamily: typography().fontFamily, fontWeight: '900', light: 'add', ...base, ...fields };
+  // The game's theme (`createArtubeGame({ theme })`) gives the font, the weight and the shade, under the caller's own fields.
+  return { fontFamily: typography().fontFamily, fontWeight: '900', light: 'add', ...base, ...activeTheme()?.announcer, ...fields };
 }
 
 /** The look of tier `index` (-1: below the first): the theme's own, with that tier's changes. */
