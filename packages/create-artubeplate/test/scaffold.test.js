@@ -2,11 +2,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, existsSync, readdirSync, writeFileSync, mkdirSync, copyFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, existsSync, readdirSync, writeFileSync, mkdirSync, copyFileSync, lstatSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { sanitizeName, titleOf, mathKind, coreSpec, vendoredCore } from '../index.js';
+import { sanitizeName, titleOf, mathKind, coreSpec, vendoredCore, pickTemplate } from '../index.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const bin = join(here, '..', 'index.js');
@@ -129,4 +129,136 @@ test('refuses a non-empty target', () => {
   mkdirSync(join(root, 'taken'));
   writeFileSync(join(root, 'taken', 'x'), '1');
   assert.throws(() => execFileSync('node', [bin, 'taken', '--yes'], { cwd: root, stdio: 'pipe' }));
+});
+
+// ── the two games ──────────────────────────────────────────────────────────
+
+const rushMath = join(here, '..', 'template', 'math');
+const linesMath = join(here, '..', 'template-lines', 'math');
+/** A math folder with this `settings.config` and nothing else. */
+const mathWith = (config) => {
+  const dir = tmp();
+  writeFileSync(join(dir, 'index.json'), JSON.stringify({ settings: { betCredit: 100, gameModes: [], ...(config === undefined ? {} : { config }) }, modes: [] }));
+  return dir;
+};
+/** Every file under `dir`, as paths from it. */
+const filesOf = (dir, rel = '') => readdirSync(join(dir, rel), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? filesOf(dir, join(rel, e.name)) : [join(rel, e.name)]));
+
+test('which game: a math that pays on lines gets the lines game, Artube Rush\'s own kind gets Artube Rush, the flag wins', async () => {
+  assert.equal((await pickTemplate()).id, 'rush');
+  assert.equal((await pickTemplate({ mathDir: rushMath, kind: 'artube' })).id, 'rush');
+  assert.equal((await pickTemplate({ mathDir: linesMath, kind: 'artube' })).id, 'lines');
+  assert.equal((await pickTemplate({ mathDir: mathWith({ pays: { lines: 20, table: {} } }), kind: 'artube' })).id, 'lines');
+  assert.equal((await pickTemplate({ mathDir: mathWith({ paylines: [[1, 1, 1]] }), kind: 'artube' })).id, 'lines');
+  assert.equal((await pickTemplate({ mathDir: mathWith({ pays: { ways: 243, table: {} } }), kind: 'artube' })).id, 'rush');
+  assert.equal((await pickTemplate({ mathDir: mathWith({ cascade: {} }), kind: 'artube' })).id, 'rush');
+  // Paylines decide, whatever else the config names.
+  assert.equal((await pickTemplate({ mathDir: mathWith({ cascade: {}, paylines: [[0, 0, 0]] }), kind: 'artube' })).id, 'lines');
+  // Neither lines nor ways nor a cascade, and no config at all: the plain game.
+  assert.equal((await pickTemplate({ mathDir: mathWith({ board: { reels: 5, rows: 3 } }), kind: 'artube' })).id, 'lines');
+  const bare = await pickTemplate({ mathDir: mathWith(undefined), kind: 'artube' });
+  assert.equal(bare.id, 'lines');
+  assert.match(bare.why, /no settings\.config/);
+  assert.equal((await pickTemplate({ mathDir: tmp(), kind: 'stake' })).id, 'lines');
+  assert.equal((await pickTemplate({ flag: 'rush', mathDir: linesMath, kind: 'artube' })).id, 'rush');
+  assert.equal((await pickTemplate({ flag: 'lines' })).id, 'lines');
+  await assert.rejects(pickTemplate({ flag: 'cluster' }), /rush or lines/);
+});
+
+test('--math with a lines math scaffolds the lines game: whole, with the shared files, with nothing of Artube Rush', () => {
+  const root = tmp();
+  const out = execFileSync('node', [bin, 'lucky-lines', '--yes', '--math', linesMath], { cwd: root, encoding: 'utf8' });
+  assert.match(out, /Game: the lines game \(the math pays on lines\)/);
+  const dir = join(root, 'lucky-lines');
+  const files = filesOf(dir);
+  // Its own files.
+  for (const f of ['src/main.ts', 'src/game/model.ts', 'src/game/scenarios.ts', 'src/scene/Lines.ts', 'src/phases/round.ts', 'vite.config.ts', 'tsconfig.json', 'index.html', '.gitignore', '.env.example', 'README.md', 'public/favicon.svg']) assert.ok(files.includes(f), f);
+  // What it takes from the game beside it: sounds, the 18 locale files, the thumbnails.
+  const shared = JSON.parse(readFileSync(join(here, '..', 'template-lines', 'shared.json'), 'utf8'));
+  for (const path of shared.paths) {
+    const theirs = filesOf(join(here, '..', 'template', path));
+    assert.ok(theirs.length > 0, path);
+    for (const f of theirs) assert.ok(files.includes(join(path, f)), join(path, f));
+  }
+  assert.equal(readdirSync(join(dir, 'src', 'locales')).length, 18);
+  // The locale files keep the game's words and lose the translations of Artube Rush's math.
+  const theirs = JSON.parse(readFileSync(join(here, '..', 'template', 'src', 'locales', 'es.json'), 'utf8'));
+  const ours = JSON.parse(readFileSync(join(dir, 'src', 'locales', 'es.json'), 'utf8'));
+  assert.ok(Object.keys(theirs).some((key) => key.startsWith('math.')));
+  assert.deepEqual(Object.keys(ours), Object.keys(theirs).filter((key) => !key.startsWith('math.')));
+  assert.equal(ours['game.freeSpins'], theirs['game.freeSpins']);
+  assert.deepEqual(readdirSync(join(dir, 'raw-assets', 'audio{m}', 'music')).sort(), ['base.mp3', 'bonus.mp3']);
+  assert.ok(readdirSync(join(dir, 'thumbnails')).includes('thumbnail-56x56.png'));
+  // Real files, not links, and no note of where they came from.
+  for (const f of files) assert.ok(lstatSync(join(dir, f)).isFile(), f);
+  assert.ok(!files.includes('shared.json'));
+  // Nothing that only Artube Rush has.
+  for (const f of ['src/scene/Trail.ts', 'src/scene/Masthead.ts', 'src/scene/Stamp.ts', 'src/phases/cascade.ts', 'src/game/progress.ts', 'src/game/intro.ts', 'src/ui/FreeSpinsCard.ts']) assert.ok(!files.includes(f), f);
+  assert.ok(!existsSync(join(dir, 'public', 'assets')));
+  assert.ok(!existsSync(join(dir, 'node_modules')));
+  // Every file its sources import is there.
+  for (const f of files.filter((x) => x.startsWith('src/') && x.endsWith('.ts'))) {
+    for (const [, spec] of readFileSync(join(dir, f), 'utf8').matchAll(/from '(\.[^']+)'/g)) {
+      const base = join(dirname(join(dir, f)), spec);
+      assert.ok(['.ts', '', '/index.ts'].some((ext) => existsSync(base + ext)), `${f} imports ${spec}`);
+    }
+  }
+  // The project is the user's: name, title, the core pinned, their math.
+  const pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'));
+  assert.equal(pkg.name, 'lucky-lines');
+  assert.match(pkg.dependencies['@artubeplate/core'], /^\^/);
+  for (const script of ['dev', 'build', 'math:check']) assert.ok(pkg.scripts[script], script);
+  assert.match(readFileSync(join(dir, 'index.html'), 'utf8'), /<title>Lucky Lines<\/title>/);
+  assert.doesNotMatch(readFileSync(join(dir, 'src', 'config.ts'), 'utf8'), /\{\{name\}\}/);
+  assert.deepEqual(readdirSync(join(dir, 'math')).sort(), readdirSync(linesMath).sort());
+});
+
+test('the lines game in this repository carries no copy of a shared file: each is a link to the template\'s', () => {
+  const lines = join(here, '..', 'template-lines');
+  const shared = JSON.parse(readFileSync(join(lines, 'shared.json'), 'utf8'));
+  assert.equal(shared.from, '../template');
+  for (const path of shared.paths) {
+    assert.ok(lstatSync(join(lines, path)).isSymbolicLink(), `${path} is a link`);
+    assert.ok(existsSync(join(lines, shared.from, path)), `${path} exists in the template`);
+  }
+  // And no link the list does not name: the scaffolder would leave it out.
+  const links = (rel = '') =>
+    readdirSync(join(lines, rel), { withFileTypes: true }).flatMap((e) => {
+      if (['node_modules', 'dist', '.assetpack'].includes(e.name) || join(rel, e.name) === 'public/assets') return [];
+      if (e.isSymbolicLink()) return [join(rel, e.name)];
+      return e.isDirectory() ? links(join(rel, e.name)) : [];
+    });
+  assert.deepEqual(links().sort(), [...shared.paths].sort());
+});
+
+test('an Artube Rush math, and no math, scaffold Artube Rush. --template overrides both ways', () => {
+  const root = tmp();
+  const rush = execFileSync('node', [bin, 'a', '--yes', '--math', rushMath], { cwd: root, encoding: 'utf8' });
+  assert.match(rush, /Game: Artube Rush \(the math has cascades or pays on ways\)/);
+  assert.ok(existsSync(join(root, 'a', 'src', 'scene', 'Trail.ts')));
+  assert.ok(!existsSync(join(root, 'a', 'src', 'scene', 'Lines.ts')));
+  assert.match(execFileSync('node', [bin, 'b', '--yes'], { cwd: root, encoding: 'utf8' }), /Game: Artube Rush \(no --math was given\)/);
+  // The lines game with no math of the user's: its sample math.
+  const plain = execFileSync('node', [bin, 'c', '--yes', '--template', 'lines'], { cwd: root, encoding: 'utf8' });
+  assert.match(plain, /Game: the lines game \(--template lines\)/);
+  assert.ok(existsSync(join(root, 'c', 'src', 'scene', 'Lines.ts')));
+  assert.deepEqual(readdirSync(join(root, 'c', 'math')).sort(), readdirSync(linesMath).sort());
+  // Artube Rush on a lines math, when asked for.
+  execFileSync('node', [bin, 'd', '--yes', '--template', 'rush', '--math', linesMath], { cwd: root, stdio: 'pipe' });
+  assert.ok(existsSync(join(root, 'd', 'src', 'scene', 'Trail.ts')));
+  assert.ok(readdirSync(join(root, 'd', 'math')).includes('books_luckybet.jsonl.zst'));
+  assert.throws(() => execFileSync('node', [bin, 'e', '--yes', '--template', 'cluster'], { cwd: root, stdio: 'pipe' }));
+});
+
+test('a Stake folder is staged in the lines game', () => {
+  const root = tmp();
+  const src = join(root, 'stake');
+  mkdirSync(src);
+  writeFileSync(join(src, 'index.json'), JSON.stringify({ modes: [{ name: 'base', cost: 1, events: 'books_base.jsonl.zst', weights: 'lookUpTable_base_0.csv' }] }));
+  writeFileSync(join(src, 'lookUpTable_base_0.csv'), '1,1,0');
+  writeFileSync(join(src, 'books_base.jsonl.zst'), 'x');
+  const out = execFileSync('node', [bin, 's', '--yes', '--math', src], { cwd: root, encoding: 'utf8' });
+  assert.match(out, /Game: the lines game \(the math is a Stake Engine folder\)/);
+  assert.ok(existsSync(join(root, 's', 'src', 'scene', 'Lines.ts')));
+  assert.ok(existsSync(join(root, 's', 'math-stake', 'lookUpTable_base_0.csv')));
 });
