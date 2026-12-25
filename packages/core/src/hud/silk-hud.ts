@@ -106,8 +106,8 @@ export interface SilkHudOptions extends Partial<MirrorOptions> {
   /**
    * HTML panels that dim the game but sit under the HTML bar (open-slot-ui's autoplay sheet). The
    * painted bar is on the canvas, under every HTML element, so their background would dim it too:
-   * it is taken off the page and painted on the canvas under the bar instead, following the
-   * panel's opacity. Default `['#AutoplayNav']`.
+   * it is taken off the page and painted on the canvas under the bar instead, in the panel's own
+   * box and following its opacity. Default `['#AutoplayNav']`.
    */
   underlays?: readonly string[];
 }
@@ -227,13 +227,16 @@ export function mountSilkHud(stage: GameStage, hud: { root: HTMLElement }, optio
   underlay.visible = false;
   view.addChild(underlay, baseLayer, buttons);
   const underlaySel = options.underlays ?? ['#AutoplayNav'];
-  const underlayFill = new WeakMap<HTMLElement, Rgba | null>();
+  // A panel's background per layout: the phone's sheet is a veil, the desktop's panel is opaque.
+  const underlayFill = new WeakMap<HTMLElement, { layout: string; fill: Rgba | null }>();
   let underlayKey = '';
   let underlayAt = 0;
   const paintUnderlay = (): void => {
     let key = '';
     let fill: Rgba | null = null;
     let alpha = 0;
+    let box = { x: 0, y: 0, width: 0, height: 0 };
+    const layout = `${root.dataset.channel ?? ''}|${root.dataset.orientation ?? ''}`;
     for (const sel of underlaySel) {
       const el = doc.querySelector<HTMLElement>(sel);
       if (!el) continue;
@@ -242,26 +245,30 @@ export function mountSilkHud(stage: GameStage, hud: { root: HTMLElement }, optio
       if (cs.display === 'none' || cs.visibility === 'hidden') continue;
       const opacity = Number.parseFloat(cs.opacity || '1');
       if (!(opacity > 0.004)) continue;
-      if (!underlayFill.has(el)) {
-        // Its own background, read once with the stripping rule lifted.
+      if (underlayFill.get(el)?.layout !== layout) {
+        // Its own background, read once a layout with the stripping rule lifted.
         el.setAttribute(UNDERLAY, 'peek');
-        underlayFill.set(el, parseColor(getComputedStyle(el).backgroundColor));
+        underlayFill.set(el, { layout, fill: parseColor(getComputedStyle(el).backgroundColor) });
         el.setAttribute(UNDERLAY, '');
       }
-      const f = underlayFill.get(el) ?? null;
+      const f = underlayFill.get(el)?.fill ?? null;
       if (!f || !(f.alpha > 0)) continue;
+      // Where the panel is, not the whole screen: a phone's sheet covers the game, a desktop's
+      // panel is a small box over the bar and must not black the game out.
+      const at = el.getBoundingClientRect();
+      const origin = (stage.app.canvas as HTMLElement).getBoundingClientRect();
+      if (!(at.width > 0) || !(at.height > 0)) continue;
+      box = { x: at.left - origin.left, y: at.top - origin.top, width: at.width, height: at.height };
       fill = f;
       alpha = opacity;
       break;
     }
-    const w = stage.app.screen.width;
-    const h = stage.app.screen.height;
-    if (fill) key = `${fill.color},${fill.alpha}|${alpha.toFixed(3)}|${w}x${h}`;
+    if (fill) key = `${fill.color},${fill.alpha}|${alpha.toFixed(3)}|${Math.round(box.x)},${Math.round(box.y)},${Math.round(box.width)}x${Math.round(box.height)}`;
     if (key === underlayKey) return;
     underlayKey = key;
     underlay.clear();
     underlay.visible = !!fill;
-    if (fill) underlay.rect(0, 0, w, h).fill({ color: fill.color, alpha: fill.alpha * alpha });
+    if (fill) underlay.rect(box.x, box.y, box.width, box.height).fill({ color: fill.color, alpha: fill.alpha * alpha });
   };
   stage.hud.addChild(view);
 
