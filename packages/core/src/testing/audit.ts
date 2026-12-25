@@ -391,12 +391,16 @@ const skipHonoured: AuditRule = {
     for (const r of rounds) {
       for (const at of r.skips) {
         checked++;
-        // What ends the part a skip belongs to: the round, a bonus's edge, or a wait for the player.
+        // What ends the part a skip belongs to: the round, a bonus's edge, the next spin inside the
+        // round (a free spin, a respin: `ctx.turbo.spin()`), or a wait for the player. A game may
+        // hurry the whole bonus after one skip or only the spin it was pressed in: both pass.
+        const pressed = r.events.findIndex((e) => e.type === 'turbo' && e.what === 'skip' && e.t === at);
         const boundary = r.events.find(
-          (e) =>
+          (e, i) =>
             e.t >= at &&
             (e.type === 'round:end' ||
               (e.type === 'turbo' && e.what === 'feature' && e.t > at) ||
+              (e.type === 'turbo' && e.what === 'spin' && i > pressed) ||
               (e.type === 'notice' && !e.busy && e.actions.length > 0) ||
               (e.type === 'step' && e.edge === 'start' && e.data?.waits === 'player')),
         );
