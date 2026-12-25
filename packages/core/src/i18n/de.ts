@@ -112,6 +112,7 @@ const de: Dictionary = {
   'boot.noConnection.message': 'Das Spiel konnte keine Verbindung zum Spielserver herstellen. Prüfen Sie Ihre Verbindung und laden Sie neu.',
   'boot.failed.title': 'Etwas ist schiefgelaufen',
   'boot.failed.message': 'Das Spiel konnte nicht gestartet werden. Bitte laden Sie neu.',
+  'boot.noRenderer.message': 'Dieses Gerät kann das Spiel nicht darstellen. Aktualisieren Sie den Browser oder versuchen Sie einen anderen.',
   'lastRound.title': 'Ihre letzte Runde',
   'lastRound.message': 'Ihre letzte Runde wurde beendet, während Sie weg waren. Jetzt ansehen?',
   'lastRound.message.win': 'Ihre letzte Runde wurde beendet, während Sie weg waren. Sie hat {{amount}} ausgezahlt. Jetzt ansehen?',

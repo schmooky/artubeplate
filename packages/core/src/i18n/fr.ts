@@ -112,6 +112,7 @@ const fr: Dictionary = {
   'boot.noConnection.message': "Le jeu n'a pas pu se connecter au serveur du jeu. Vérifiez votre connexion et rechargez.",
   'boot.failed.title': 'Une erreur est survenue',
   'boot.failed.message': "Le jeu n'a pas pu démarrer. Veuillez recharger.",
+  'boot.noRenderer.message': 'Cet appareil ne peut pas afficher le jeu. Mettez le navigateur à jour ou essayez-en un autre.',
   'lastRound.title': 'Votre dernier tour',
   'lastRound.message': "Votre dernier tour s'est terminé pendant votre absence. Le regarder maintenant ?",
   'lastRound.message.win': "Votre dernier tour s'est terminé pendant votre absence. Il a payé {{amount}}. Le regarder maintenant ?",

@@ -112,6 +112,7 @@ const tr: Dictionary = {
   'boot.noConnection.message': 'Oyun, oyun sunucusuna bağlanamadı. Bağlantınızı kontrol edip oyunu yeniden yükleyin.',
   'boot.failed.title': 'Bir şeyler ters gitti',
   'boot.failed.message': 'Oyun başlatılamadı. Lütfen yeniden yükleyin.',
+  'boot.noRenderer.message': 'Bu cihaz oyunu gösteremiyor. Tarayıcıyı güncelleyin veya başka bir tarayıcı deneyin.',
   'lastRound.title': 'Son turunuz',
   'lastRound.message': 'Son turunuz siz yokken tamamlandı. Şimdi izlemek ister misiniz?',
   'lastRound.message.win': 'Son turunuz siz yokken tamamlandı ve {{amount}} ödedi. Şimdi izlemek ister misiniz?',

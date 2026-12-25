@@ -112,6 +112,7 @@ const id: Dictionary = {
   'boot.noConnection.message': 'Game tidak dapat terhubung ke server game. Periksa koneksi Anda lalu muat ulang.',
   'boot.failed.title': 'Terjadi kesalahan',
   'boot.failed.message': 'Game tidak dapat dimulai. Silakan muat ulang.',
+  'boot.noRenderer.message': 'Perangkat ini tidak dapat menampilkan game. Perbarui browser atau coba browser lain.',
   'lastRound.title': 'Ronde terakhir Anda',
   'lastRound.message': 'Ronde terakhir Anda selesai saat Anda tidak ada. Tonton sekarang?',
   'lastRound.message.win': 'Ronde terakhir Anda selesai saat Anda tidak ada. Ronde itu membayar {{amount}}. Tonton sekarang?',

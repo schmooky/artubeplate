@@ -112,6 +112,7 @@ const zh: Dictionary = {
   'boot.noConnection.message': '游戏无法连接游戏服务器。请检查您的网络连接并重新加载。',
   'boot.failed.title': '出错了',
   'boot.failed.message': '游戏无法启动。请重新加载。',
+  'boot.noRenderer.message': '此设备无法显示游戏。请更新浏览器或换用其他浏览器。',
   'lastRound.title': '您的上一回合',
   'lastRound.message': '您的上一回合已在您离开期间结束。现在观看吗？',
   'lastRound.message.win': '您的上一回合已在您离开期间结束。该回合赔付了{{amount}}。现在观看吗？',

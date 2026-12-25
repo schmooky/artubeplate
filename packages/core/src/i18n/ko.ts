@@ -112,6 +112,7 @@ const ko: Dictionary = {
   'boot.noConnection.message': '게임이 게임 서버에 연결하지 못했습니다. 연결 상태를 확인하고 새로 고치세요.',
   'boot.failed.title': '문제가 발생했습니다',
   'boot.failed.message': '게임을 시작하지 못했습니다. 새로 고쳐 주세요.',
+  'boot.noRenderer.message': '이 기기에서는 게임을 표시할 수 없습니다. 브라우저를 업데이트하거나 다른 브라우저를 사용해 보세요.',
   'lastRound.title': '지난 라운드',
   'lastRound.message': '자리를 비운 사이에 지난 라운드가 끝났습니다. 지금 보시겠습니까?',
   'lastRound.message.win': '자리를 비운 사이에 지난 라운드가 끝났습니다. 당첨금은 {{amount}}입니다. 지금 보시겠습니까?',

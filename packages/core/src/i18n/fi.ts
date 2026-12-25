@@ -112,6 +112,7 @@ const fi: Dictionary = {
   'boot.noConnection.message': 'Peli ei saanut yhteyttä pelipalvelimeen. Tarkista yhteytesi ja lataa peli uudelleen.',
   'boot.failed.title': 'Jokin meni vikaan',
   'boot.failed.message': 'Peli ei käynnistynyt. Lataa se uudelleen.',
+  'boot.noRenderer.message': 'Tämä laite ei pysty näyttämään peliä. Päivitä selain tai kokeile toista.',
   'lastRound.title': 'Viimeisin pelikierroksesi',
   'lastRound.message': 'Viimeisin pelikierroksesi päättyi, kun olit poissa. Haluatko katsoa sen nyt?',
   'lastRound.message.win': 'Viimeisin pelikierroksesi päättyi, kun olit poissa. Se maksoi {{amount}}. Haluatko katsoa sen nyt?',

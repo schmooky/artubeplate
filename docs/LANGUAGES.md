@@ -30,7 +30,7 @@ The launch URL names it. Nothing else is read, the browser's own language includ
 
 ## What is translated
 
-The bar, the menu, the rules and the paytable, the malfunction disclaimer, the intro, the dialogs, the free rounds texts and the announcers: 328 texts in `packages/core/src/i18n/`. English is `en.ts`. Every other language is one file, downloaded only by a session in that language (about 7 kB gzipped).
+The bar, the menu, the rules and the paytable, the malfunction disclaimer, the intro, the dialogs, the free rounds texts and the announcers: 329 texts in `packages/core/src/i18n/`. English is `en.ts`. Every other language is one file, downloaded only by a session in that language (about 7 kB gzipped).
 
 Names stay as they are: the game's title, `RTP`, `DEMO`. Money and numbers are formatted the same way in every language.
 

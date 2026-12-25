@@ -112,6 +112,7 @@ const nl: Dictionary = {
   'boot.noConnection.message': 'Het spel kon geen verbinding maken met de gameserver. Controleer je verbinding en laad opnieuw.',
   'boot.failed.title': 'Er ging iets mis',
   'boot.failed.message': 'Het spel kon niet starten. Laad opnieuw.',
+  'boot.noRenderer.message': 'Dit apparaat kan het spel niet weergeven. Werk de browser bij of probeer een andere.',
   'lastRound.title': 'Je laatste ronde',
   'lastRound.message': 'Je laatste ronde is afgelopen terwijl je weg was. Nu bekijken?',
   'lastRound.message.win': 'Je laatste ronde is afgelopen terwijl je weg was. Deze betaalde {{amount}} uit. Nu bekijken?',

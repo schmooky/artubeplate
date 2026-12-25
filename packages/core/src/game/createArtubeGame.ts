@@ -971,6 +971,9 @@ export function createArtubeGame<T = unknown, V = unknown, P = unknown>(options:
     if (portrait) disposers.push(portrait.bindHud(hudObj));
     if (config.featureCounter?.lives) disposers.push(livesPips(hudObj, config.featureCounter.lives));
     hudObj.root.lang = copy.language;
+    // The page too: the browser picks a script's face and letter forms by it (Urdu, Chinese against
+    // Japanese), and a screen reader its voice.
+    if (typeof document !== 'undefined') document.documentElement.lang = copy.language;
     labelHud(hudObj.root);
     // The bar's own SOUND and TURBO buttons, on the HUD's own controls (Artube TRC: sound in the
     // interface, a turbo button that shows its state). A game that places its own turns them off.

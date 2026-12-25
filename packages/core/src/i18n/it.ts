@@ -112,6 +112,7 @@ const it: Dictionary = {
   'boot.noConnection.message': 'Il gioco non è riuscito a connettersi al server di gioco. Controlla la connessione e ricarica.',
   'boot.failed.title': 'Qualcosa è andato storto',
   'boot.failed.message': 'Non è stato possibile avviare il gioco. Per favore, ricarica.',
+  'boot.noRenderer.message': 'Questo dispositivo non può mostrare il gioco. Aggiorna il browser o provane un altro.',
   'lastRound.title': 'Il tuo ultimo round',
   'lastRound.message': 'Il tuo ultimo round si è concluso mentre eri via. Vuoi guardarlo ora?',
   'lastRound.message.win': 'Il tuo ultimo round si è concluso mentre eri via. Ha pagato {{amount}}. Vuoi guardarlo ora?',

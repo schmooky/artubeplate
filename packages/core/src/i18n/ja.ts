@@ -112,6 +112,7 @@ const ja: Dictionary = {
   'boot.noConnection.message': 'ゲームがゲームサーバーに接続できませんでした。接続を確認して再読み込みしてください。',
   'boot.failed.title': '問題が発生しました',
   'boot.failed.message': 'ゲームを開始できませんでした。再読み込みしてください。',
+  'boot.noRenderer.message': 'このデバイスではゲームを表示できません。ブラウザを更新するか、別のブラウザをお試しください。',
   'lastRound.title': '前回のラウンド',
   'lastRound.message': '前回のラウンドは、離れている間に終了しました。今すぐ見ますか？',
   'lastRound.message.win': '前回のラウンドは、離れている間に終了しました。配当は{{amount}}でした。今すぐ見ますか？',

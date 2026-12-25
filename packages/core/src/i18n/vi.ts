@@ -112,6 +112,7 @@ const vi: Dictionary = {
   'boot.noConnection.message': 'Trò chơi không thể kết nối tới máy chủ trò chơi. Hãy kiểm tra kết nối rồi tải lại.',
   'boot.failed.title': 'Đã xảy ra lỗi',
   'boot.failed.message': 'Trò chơi không thể khởi động. Vui lòng tải lại.',
+  'boot.noRenderer.message': 'Thiết bị này không thể hiển thị trò chơi. Hãy cập nhật trình duyệt hoặc thử trình duyệt khác.',
   'lastRound.title': 'Vòng chơi gần nhất của bạn',
   'lastRound.message': 'Vòng chơi gần nhất của bạn đã kết thúc khi bạn vắng mặt. Xem lại ngay?',
   'lastRound.message.win': 'Vòng chơi gần nhất của bạn đã kết thúc khi bạn vắng mặt. Vòng chơi đó trả {{amount}}. Xem lại ngay?',

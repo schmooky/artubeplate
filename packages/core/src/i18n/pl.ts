@@ -112,6 +112,7 @@ const pl: Dictionary = {
   'boot.noConnection.message': 'Gra nie mogła połączyć się z serwerem gry. Sprawdź połączenie i załaduj grę ponownie.',
   'boot.failed.title': 'Coś poszło nie tak',
   'boot.failed.message': 'Nie udało się uruchomić gry. Załaduj ją ponownie.',
+  'boot.noRenderer.message': 'To urządzenie nie może wyświetlić gry. Zaktualizuj przeglądarkę lub wypróbuj inną.',
   'lastRound.title': 'Twoja ostatnia runda',
   'lastRound.message': 'Twoja ostatnia runda zakończyła się pod Twoją nieobecność. Obejrzeć ją teraz?',
   'lastRound.message.win': 'Twoja ostatnia runda zakończyła się pod Twoją nieobecność. Wypłaciła {{amount}}. Obejrzeć ją teraz?',
