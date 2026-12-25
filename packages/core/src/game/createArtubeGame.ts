@@ -874,16 +874,20 @@ export function createArtubeGame<T = unknown, V = unknown, P = unknown>(options:
     const widgetOn = !!session.gamificationToken && opts.gamification !== false && network.kind !== 'mock';
     // The layout the HUD is forced to, if any: the operator's `?channel=`, over the game's own
     // `hudOptions.channel`. The portrait column is an upright phone on any device: the touch
-    // bar, never the desktop plate. The canvas menu and the rules get the same answer (no
-    // SPACEBAR TO SPIN, and no word of the spacebar, on a touch device).
-    const forcedChannel = portrait ? ('mobile' as const) : (runtime.channel ?? opts.hudOptions?.channel);
+    // bar, never the desktop plate.
+    const askedChannel = runtime.channel ?? opts.hudOptions?.channel;
+    const forcedChannel = portrait ? ('mobile' as const) : askedChannel;
+    // Whether there is a keyboard is the device's to say, not the layout's: a portrait game on a
+    // computer has the phone bar and a spacebar. So the canvas menu and the rules (SPACEBAR TO
+    // SPIN, and the word of it) follow what was asked for, and with nothing asked, the device.
+    const keysChannel = portrait ? askedChannel : forcedChannel;
     const spec = buildSpec({
       session,
       config,
       language: runtime.language,
       ...(runtime.lobbyUrl ? { lobbyUrl: runtime.lobbyUrl } : {}),
       cards,
-      ...(forcedChannel ? { channel: forcedChannel } : {}),
+      ...(keysChannel ? { channel: keysChannel } : {}),
       extras: { gamification: widgetOn },
       // In development (the mock) the console says what Artube's TRC asks of the rules and the
       // core could not write, with the row. A deployed build has no mock and stays quiet.
@@ -1012,7 +1016,7 @@ export function createArtubeGame<T = unknown, V = unknown, P = unknown>(options:
           whenBusy: 'defer',
           // the rules audit's warnings, on the mock only (a build for Artube has no mock)
           audit: network.kind === 'mock',
-          ...(forcedChannel ? { channel: forcedChannel } : {}),
+          ...(keysChannel ? { channel: keysChannel } : {}),
           ...(typeof opts.menu === 'object' ? opts.menu : {}),
           ...(kit ? { sections: kit.menu(typeof opts.menu === 'object' ? opts.menu.sections : undefined) } : {}),
         }));

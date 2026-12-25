@@ -134,7 +134,8 @@ export interface SpecInput {
   lobbyUrl?: string;
   cards: BuyFeature[];
   /**
-   * The layout the HUD is forced to, if any (`?channel=`, the portrait column). With `'mobile'`,
+   * The layout the HUD was asked for, if any (`?channel=`; not the portrait column, which has the
+   * touch bar on a computer too). With `'mobile'`,
    * or on a touch device when none is forced, the rules say nothing of the spacebar: the same
    * rule the menu drops its SPACEBAR TO SPIN row by (`keyboardless`).
    */

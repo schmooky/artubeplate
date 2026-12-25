@@ -83,7 +83,8 @@ export interface MountSilkMenuOptions extends Omit<SilkMenuOptions, 'sections' |
    * The layout the HUD was forced to (`mountDomHud({ channel })`), if any. It decides whether
    * SPACEBAR TO SPIN is offered, by the HTML menu's own rule (./keyboard): never on `'mobile'`,
    * always on `'desktop'`, and with neither the device is asked (a finger for a pointer and no
-   * hover: no row). `createArtubeGame` passes what it forced: `?channel=`, a portrait only game.
+   * hover: no row). `createArtubeGame` passes what was asked for (`?channel=`); a portrait only
+   * game forces the touch bar and still asks the device here.
    */
   channel?: HudChannel;
 }

@@ -112,5 +112,5 @@ from `config.messages`, per language, like the bar's:
 | `windowViewport()` | It is the window by definition. | Nothing: a portrait game passes its own viewport (above). |
 | The Artube loader | Its Vite plugin writes it into index.html, over the whole window, before any script runs. | Moves it into the column when the boot starts. On a desktop it fills the window for the first moment, then the column. |
 | The bar's floor veil (a window under 280×160) and its height media queries | Media queries read the window. | Nothing. The column is as tall as the window, so the height ones agree. |
-| The HTML menu's SPACEBAR TO SPIN row | open-slot-ui drops it on the `mobile` channel. | Nothing. The canvas menu keeps the row; the spacebar spins either way. |
+| The HTML menu's SPACEBAR TO SPIN row | open-slot-ui drops it on the `mobile` channel. | The canvas menu keeps the row on a device with a keyboard and drops it on a phone (TRC row 46). The spacebar spins either way. |
 | The gamification launcher | A third-party script placed on the window. | Nothing. It sits over the backdrop. |
