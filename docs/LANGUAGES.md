@@ -104,7 +104,7 @@ The math's config writes symbol names, feature rules and intro slides in English
 artubeplate trc check --languages en,de --locales src/locales
 ```
 
-Without `--languages` the check takes the codes in `src/languages.json` when the game has that file, else all 27. The lines game has it and starts as `["en"]`: a math brought from outside writes its texts in English. Translate the math's keys in a language's file, add the code to the list, and the game speaks it.
+Without `--languages` the check takes the codes in `src/languages.json` when the game has that file, else all 27. Both example games have it, with all 27 codes: each translates its sample math too. A game scaffolded with `--math` starts as `["en"]` and without the example's `math.*` keys, because that math's texts are the studio's. Translate them in a language's file, add the code to the list, and the game speaks it.
 
 ## Fonts
 

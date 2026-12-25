@@ -173,20 +173,23 @@ test('--math with a lines math scaffolds the lines game: whole, with the shared 
   const files = filesOf(dir);
   // Its own files.
   for (const f of ['src/main.ts', 'src/game/model.ts', 'src/game/scenarios.ts', 'src/scene/Lines.ts', 'src/phases/round.ts', 'vite.config.ts', 'tsconfig.json', 'index.html', '.gitignore', '.env.example', 'README.md', 'public/favicon.svg']) assert.ok(files.includes(f), f);
-  // What it takes from the game beside it: sounds, the 18 locale files, the thumbnails.
+  // What it takes from the game beside it: sounds and the thumbnails.
   const shared = JSON.parse(readFileSync(join(here, '..', 'template-lines', 'shared.json'), 'utf8'));
   for (const path of shared.paths) {
     const theirs = filesOf(join(here, '..', 'template', path));
     assert.ok(theirs.length > 0, path);
     for (const f of theirs) assert.ok(files.includes(join(path, f)), join(path, f));
   }
+  // A math of the studio's own: the game's words stay in 27 languages, the example math's
+  // translations go, and the game claims English until the new math's texts are translated.
   assert.equal(readdirSync(join(dir, 'src', 'locales')).length, 27);
-  // The locale files keep the game's words and lose the translations of Artube Rush's math.
-  const theirs = JSON.parse(readFileSync(join(here, '..', 'template', 'src', 'locales', 'es.json'), 'utf8'));
+  const theirs = JSON.parse(readFileSync(join(here, '..', 'template-lines', 'src', 'locales', 'es.json'), 'utf8'));
   const ours = JSON.parse(readFileSync(join(dir, 'src', 'locales', 'es.json'), 'utf8'));
   assert.ok(Object.keys(theirs).some((key) => key.startsWith('math.')));
   assert.deepEqual(Object.keys(ours), Object.keys(theirs).filter((key) => !key.startsWith('math.')));
   assert.equal(ours['game.freeSpins'], theirs['game.freeSpins']);
+  assert.deepEqual(JSON.parse(readFileSync(join(dir, 'src', 'languages.json'), 'utf8')), ['en']);
+  assert.match(out, /starts in English/);
   assert.deepEqual(readdirSync(join(dir, 'raw-assets', 'audio{m}', 'music')).sort(), ['base.mp3', 'bonus.mp3']);
   assert.ok(readdirSync(join(dir, 'thumbnails')).includes('thumbnail-56x56.png'));
   // Real files, not links, and no note of where they came from.
@@ -261,4 +264,31 @@ test('a Stake folder is staged in the lines game', () => {
   assert.match(out, /Game: the lines game \(the math is a Stake Engine folder\)/);
   assert.ok(existsSync(join(root, 's', 'src', 'scene', 'Lines.ts')));
   assert.ok(existsSync(join(root, 's', 'math-stake', 'lookUpTable_base_0.csv')));
+});
+
+test('with no --math each game keeps its 27 languages, math texts included; with --math Artube Rush starts in English too', () => {
+  const root = tmp();
+  for (const [name, flag, from] of [['rush', 'ways', 'template'], ['plain', 'lines', 'template-lines']]) {
+    const out = execFileSync('node', [bin, name, '--yes', '--template', flag], { cwd: root, encoding: 'utf8' });
+    assert.doesNotMatch(out, /starts in English/);
+    const dir = join(root, name);
+    assert.equal(JSON.parse(readFileSync(join(dir, 'src', 'languages.json'), 'utf8')).length, 27);
+    for (const code of ['de', 'hi', 'ur']) {
+      const copy = JSON.parse(readFileSync(join(dir, 'src', 'locales', `${code}.json`), 'utf8'));
+      assert.deepEqual(copy, JSON.parse(readFileSync(join(here, '..', from, 'src', 'locales', `${code}.json`), 'utf8')));
+      assert.ok(Object.keys(copy).some((key) => key.startsWith('math.')), `${from} ${code}`);
+    }
+  }
+  execFileSync('node', [bin, 'own-ways', '--yes', '--template', 'ways', '--math', linesMath], { cwd: root, encoding: 'utf8' });
+  assert.deepEqual(JSON.parse(readFileSync(join(root, 'own-ways', 'src', 'languages.json'), 'utf8')), ['en']);
+  assert.ok(!Object.keys(JSON.parse(readFileSync(join(root, 'own-ways', 'src', 'locales', 'de.json'), 'utf8'))).some((key) => key.startsWith('math.')));
+});
+
+test('both games list the same languages, and share their own words in each', () => {
+  const list = (t) => JSON.parse(readFileSync(join(here, '..', t, 'src', 'languages.json'), 'utf8'));
+  assert.deepEqual(list('template-lines'), list('template'));
+  for (const code of list('template')) {
+    const words = (t) => Object.fromEntries(Object.entries(JSON.parse(readFileSync(join(here, '..', t, 'src', 'locales', `${code}.json`), 'utf8'))).filter(([key]) => !key.startsWith('math.')));
+    assert.deepEqual(words('template-lines'), words('template'), code);
+  }
 });

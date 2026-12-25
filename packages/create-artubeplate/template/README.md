@@ -70,7 +70,7 @@ plugin serves it to the mock and validates it on start.
 | `src/timing.ts` | Every duration, delay and ease. |
 | `src/layout.ts` | Where each part sits, upright and wide: one pure function, `arrange()`. |
 | `src/pace.ts` | The game's speed: turbo, and the skip that ends the step in play. One press skips one step. The steps are listed in `src/phases/round.ts`. |
-| `src/words.ts`, `src/locales/` | The game's words in 27 languages ([LANGUAGES.md](https://github.com/schmooky/artubeplate/blob/main/docs/LANGUAGES.md)). |
+| `src/words.ts`, `src/locales/`, `src/languages.json` | The game's words in 27 languages ([LANGUAGES.md](https://github.com/schmooky/artubeplate/blob/main/docs/LANGUAGES.md)). |
 | `src/game/model.ts` | `interpretBook`: the book's events to a round model (spin, cascades, free spins). Pure. |
 | `src/game/scenarios.ts` | Named rounds to ask the mock for: `dead`, `chain3`, `retrigger`, `cap` and the rest. |
 | `src/game/slot.ts`, `progress.ts`, `intro.ts` | Reads `settings.config`. The free spin a reload picks up at. The intro's cards. |

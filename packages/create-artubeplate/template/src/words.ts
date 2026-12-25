@@ -3,12 +3,17 @@
 // config writes, under their `math.*` keys (docs/LANGUAGES.md in the kit).
 
 /// <reference types="vite/client" />
-import { KIT_LANGUAGES, readRuntime, say, shownLanguage } from '@artubeplate/core';
+import { readRuntime, say, shownLanguage } from '@artubeplate/core';
+import claimed from './languages.json';
 import en from './locales/en.json';
 import { FONT } from './theme';
 
-/** The languages the game speaks: all the kit ships. Cut the list and the others get English. */
-export const LANGUAGES: readonly string[] = KIT_LANGUAGES;
+/**
+ * The languages the game speaks: the codes in ./languages.json, all 27 the kit ships. A language
+ * belongs there once ./locales translates every text, the math's `math.*` keys included.
+ * `artubeplate trc check` reads the same list and names any key still in English.
+ */
+export const LANGUAGES: readonly string[] = claimed;
 
 /** The game's English, in every build. */
 export const ENGLISH: Record<string, string> = en;

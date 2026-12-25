@@ -9,10 +9,10 @@ import en from './locales/en.json';
 import { FONT } from './theme';
 
 /**
- * The languages the game speaks: the codes in ./languages.json. It starts with English, because
- * the math writes its symbol names and rules in English. The kit's texts and ./locales have 27
- * languages ready: translate the math's `math.*` keys in a language's file, then add its code.
- * `artubeplate trc check` reads the same list and names any key still in English.
+ * The languages the game speaks: the codes in ./languages.json. A language belongs there once
+ * ./locales translates every text, the math's `math.*` keys included. A game scaffolded on a math
+ * of its own starts with English: translate that math's keys in a language's file, then add its
+ * code. `artubeplate trc check` reads the same list and names any key still in English.
  */
 export const LANGUAGES: readonly string[] = claimed;
 

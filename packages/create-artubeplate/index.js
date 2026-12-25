@@ -100,23 +100,28 @@ const SKIP_PATHS = new Set(['public/assets']);
 // A game may take files from the game beside it instead of carrying a copy: `shared.json` names
 // them (`{ "from": "../template", "paths": ["raw-assets", ...] }`). In this repository each is a
 // symlink, so the game runs in place. A package from npm has no symlinks: the list is what counts.
-// `withoutKeys` names a prefix of keys to leave out of the JSON files under a path: the other
-// game's locale files also translate its own math (`math.*`), which is not this project's math.
 const SHARED = 'shared.json';
 
-/** Copy a tree of JSON objects without the keys that start with `prefix`. */
-async function copyWithoutKeys(src, dest, prefix) {
-  await mkdir(dest, { recursive: true });
-  for (const entry of await readdir(src, { withFileTypes: true })) {
-    const s = join(src, entry.name);
-    const d = join(dest, entry.name);
-    if (entry.isDirectory()) await copyWithoutKeys(s, d, prefix);
-    else if (!entry.name.endsWith('.json')) await copyFile(s, d);
-    else {
-      const kept = Object.entries(JSON.parse(await readFile(s, 'utf8'))).filter(([key]) => !key.startsWith(prefix));
-      await writeFile(d, `${JSON.stringify(Object.fromEntries(kept), null, 2)}\n`);
-    }
+/**
+ * A game on a math of its own starts in English. The example's locale files translate the
+ * example's math (`math.*` keys), which is not this project's math: those keys go, and
+ * `src/languages.json` is cut to English. The game's own words stay in every language, so a
+ * language comes back once the new math's keys are translated and its code is added to the list.
+ * Returns the number of locale files it changed.
+ */
+export async function startInEnglish(dir) {
+  const locales = join(dir, 'src', 'locales');
+  let changed = 0;
+  for (const name of existsSync(locales) ? await readdir(locales) : []) {
+    if (!name.endsWith('.json')) continue;
+    const all = Object.entries(JSON.parse(await readFile(join(locales, name), 'utf8')));
+    const kept = all.filter(([key]) => !key.startsWith('math.'));
+    if (kept.length === all.length) continue;
+    await writeFile(join(locales, name), `${JSON.stringify(Object.fromEntries(kept), null, 2)}\n`);
+    changed++;
   }
+  if (existsSync(join(dir, 'src', 'languages.json'))) await writeFile(join(dir, 'src', 'languages.json'), '["en"]\n');
+  return changed;
 }
 
 async function copyDir(src, dest, vars, rel = '') {
@@ -149,11 +154,10 @@ async function copyTemplate(src, dest, vars) {
   await copyDir(src, dest, vars);
   const list = join(src, SHARED);
   if (!existsSync(list)) return;
-  const { from, paths, withoutKeys = {} } = JSON.parse(await readFile(list, 'utf8'));
+  const { from, paths } = JSON.parse(await readFile(list, 'utf8'));
   for (const path of paths) {
     const s = join(src, from, path);
-    if (withoutKeys[path]) await copyWithoutKeys(s, join(dest, path), withoutKeys[path]);
-    else if ((await stat(s)).isDirectory()) await copyDir(s, join(dest, path), vars, path);
+    if ((await stat(s)).isDirectory()) await copyDir(s, join(dest, path), vars, path);
     else {
       await mkdir(dirname(join(dest, path)), { recursive: true });
       await copyFile(s, join(dest, path));
@@ -309,6 +313,10 @@ async function main() {
   } else if (mathSrc && kind === 'stake') {
     const { files } = await copyMath(mathSrc, join(dir, 'math-stake'));
     mathNote = `  ${yellow('!')} ${values.math} is a Stake Engine folder, staged in math-stake/ (${files.length} files); convert it after install.`;
+  }
+  if (mathSrc) {
+    await startInEnglish(dir);
+    mathNote += `\n  ${yellow('!')} the game starts in English: your math's texts are yours to translate. Add their ${cyan('math.*')} keys to a file in\n    ${cyan('src/locales')}, then its code to ${cyan('src/languages.json')}. ${cyan('npx artubeplate trc check')} names what is left.`;
   }
 
   const pm = packageManager();
