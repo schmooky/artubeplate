@@ -84,6 +84,6 @@ const game = createArtubeGame<SpinModel, Scene, unknown>({
 });
 
 // `window.__GAME__` (./dev.ts), on the dev server only: the build Artube serves carries no debug handle.
-if (import.meta.env.DEV) void import('./dev').then((dev) => dev.installDevHandle(game, () => scene?.inspect()));
+if (import.meta.env.DEV) void import('./dev').then((dev) => dev.installDevHandle(game, () => scene));
 // The paytable's tiles are drawn in the game's face: wait for it, then boot.
 void fonts.then(() => game.start()).catch((err) => console.error('[{{name}}] boot failed', err));

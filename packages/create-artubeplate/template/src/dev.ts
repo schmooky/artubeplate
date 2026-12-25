@@ -6,6 +6,7 @@
 //   await __GAME__.play('fsBig', 'buyfs') the same through the buy
 //   await __GAME__.force('cap')           only arm it: the next round of that mode is that one
 //   __GAME__.requestSpin(), .requestBuy('buyfs'), .network.failNext(503), .network.simulateReconnect()
+//   __SCENE__.intro?.promptUp             the scene's own parts: the intro is up and takes a click
 //
 // Rounds are asked for by name, never by row: the rows move every time the math is generated.
 
@@ -17,7 +18,7 @@ interface Mock {
   forceRow(mode: string, row: number): unknown;
 }
 
-export function installDevHandle(game: ArtubeGame, scene: () => object | undefined): void {
+export function installDevHandle(game: ArtubeGame, scene: () => { inspect(): object } | null): void {
   const core = game.inspect.bind(game);
   // Loaded here, so the scenarios are in no build Artube serves.
   const scenarios = import('./game/scenarios');
@@ -33,6 +34,8 @@ export function installDevHandle(game: ArtubeGame, scene: () => object | undefin
   };
   const play = async (name: string, mode: ScenarioMode = 'base'): Promise<boolean> =>
     (await force(name, mode)) > 0 && (mode === 'base' ? game.requestSpin() : game.requestBuy(mode));
-  const handle = Object.assign(game, { inspect: () => ({ ...core(), ...scene() }), force, play });
+  const handle = Object.assign(game, { inspect: () => ({ ...core(), ...scene()?.inspect() }), force, play });
   Object.assign(window as unknown as Record<string, unknown>, { __GAME__: handle, __SCENARIOS__: scenarios });
+  // The scene itself, for what `inspect()` does not say: `__SCENE__.intro?.promptUp`.
+  Object.defineProperty(window, '__SCENE__', { get: scene, configurable: true });
 }

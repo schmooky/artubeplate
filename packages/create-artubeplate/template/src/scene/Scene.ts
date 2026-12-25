@@ -60,7 +60,8 @@ export class Scene implements ViewHooks {
   private readonly playArea;
   private readonly grid: { w: number; h: number };
   private arrangement: Arrangement | null = null;
-  private intro: IntroScene | null = null;
+  /** The intro while it is up. The tests read its `promptUp` through `__SCENE__`. */
+  intro: IntroScene | null = null;
   private revealed: Promise<void> = Promise.resolve();
   private sides = '';
 
