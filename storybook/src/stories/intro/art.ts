@@ -1,21 +1,20 @@
-// The intro stories' cards: the showcase game's own symbol art (its raw-assets), so a page looks
-// like a game's and not like a wireframe. Not a story: the shell only loads `*.story.ts`.
+// The intro stories' cards: the showcase game's own symbols, drawn the way the game draws them
+// (lib/showcase-art), so a page looks like a game's and not like a wireframe. Not a story: the
+// shell only loads `*.story.ts`.
 
 import type { IntroSlide } from '@artubeplate/core/scenes';
-import wild from '../../../../packages/create-artubeplate/template/raw-assets/game{m}/symbols{tps}/sym-W.png?url';
-import scatter from '../../../../packages/create-artubeplate/template/raw-assets/game{m}/symbols{tps}/sym-S.png?url';
-import cat from '../../../../packages/create-artubeplate/template/raw-assets/game{m}/symbols{tps}/sym-H1.png?url';
-import ankh from '../../../../packages/create-artubeplate/template/raw-assets/game{m}/symbols{tps}/sym-M1.png?url';
-import crook from '../../../../packages/create-artubeplate/template/raw-assets/game{m}/symbols{tps}/sym-M2.png?url';
+import { symbolArt } from '../../lib/showcase-art';
 
-const SLIDES: IntroSlide[] = [
-  { title: 'Wild multipliers', text: 'The Wild lands on reels 2 to 5 and stands in for every paying symbol. Each one carries ×2 or ×3.', image: wild },
-  { title: 'Free spins', text: '3, 4 or 5 Paw Scatters award 8, 12 or 16 free spins. Wilds stick until the feature ends.', image: scatter },
-  { title: 'Win up to 5,000×', text: 'Buy the free spins for **100×** the bet, or play every round at 1.5× for better feature odds.', badge: '5,000×' },
-  { title: 'Sacred cat', text: 'The top symbol pays 50× the bet for five on a line.', image: cat },
-  { title: 'Ankh respins', text: 'Two Ankhs hold and the other reels spin again, once.', image: ankh },
-  { title: 'Crook collect', text: 'A Crook on reel 5 collects every coin on the board.', image: crook },
+export { showcaseFont } from '../../lib/showcase-art';
+
+const slides = (): IntroSlide[] => [
+  { title: 'Frames turn Wild', text: 'A framed symbol that wins stays on the board as a Wild for the next cascade.', image: symbolArt('W') },
+  { title: 'Free spins', text: '4, 5 or 6 Scatters award 10, 12 or 14 free spins. The trail pays x2, x4, x6, x10.', image: symbolArt('S') },
+  { title: 'Win up to 5,000×', text: 'Buy the free spins for **75×** the bet.', badge: '5,000×' },
+  { title: 'Ampersand', text: 'The top symbol pays 5× the bet for each way across six reels.', image: symbolArt('H1') },
+  { title: 'Cascades', text: 'Wins leave and the board refills. Each cascade pays more: x1, x2, x3, x5.', image: symbolArt('H3') },
+  { title: '15,625 ways', text: 'A symbol wins on three or more reels from the left, in any position.', image: symbolArt('H4') },
 ];
 
-/** The first `count` showcase cards (1 to 6). */
-export const showcaseSlides = (count = 3): IntroSlide[] => SLIDES.slice(0, Math.max(1, Math.min(SLIDES.length, Math.round(count))));
+/** The first `count` showcase cards (1 to 6). Wait for `showcaseFont` before the first call. */
+export const showcaseSlides = (count = 3): IntroSlide[] => slides().slice(0, Math.max(1, Math.min(6, Math.round(count))));

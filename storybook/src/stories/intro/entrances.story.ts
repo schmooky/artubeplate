@@ -1,7 +1,7 @@
 import type { IntroEntrance, IntroEntranceFn, IntroExit } from '@artubeplate/core/scenes';
 import { introDemo } from '../../lib/scenes';
 import { story } from '../../story';
-import { showcaseSlides } from './art';
+import { showcaseFont, showcaseSlides } from './art';
 
 /** An entrance of the game's own: the cards fall in one by one and bounce; the prompt follows. */
 const bounce: IntroEntranceFn = (tl, parts, ctx) => {
@@ -98,6 +98,7 @@ can override (see "Intro cards: looks and card classes").
   shows once, before the player has pressed anything.
 `,
   async mount(ctx) {
+    await showcaseFont;
     const stage = await ctx.pixi();
     const demo = introDemo(stage, ctx.log);
     const play = (): void => {

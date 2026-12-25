@@ -3,7 +3,7 @@ import type { IntroCardStyle } from '@artubeplate/core/scenes';
 import { silkCardBack, silkPainter, silkTicket } from '@artubeplate/core/silk';
 import { introDemo } from '../../lib/scenes';
 import { story } from '../../story';
-import { showcaseSlides } from './art';
+import { showcaseFont, showcaseSlides } from './art';
 
 /**
  * A card frame as an artist would deliver it for a nine-slice: 192×192 px, a gold border with
@@ -152,6 +152,7 @@ portrait), or it distorts.
   own \`Application\`, use a texture or a plain painter.
 `,
   async mount(ctx) {
+    await showcaseFont;
     const stage = await ctx.pixi();
     const demo = introDemo(stage, ctx.log);
     const frame = frameTexture();

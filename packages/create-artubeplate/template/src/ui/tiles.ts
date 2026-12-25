@@ -9,24 +9,17 @@ import { FONT, STROKE, css, lookOf } from '../theme';
 
 const cache = new Map<string, string>();
 
-/** One symbol as a PNG data URL, `size` pixels square. */
-export function tileOf(id: string, size = 256): string {
-  const key = `${id}@${size}`;
-  const hit = cache.get(key);
-  if (hit) return hit;
+/** Paint one symbol's block on a 2D canvas, `size` pixels square, its corner at `x`, `y`. */
+export function paintTile(g: CanvasRenderingContext2D, id: string, x: number, y: number, size: number): void {
   const look = lookOf(id);
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = size;
-  const g = canvas.getContext('2d');
-  if (!g) return '';
   const k = size / 170;
   g.fillStyle = css(look.block);
-  g.fillRect(0, 0, size, size);
+  g.fillRect(x, y, size, size);
   if (look.edge !== null) {
     const w = STROKE.block * k;
     g.strokeStyle = css(look.edge);
     g.lineWidth = w;
-    g.strokeRect(w / 2, w / 2, size - w, size - w);
+    g.strokeRect(x + w / 2, y + w / 2, size - w, size - w);
   }
   g.fillStyle = css(look.ink);
   g.font = `${look.weight} ${Math.round(size * look.size)}px ${FONT.stack}`;
@@ -34,9 +27,19 @@ export function tileOf(id: string, size = 256): string {
   g.textBaseline = 'alphabetic';
   // Centre the character's own ink, not its line box: an asterisk sits high in its em.
   const m = g.measureText(look.glyph);
-  const x = (size + m.actualBoundingBoxLeft - m.actualBoundingBoxRight) / 2;
-  const y = (size + m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2;
-  g.fillText(look.glyph, x, y);
+  g.fillText(look.glyph, x + (size + m.actualBoundingBoxLeft - m.actualBoundingBoxRight) / 2, y + (size + m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2);
+}
+
+/** One symbol as a PNG data URL, `size` pixels square. */
+export function tileOf(id: string, size = 256): string {
+  const key = `${id}@${size}`;
+  const hit = cache.get(key);
+  if (hit) return hit;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  const g = canvas.getContext('2d');
+  if (!g) return '';
+  paintTile(g, id, 0, 0, size);
   const url = canvas.toDataURL('image/png');
   cache.set(key, url);
   return url;

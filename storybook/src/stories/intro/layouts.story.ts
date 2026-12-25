@@ -1,7 +1,7 @@
 import type { IntroLayout, IntroLayoutFn } from '@artubeplate/core/scenes';
 import { introDemo } from '../../lib/scenes';
 import { story } from '../../story';
-import { showcaseSlides } from './art';
+import { showcaseFont, showcaseSlides } from './art';
 
 /** A layout of the game's own: the cards on an arc, like a hand held open. */
 const arc: IntroLayoutFn = ({ design, count, sizes }) => {
@@ -100,6 +100,7 @@ const arc: IntroLayoutFn = ({ design, count }) => ({
   director (\`director.go(…)\`); do not just destroy the scene.
 `,
   async mount(ctx) {
+    await showcaseFont;
     const stage = await ctx.pixi();
     const demo = introDemo(stage, ctx.log);
     const layoutOf = (): IntroLayout | undefined => {

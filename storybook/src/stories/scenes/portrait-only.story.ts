@@ -1,8 +1,8 @@
 import { SmartContainer } from '@artubeplate/core/scenes';
 import { label } from '@artubeplate/core/ui';
 import type { PortraitFrame } from '@artubeplate/core';
-// The showcase's own backdrop: the game draws it, the sides show it blurred.
-import dunes from '../../../../packages/create-artubeplate/template/raw-assets/game{m}/bg/bg-base.jpg';
+import { canvasUrl } from '../../lib/demo-art';
+import { blockWall, showcaseFont } from '../../lib/showcase-art';
 import { startMiniGame } from '../../lib/mini-game';
 import { story } from '../../story';
 
@@ -68,24 +68,28 @@ Lay out for portrait only, in the play area: \`hudPlayArea(host)\`. Never \`wind
 See [Portrait-only games](https://artubeplate.schmooky.dev/docs/#portrait).
 `,
   async mount(ctx) {
+    // The showcase ships no picture: a wall of its blocks is the game's art here. The game draws
+    // it, the sides show it blurred.
+    await showcaseFont;
+    const wall = canvasUrl(blockWall());
     const look = (): { blur: number; dim: number; backdrop: string | false; aspect: number } => ({
       blur: Number(ctx.values.blur),
       dim: Number(ctx.values.dim),
-      backdrop: ctx.values.picture ? dunes : false,
+      backdrop: ctx.values.picture ? wall : false,
       aspect: ASPECTS[String(ctx.values.aspect)] ?? 9 / 16,
     });
     const mini = await startMiniGame(ctx, {
       orientation: 'portrait',
       portrait: look(),
-      picture: dunes,
-      loader: { studio: { title: 'Dune Night', background: dunes, caption: (p) => `${Math.round(p * 100)}%`, minMs: 1200 } },
+      picture: wall,
+      loader: { studio: { title: 'Press Run', background: wall, caption: (p) => `${Math.round(p * 100)}%`, minMs: 1200 } },
     });
     const frame = mini.game.portrait as PortraitFrame;
     ctx.expose('portrait', frame);
 
     // The game's title at the top of the play area: laid out for portrait only.
     const top = SmartContainer.canvas({ portrait: [1080, 1500] }, { viewport: mini.view.area, valign: 'top' });
-    const title = label('display', 'DUNE NIGHT', { fontSize: 110 });
+    const title = label('display', 'PRESS RUN', { fontSize: 110 });
     title.anchor.set(0.5, 0);
     top.pinChildAt(title, { valign: 'top', offsetY: 120 });
     mini.stage.app.stage.addChild(top);

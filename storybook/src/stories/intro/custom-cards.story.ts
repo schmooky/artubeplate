@@ -4,7 +4,7 @@ import { SilkGraphics, vertical } from 'pixi-silk';
 import { IntroCard, mixColor, type IntroArea, type IntroCardClass, type IntroLook, type IntroStop } from '@artubeplate/core/scenes';
 import { introDemo } from '../../lib/scenes';
 import { story } from '../../story';
-import { showcaseSlides } from './art';
+import { showcaseFont, showcaseSlides } from './art';
 
 /** The frame's alias in Pixi's cache, as a spritesheet frame would be in a game. */
 const FRAME = 'story/gilded-frame';
@@ -170,6 +170,7 @@ from \`@artubeplate/core/silk\`. More in [the intro guide](https://artubeplate.s
 - \`idle()\` returns its stop function; the scene calls it when the page leaves.
 `,
   async mount(ctx) {
+    await showcaseFont;
     const stage = await ctx.pixi();
     const frame = gildedFrame(stage.app.renderer as Renderer);
     Assets.cache.set(FRAME, frame);

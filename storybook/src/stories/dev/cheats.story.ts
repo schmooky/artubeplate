@@ -6,7 +6,7 @@ import { story } from '../../story';
 /** A cheat this game declares itself: rounds that pay a whole number of bets. */
 const WHOLE: CheatSpec = { id: 'whole', label: 'Pays a whole number of bets', where: (_book, x) => x >= 2 && Number.isInteger(x) };
 
-const IDS = ['base:win:none', 'base:win:below', 'base:win:x1', 'base:win:x5', 'base:win:x20', 'base:win:x100', 'base:win:max', 'base:event:featureStart', 'base:custom:whole', 'buyfs:win:max', 'luckybet:win:x20'] as const;
+const IDS = ['base:win:none', 'base:win:below', 'base:win:x1', 'base:win:x5', 'base:win:x20', 'base:win:x100', 'base:win:max', 'base:event:featureStart', 'base:custom:whole', 'base:event:freeSpinTrigger', 'buyfs:win:x100', 'buyfs:win:max'] as const;
 
 export default story({
   id: 'dev/cheats',
@@ -35,7 +35,7 @@ The catalogue is built from the math folder on first use:
 
 - **Wins**: no win, below the bet, tiers at 1×, 5×, 20×, 100× and 1000× (\`tiers\`), and the max
   win. Each isle row shows the odds of that outcome in real play.
-- **Events**: one cheat per event type found in the books (\`featureStart\`, \`scatterWin\`…).
+- **Events**: one cheat per event type found in the books (\`featureStart\`, \`freeSpinTrigger\`…).
 - **Game**: your own, declared as a predicate on the book (\`custom\`).
 
 Ids are \`<mode>:<group>:<key>\`: \`base:win:max\`, \`buyfs:win:x100\`, \`base:event:featureStart\`,
