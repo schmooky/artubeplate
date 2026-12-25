@@ -14,8 +14,8 @@ Site: [artubeplate.schmooky.dev](https://artubeplate.schmooky.dev), with the
   `artubeplate` math CLI (validate, convert from Stake Engine, pack), and scenes: an intro screen,
   transitions (dim, GPU shader, and keep-the-background morphs on timelines), a tweener of its own, and
   `SmartContainer` for layouts per orientation in design units.
-- **`create-artubeplate`**: the scaffolder, and the showcase game it copies: a pixi-reels slot whose
-  board, symbols, paytable and rules all come from the math's `settings.config`.
+- **`create-artubeplate`**: the scaffolder, and the showcase game it copies: Press Run, a portrait
+  first 6×5 ways slot with cascades, drawn in square blocks and type, with its own math.
 
 Made by Dmitry Vasiliev. MIT.
 
@@ -102,8 +102,10 @@ Without a session in the URL, `npm run dev` runs on the **mock RGS**, which draw
 error codes, reconnects. Opened by an operator (`?sessionId=…`), the same build talks to the real
 hub at `/api-rgs/api/slot`.
 
-Without `--math`, the game starts with the showcase math (a 5×4, 40-line slot with wilds,
-respins, free spins, a 100× buy and a 1.25× lucky bet). Replace `math/` at any time.
+Without `--math`, the game starts with the showcase math: a 6×5 ways slot with cascades, a
+multiplier trail, framed symbols that turn Wild, free spins and a 75× buy. The showcase's reels read
+that book format only (`src/game/model.ts`): math of another game needs a `model.ts` and phases for
+its own events.
 
 > **Not on npm yet.** Until the packages are published, pack the core and point the scaffolder at
 > it (see [Working from this repo](#working-from-this-repo)).

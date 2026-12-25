@@ -30,10 +30,12 @@ npm run dev          # plays on a local mock RGS that draws from math/
 
 A complete game that plays out of the box:
 
-- A pixi-reels slot whose board, symbols, paytable, paylines, mode cards and rules are read from
-  the math's `settings.config`. A new math folder reconfigures it without code changes.
-- The open-slot-ui HUD: bet ladder, spin and slam-stop, autoplay with limits, turbo, buy-feature
-  and lucky-bet cards, sound and music, the rules window.
+- Press Run, a portrait first 6×5 ways slot on pixi-reels: cascades, a multiplier trail, framed
+  symbols that turn Wild, free spins with retriggers and a feature buy. Its paytable, mode cards and
+  rules are read from the math's `settings.config`. Its reels read the showcase's book format, so
+  math of another game needs its own `src/game/model.ts` and phases.
+- The open-slot-ui HUD: bet ladder, spin and slam-stop, autoplay with limits, turbo, the buy-feature
+  card, sound and music, the rules window.
 - Everything the platform requires, handled by the core: the Artube loader, `session`, free-rounds
   campaigns, the max-win modal, reconnects, error codes, one connection per session, demo sessions.
 - A local mock RGS for `npm run dev`, with URL knobs for every scenario (`?frc=10`,
