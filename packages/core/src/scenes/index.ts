@@ -24,6 +24,8 @@ export * from './transitions';
 export * from './shaders';
 export * from './transition-moves';
 export * from './transition-cover';
+export * from './transition-flat';
+export { buildMessage, fitMessage, messageHold, messageTokens, type BuiltMessage, type TransitionInline, type TransitionInlineSource, type TransitionMessage } from './transition-message';
 export * from './transition-registry';
 export * from './intro';
 export * from './intro-card';

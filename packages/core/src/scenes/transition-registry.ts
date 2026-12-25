@@ -5,7 +5,7 @@
 //   await director.go('bonus', { transition: transition('burn', { duration: 1.2 }) });
 //
 // An entry builds its transition with the kit's defaults; `create(tuning)` changes the few things
-// most of them share (the duration, the ease, a colour, a shader's parameters). For anything
+// most of them share (the duration, the ease, a colour, a shader's parameters, a flat one's message). For anything
 // else call the factory itself: `slide({ direction: 'up', shade: 0 })`, `shader('clock', …)`,
 // `cover({ view: myArt })`.
 //
@@ -13,6 +13,8 @@
 // ship it (nor the shaders it points at).
 
 import { cover, swipePanel } from './transition-cover';
+import { aperture, band, bars, grid, panelWipe, plate, seam, shutter, type FlatOptions } from './transition-flat';
+import type { TransitionMessage } from './transition-message';
 import { crossfade, fadeThrough, push, slide, zoomThrough, type MoveDirection } from './transition-moves';
 import { SHADER_INFO, rgb, type ShaderPreset, type TransitionUniforms } from './shaders';
 import { cut, dim, morph, shader } from './transitions';
@@ -28,6 +30,8 @@ export interface TransitionTuning {
   color?: number;
   /** Parameters of a shader transition (see `SHADER_UNIFORMS`). */
   uniforms?: TransitionUniforms;
+  /** For the flat transitions: a line of type shown while the screen is covered (`'3 {scatter} FREE SPINS'`, or the text with its inlines). */
+  message?: string | TransitionMessage;
 }
 
 export interface TransitionEntry {
@@ -35,9 +39,10 @@ export interface TransitionEntry {
   readonly description: string;
   /**
    * How it is made: `basic` needs nothing, `move` animates two snapshots (any renderer), `shader`
-   * blends them on the GPU (WebGL; a fade elsewhere), `cover` hides the swap behind a display object.
+   * blends them on the GPU (WebGL; a fade elsewhere), `cover` hides the swap behind a display object,
+   * `flat` closes hard rectangles over the screen and can show a message on them (any renderer).
    */
-  readonly kind: 'basic' | 'move' | 'shader' | 'cover';
+  readonly kind: 'basic' | 'flat' | 'move' | 'shader' | 'cover';
   /** Build the transition. */
   create(tuning?: TransitionTuning): Transition;
 }
@@ -62,6 +67,11 @@ function moved(description: string, make: (t: TransitionTuning) => Transition): 
 const slid = (direction: MoveDirection, from: string): TransitionEntry => moved(`The new screen slides in from the ${from}, over the old one.`, (t) => slide({ direction, duration: t.duration, ease: t.ease }));
 const pushed = (direction: MoveDirection, from: string): TransitionEntry => moved(`The new screen pushes the old one off, coming from the ${from}.`, (t) => push({ direction, duration: t.duration, ease: t.ease }));
 
+/** An entry for a flat transition: the tuning's duration is each half, its colour the blocks'. */
+function flatly(description: string, make: (o: FlatOptions) => Transition): TransitionEntry {
+  return { kind: 'flat', description, create: (t = {}) => make({ in: t.duration, out: t.duration, color: t.color, message: t.message }) };
+}
+
 function build() {
   return {
     // ── basic ───────────────────────────────────────────────────────────────
@@ -70,6 +80,19 @@ function build() {
     fadeToBlack: { kind: 'basic', description: 'Out to black, in from black.', create: (t = {}) => fadeThrough({ color: t.color ?? 0x000000, in: t.duration, out: t.duration }) },
     fadeToWhite: { kind: 'basic', description: 'Out to white, in from white.', create: (t = {}) => fadeThrough({ color: t.color ?? 0xffffff, in: t.duration, out: t.duration }) },
     morph: { kind: 'basic', description: 'The background stays: the old objects animate away, the new ones in.', create: (t = {}) => morph({ duration: t.duration }) },
+    // ── flat: hard rectangles close over the screen, with a message if there is one ──
+    panelWipe: flatly('A flat panel crosses the screen from the left and leaves to the right.', (o) => panelWipe(o)),
+    panelDrop: flatly('A flat panel drops over the screen and leaves through the floor.', (o) => panelWipe({ ...o, direction: 'down' })),
+    bars: flatly('Stacked bars shoot in from both sides one after another, and on out.', (o) => bars(o)),
+    shutter: flatly('Upright slats widen until they touch, then thin away.', (o) => shutter(o)),
+    seam: flatly('Two panels meet on an upright line and part again.', (o) => seam(o)),
+    seamHorizontal: flatly('Two panels meet on a level line, from the top and the bottom, and part again.', (o) => seam({ ...o, axis: 'horizontal' })),
+    plate: flatly('A framed plate grows from the middle until it covers the screen, then folds flat.', (o) => plate(o)),
+    aperture: flatly('Four panels close a square window on the middle of the screen and open one again.', (o) => aperture(o)),
+    gridRows: flatly('Squares fill the screen in reading order and clear the same way.', (o) => grid({ ...o, order: 'rows' })),
+    gridDiagonal: flatly('Squares fill the screen from the top-left corner and clear the same way.', (o) => grid({ ...o, order: 'diagonal' })),
+    gridPoint: flatly('Squares fill the screen outwards from the middle and clear the same way.', (o) => grid({ ...o, order: 'point' })),
+    band: flatly('The screen shuts on a coloured band; the message runs along it, repeated.', (o) => band(o)),
     // ── moves (two snapshots, any renderer) ─────────────────────────────────
     crossfade: moved('The old screen fades into the new one (no shader: the fallback of all the others).', (t) => crossfade({ duration: t.duration, ease: t.ease })),
     slideLeft: slid('left', 'right'),

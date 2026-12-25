@@ -31,6 +31,20 @@ vi.mock('pixi.js', async (original) => {
   return { ...pixi, Mesh, Geometry, Shader, GlProgram };
 });
 
+// The flat transitions draw their blocks with pixi-silk, which wants a document: here a block is a Container.
+vi.mock('pixi-silk', async () => {
+  const { Container: C } = await import('pixi.js');
+  class SilkGraphics extends C {
+    rect(): this {
+      return this;
+    }
+    fill(): this {
+      return this;
+    }
+  }
+  return { SilkGraphics };
+});
+
 import { Container, RendererType, Texture, TextureSource } from 'pixi.js';
 import {
   SHADER_INFO,
@@ -292,7 +306,7 @@ describe('TRANSITIONS', () => {
     for (const name of names) {
       const entry = TRANSITIONS[name];
       expect(entry.description.length, name).toBeGreaterThan(8);
-      expect(['basic', 'move', 'shader', 'cover']).toContain(entry.kind);
+      expect(['basic', 'flat', 'move', 'shader', 'cover']).toContain(entry.kind);
     }
     expect(() => transition('nope' as never)).toThrow(/no transition "nope"/);
   });
