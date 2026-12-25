@@ -1,142 +1,126 @@
 # Loading screens
 
-From the first paint to the first spin the player sees the Artube loader, then your own screen if
-you add one, then the intro cards, then the game. Each screen is put on the page under the one
-that is leaving, so no frame shows the bare page.
-
-| `loader` option | Default | What it does |
-| --- | --- | --- |
-| `artube` | `true` | The Artube loading screen. Turn it off only where the platform has agreed to it. |
-| `studio` | none | Your own screen after it: options for the built-in splash, or a screen object of your own. |
-| `manual` | `false` | `true`: the game calls `ctx.loader.done()` itself. Otherwise the core calls it once the view is mounted. |
-
-## The Artube loader (default)
-
-`artubePartnerLoader()`, the Vite plugin of `@artube/loader`, writes the platform's screen into
-`index.html`. The core drives its progress bar across the boot and fades it. It is mandatory on
-Artube. Without the plugin the boot still runs and warns in the console.
-
-The core sets progress 0.7 before `mountView` and 0.9 after it. A game with `manual: true` maps
-its own loading in between with `ctx.loader.setProgress(p)`. A value below the last one is
-ignored.
-
-## Your own screen after it
-
-A studio logo or title over the game's backdrop, blurred, with a progress bar. When loading ends
-the blur clears and the logo and the dark veil fade. It is DOM and CSS, so it is up before the
-renderer exists.
+The player sees the Artube loader, then your studio screens in order, then the intro. Each screen
+is shown under the one that leaves, so no frame shows the bare page.
 
 ```ts
+import { createArtubeGame } from '@artubeplate/core';
+import { createCanvasLoader, textureBar } from '@artubeplate/core/loader';
+
 createArtubeGame({
   loader: {
     manual: true,
-    studio: {
-      logo: '/studio.svg',              // or an element of your own, or only a `title`
-      background: '/splash.webp',       // the same picture the game draws as its backdrop
-      caption: (p) => `${Math.round(p * 100)}%`,
-      blur: 18,
-      dim: 0.45,
-      accent: '#ffd36b',
-      bar: { width: 280, height: 4 },   // or false for none
-      minMs: 900,
-      exit: 'unblur',                   // or 'fade'
-      exitMs: 650,
-    },
+    // On the page before the renderer exists. One screen, or a list.
+    studio: { title: 'Moonrise', background: '/splash.webp', from: 0.15, exit: 'fade' },
+  },
+  mountView: async (host, ctx) => {
+    const art = await Assets.load(['backdrop.webp', 'bar-track.png', 'bar-fill.png']);
+    const backdrop = new Sprite(art['backdrop.webp']);      // the game's own backdrop
+    ctx.app.stage.addChild(backdrop);
+    ctx.loader.add(createCanvasLoader({                     // takes over from here
+      app: ctx.app,
+      backdrop,
+      mascot: { view: fox, animations: { enter: 'wave', idle: 'idle', exit: 'jump' } },
+      bar: textureBar(art['bar-track.png'], art['bar-fill.png']),
+      slides: [{ title: 'load.ways.title', text: 'load.ways.text' }],
+    }));
+    await loadAssets(assets, { onProgress: (p) => ctx.loader.setProgress(0.7 + 0.2 * p) });
+    const scene = new Scene(host, ctx, { backdrop });
+    scene.startAfter(ctx.loader.done());                    // the intro enters as the screen leaves
+    return scene;
   },
 });
 ```
 
+## `loader`
+
 | Option | Default | What it does |
 | --- | --- | --- |
-| `from` | `0.6` with the Artube loader, `0` without | Boot progress at which this screen takes over. `1` shows it only when everything is loaded, for `minMs`. |
-| `logo` | none | An image URL, or an element of your own. |
-| `title` | none | Set in type when there is no logo. |
-| `background` | none | The picture behind. Without one the screen is `color` and leaves with a fade. |
-| `blur`, `dim` | `18`, `0.45` | Blur of the picture in px, and the darkness over it. |
-| `color` | `#0b0d10` | Behind the picture, and the whole screen without one. |
-| `accent` | white | The bar and the caption. |
-| `font` | the page's | Family of the title and the caption. |
-| `logoWidth` | `320` | Widest the logo gets. |
-| `bar` | on | The progress bar. `false` for none. |
+| `artube` | `true` | The Artube loading screen, first. It is mandatory on Artube. Turn it off only where the platform has agreed. |
+| `studio` | none | Your screens after it: one or a list. Each is options for the DOM splash, or a screen object of your own. |
+| `manual` | `false` | `true`: the game calls `ctx.loader.done()`. Otherwise the core calls it once the view is mounted. |
+
+`artubePartnerLoader()` from `@artube/loader` writes the Artube screen into `index.html`. Without
+the plugin the boot still runs and warns in the console.
+
+## The chain
+
+Every screen has `from`: the boot progress, 0 to 1, at which it takes over. The core reports 0.05
+at the start, 0.35 connected, 0.55 with a session, 0.7 before `mountView` and 0.9 after it. A
+screen gets its own progress, 0 to 1 over its stretch.
+
+Without `from` the first studio screen starts at 0.6 next to the Artube loader and at 0 without
+it, and later ones share the rest evenly. `from: 0.15` makes the Artube loader a short preloader.
+`from: 1` is a logo beat, shown for `minMs` when everything is loaded.
+
+`ctx.loader.add(screen, from?)` joins a screen while the boot runs. Without `from` it takes over
+now. `ctx.loader.done()` resolves when the last screen starts to show what is under it.
+`ctx.loader.gone` resolves when it is off the page.
+
+## The DOM splash
+
+A logo or title over a blurred picture, a bar and slides. It is DOM and CSS, so it is up before
+the renderer.
+
+| Option | Default | What it does |
+| --- | --- | --- |
+| `logo`, `title` | none | An image URL or an element. The title is set in type when there is no logo. |
+| `background` | none | The picture behind. Without one the screen is `color`. |
+| `blur`, `dim`, `color` | `18`, `0.45`, `#0b0d10` | Blur in px, the darkness over the picture, the colour behind it. |
+| `accent`, `font`, `logoWidth` | white, the page's, `320` | Bar and caption colour, font family, widest logo. |
+| `bar` | on | `false` for none, or `{ width, height, radius, track }`. Square by default. |
 | `caption` | none | A line under the bar: a string, or a function of the progress. |
+| `slides`, `slideMs` | none, `4000` | Slides of `{ title, text, picture }`. A press shows the next, and so does the timer. `false` turns the timer off. |
 | `minMs` | `900` | Least time on screen. |
-| `exit` | `unblur` with a background, else `fade` | How it leaves. |
-| `exitMs` | `650` | How long the exit takes. |
-| `className` | none | Your class on the root: restyle `.ap-splash__logo`, `__bar`, `__caption`, `__title` from your own CSS. |
-| `host` | `document.body` | Where it mounts. |
+| `exit`, `exitMs` | `unblur` with a background, `650` | `unblur` clears the blur into the game's picture. Use `fade` when another loading screen follows. In a list, every screen but the last fades by default. |
+| `className`, `host` | none, `document.body` | Your class on the root (`.ap-splash__logo`, `__bar`, `__caption`, `__title`, `__slides`), and where it mounts. |
 
-Players who ask for reduced motion get a short fade and no blur animation.
+`studioSplash(look)` from `@artubeplate/core/vite` writes the same screen into `index.html`, on the
+page from the first paint. Give `loader.studio` the same look. With `artube: false`, also take
+`artubePartnerLoader()` out of `vite.config.ts`.
 
-### The hand-over
+## The canvas screen
 
-`ctx.loader.done()` resolves when what is underneath starts to show, before the screen is gone.
-For the `unblur` exit that is when the picture is sharp and the screen begins to fade. Start the
-intro on it:
+`createCanvasLoader` from `@artubeplate/core/loader` draws on the game's canvas. Make it in
+`mountView` once its few pictures are loaded. A game that does not import the entry ships none of
+it. It needs `pixi-silk`.
 
-```ts
-scene.startAfter(ctx.loader.done());   // the template does this
-await ctx.loader.gone;                 // only if something must wait until the screen is off the page
-```
+| Option | Default | What it does |
+| --- | --- | --- |
+| `app` | required | `ctx.app`. |
+| `backdrop` | none | A display object the game owns. Blurred while loading, sharp again when the screen leaves. It stays where the game put it. One with no parent is added under the screen and left there. |
+| `blur`, `dim`, `color` | `12`, `0.6`, `#0b0d10` | Blur of the backdrop, and the veil over it. |
+| `accent`, `ink`, `font` | `#dcfa43`, `#f3f6e8`, the kit's typography | Colours and the font family. |
+| `mascot` | none | A display object, or `{ view, animations, onEnter, onProgress, onExit, keep, size }`. |
+| `bar` | `flatBar()` | A bar, a function `(progress) => void`, options for the flat bar, or `false`. |
+| `caption` | none | A text or message key, or a function of the progress. |
+| `slides`, `slideMs` | none, `4000` | Slides of `{ title, text, picture, inlines }`. A press anywhere shows the next. |
+| `minMs`, `exitMs` | `900`, `650` | Least time on screen, and the exit's length. |
+| `layout` | `canvasLoaderLayout` | `(parts, size) => void` to place the parts yourself. |
 
-The game must have drawn its backdrop by then, and `background` must be that same picture.
+| Bar | What it is |
+| --- | --- |
+| `flatBar({ width, height, color, track, stroke })` | A flat square bar. |
+| `textureBar(track, fill)` | Two textures. The fill is revealed from its left edge. |
+| `spineBar(spine, { animation, duration })` | One Spine animation held at the progress's place in it. |
+| `spineBar(spine, { steps: ['a', 'b', 'c'] })` | One animation per stretch of the progress. |
+| `{ view, update(progress) }` | Your own. |
 
-## Your own screen instead of the Artube loader
+A mascot's `animations` are Spine animation names: `enter` plays once, `idle` loops, `exit` plays
+as the screen leaves. The hooks work for any display object. The screen destroys the mascot, the
+bar and the slide pictures when it leaves. `keep: true` gives the mascot back.
 
-Only where the platform has agreed to it.
+A slide's `title` and `text` go through the game's messages: a key is shown in the session's
+language, any other string as written ([LANGUAGES.md](./LANGUAGES.md)). `{coin}` in a `text` shows
+`inlines.coin.object` inside the line.
 
-```ts
-createArtubeGame({ loader: { artube: false, studio: { logo: '/studio.svg', background: '/splash.webp' } } });
-```
+On the exit the parts fade, the veil lifts and the blur clears over `exitMs`. Then `done()`
+resolves. Players who ask for reduced motion get a bar that jumps and a short fade.
 
-Take `artubePartnerLoader()` out of `vite.config.ts` too. To have your screen on the page from the
-first paint, write it into `index.html` at build time. At run time the game takes that element
-over.
+## A screen of your own
 
-```ts
-// vite.config.ts
-import { artubeplate, studioSplash } from '@artubeplate/core/vite';
+Any object with `show()`, `setProgress(p)` and `hide()` is a screen (`LoaderScreen`). Optional:
+`from`, `minMs`, `remove()` for a boot error, and `revealAfterMs`, how long into the exit the game
+underneath shows. Give it to `loader.studio` or to `ctx.loader.add()`.
 
-plugins: [
-  studioSplash({ logo: '/studio.svg', background: '/splash.webp', accent: '#ffd36b' }),
-  artubeplate(),
-],
-```
-
-`logo` and `background` are paths as you would write them in `index.html`. Give `loader.studio`
-the same look. The plugin also works with the Artube loader, whose screen is above yours until it
-leaves.
-
-## A loader that is entirely yours
-
-Anything with `show`, `setProgress` and `hide` is a loading screen.
-
-```ts
-import type { LoaderScreen } from '@artubeplate/core';
-
-const mine: LoaderScreen & { from?: number } = {
-  from: 0.6,
-  minMs: 1200,
-  show() { /* put it on screen, possibly under a screen that is about to leave */ },
-  setProgress(p) { /* 0..1 over the stretch of the boot it covers */ },
-  async hide() { /* play the exit, resolve when it is off */ },
-  revealAfterMs: 400,   // how long into the exit the game underneath starts to show
-};
-
-createArtubeGame({ loader: { studio: mine } });
-```
-
-`createArtubeGame` takes one studio screen. For several in a row, build a `GameLoader` yourself:
-
-```ts
-import { GameLoader, createStudioSplash } from '@artubeplate/core';
-
-new GameLoader([
-  { screen: publisherLogo, from: 0 },
-  { screen: createStudioSplash({ title: 'Studio' }), from: 0.5 },
-]);
-```
-
-## If the boot fails
-
-A game that cannot start removes every loading screen at once and shows the boot's own notice. A
-custom screen may give `remove()` for that. Without it `hide()` is called.
+A game that cannot start removes every screen at once and shows the boot's own notice.
