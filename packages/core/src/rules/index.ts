@@ -150,7 +150,7 @@ export interface IntroSlideSpec {
   badge?: string;
 }
 
-/** "Paw Scatter" → "Paw Scatters" (a name that already ends in s is left alone). */
+/** "Scatter" → "Scatters" (a name that already ends in s is left alone). */
 const plural = (name: string): string => (/s$/i.test(name) ? name : `${name}s`);
 
 const listOf = (xs: string[]): string => (xs.length < 2 ? (xs[0] ?? '') : `${xs.slice(0, -1).join(', ')} or ${xs[xs.length - 1]}`);
