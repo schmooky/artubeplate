@@ -463,11 +463,15 @@ export class GameDriver {
 
   // ── pressing ────────────────────────────────────────────────────────────────
 
-  /** Show where the driver is about to press (with `marker`). */
-  async mark(x: number, y: number, label: string): Promise<void> {
+  /**
+   * Show where the driver presses (with `marker`). The ring comes up a moment before the press, so
+   * a viewer sees it land. With `lead` false the press is not held back: one aimed at a moment of
+   * a round (a stop, a skip) must land in it, and the ring stays on screen after it.
+   */
+  async mark(x: number, y: number, label: string, lead = true): Promise<void> {
     if (!this.options.marker) return;
     await this.page.evaluate(([px, py, text]) => (window as unknown as { __ARTUBEPLATE_MARK__?: (x: number, y: number, l: string) => void }).__ARTUBEPLATE_MARK__?.(px, py, text), [x, y, label] as const).catch(() => undefined);
-    await sleep(this.options.markerMs ?? 350);
+    if (lead) await sleep(this.options.markerMs ?? 350);
   }
 
   /** A line of text on the video, above the game's state (with `marker`). */
@@ -481,11 +485,11 @@ export class GameDriver {
   }
 
   /** Click a control for real, in the middle of the rectangle the game reports for it. False when it is not on screen. */
-  async click(id: string, label = id): Promise<boolean> {
+  async click(id: string, label = id, lead = true): Promise<boolean> {
     const c = await this.control(id);
     if (!c?.rect || !c.visible) return false;
     const { x, y } = this.centre(c.rect);
-    await this.mark(x, y, label);
+    await this.mark(x, y, label, lead);
     await this.page.mouse.click(x, y);
     return true;
   }
@@ -522,14 +526,14 @@ export class GameDriver {
     const c = (await this.control('stop')) ?? (await this.control('spin'));
     if (!c?.rect || !c.visible || !c.enabled) return this.act('stop');
     const { seq } = await this.state();
-    await this.click(c.id, 'stop');
+    await this.click(c.id, 'stop', false);
     return (await this.after(seq, (e) => e.type === 'turbo' && e.what === 'skip')) ? { ok: true } : { ok: false, reason: 'the click on the round button stopped nothing' };
   }
 
   /** Skip what is playing, as a tap on the game does. */
   async skip(): Promise<BridgeResult> {
     const c = await this.control('game');
-    if (c?.rect) await this.mark(this.centre(c.rect).x, this.centre(c.rect).y, 'skip');
+    if (c?.rect) await this.mark(this.centre(c.rect).x, this.centre(c.rect).y, 'skip', false);
     return this.act('skip');
   }
 
