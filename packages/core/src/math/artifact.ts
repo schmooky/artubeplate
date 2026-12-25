@@ -117,9 +117,10 @@ export async function loadArtifact(baseUrl: string, opts: LoadArtifactOptions = 
   };
 
   const byName = new Map(manifest.settings.gameModes.map((g) => [g.name, g]));
+  // The map keeps the manifest's order whichever mode's files arrive first, so a list of modes reads the same on every run.
   const modes = new Map<string, LoadedMode>();
-  await Promise.all(
-    manifest.modes.map(async (m) => {
+  const loaded = await Promise.all(
+    manifest.modes.map(async (m): Promise<LoadedMode> => {
       const gm = byName.get(m.name)!;
       const rows = splitLines(utf8.decode(await readBytes(m.weights)));
       const books = new BookLines(rows.length, () => readBytes(m.events), `mode "${m.name}" books`);
@@ -132,7 +133,7 @@ export async function loadArtifact(baseUrl: string, opts: LoadArtifactOptions = 
         cumulative[i] = total;
         multipliers[i] = Number(mult);
       });
-      modes.set(m.name, {
+      return {
         name: m.name,
         type: gm.type ?? 'None',
         cost: gm.cost,
@@ -143,9 +144,10 @@ export async function loadArtifact(baseUrl: string, opts: LoadArtifactOptions = 
         cumulative,
         totalWeight: total,
         books,
-      });
+      };
     }),
   );
+  for (const mode of loaded) modes.set(mode.name, mode);
   return { manifest, betCredit: manifest.settings.betCredit, modes, gameModes: clientGameModes(manifest) };
 }
 
