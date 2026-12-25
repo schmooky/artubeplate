@@ -31,6 +31,7 @@ export default defineConfig([
       silk: 'src/silk/cards.ts',
       analyze: 'src/analyze/index.ts',
       menu: 'src/menu/index.ts',
+      loader: 'src/loader/index.ts',
     },
     format: ['esm'],
     platform: 'browser',

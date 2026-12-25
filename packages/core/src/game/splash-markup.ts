@@ -21,7 +21,7 @@ export interface StudioSplashLook {
   dim?: number;
   /** The bar's and the caption's colour. Default white. */
   accent?: string;
-  /** The progress bar. Default true. An object sizes it. */
+  /** The progress bar. Default true. An object sizes it (`radius` default 0: square). */
   bar?: boolean | { width?: number; height?: number; radius?: number; track?: string };
   /** Widest the logo gets, in CSS pixels. Default 320 (and never over 60% of the screen). */
   logoWidth?: number;
@@ -44,16 +44,25 @@ export const SPLASH_CSS = `
 .ap-splash__veil { position: absolute; inset: 0; background: #000; opacity: var(--ap-splash-dim, 0.45); transition: opacity var(--ap-splash-exit, 650ms) ease; }
 .ap-splash__center { position: relative; display: flex; flex-direction: column; align-items: center; gap: 28px; padding: 24px; max-width: 100%; transition: opacity calc(var(--ap-splash-exit, 650ms) * 0.6) ease, transform var(--ap-splash-exit, 650ms) ease; }
 .ap-splash__logo { display: block; width: min(var(--ap-splash-logo, 320px), 60vw); max-height: 40vh; object-fit: contain; }
-.ap-splash__title { margin: 0; font-family: var(--ap-splash-font, inherit); font-weight: 900; font-size: clamp(28px, 7vw, 64px); line-height: 1.05; letter-spacing: 0.04em; text-transform: uppercase; text-align: center; text-shadow: 0 2px 18px rgba(0, 0, 0, 0.5); }
-.ap-splash__bar { width: min(var(--ap-splash-bar-w, 260px), 70vw); height: var(--ap-splash-bar-h, 6px); border-radius: var(--ap-splash-bar-r, 999px); background: var(--ap-splash-track, rgba(255, 255, 255, 0.18)); overflow: hidden; }
+.ap-splash__title { margin: 0; font-family: var(--ap-splash-font, inherit); font-weight: 900; font-size: clamp(28px, 7vw, 64px); line-height: 1.05; letter-spacing: 0.04em; text-transform: uppercase; text-align: center; }
+.ap-splash__bar { width: min(var(--ap-splash-bar-w, 260px), 70vw); height: var(--ap-splash-bar-h, 6px); border-radius: var(--ap-splash-bar-r, 0); background: var(--ap-splash-track, rgba(255, 255, 255, 0.18)); overflow: hidden; }
 .ap-splash__bar > i { display: block; width: 100%; height: 100%; border-radius: inherit; background: currentColor; transform-origin: 0 50%; transform: scaleX(0); transition: transform 0.25s ease-out; }
 .ap-splash__caption { min-height: 1.2em; font-family: var(--ap-splash-font, inherit); font-weight: 700; font-size: 13px; line-height: 1.2; letter-spacing: 0.14em; text-transform: uppercase; opacity: 0.85; font-variant-numeric: tabular-nums; }
+.ap-splash__slides { display: grid; width: min(var(--ap-splash-slides, 420px), 84vw); text-align: center; font-family: var(--ap-splash-font, inherit); color: #f3f6e8; cursor: pointer; user-select: none; -webkit-user-select: none; }
+.ap-splash__slide { grid-area: 1 / 1; display: grid; gap: 10px; justify-items: center; align-content: start; opacity: 0; visibility: hidden; transition: opacity 0.18s linear, visibility 0s 0.18s; }
+.ap-splash__slide.is-on { opacity: 1; visibility: visible; transition: opacity 0.18s linear; }
+.ap-splash__slide img { display: block; max-width: 100%; max-height: 22vh; object-fit: contain; }
+.ap-splash__slide b { font-weight: 800; font-size: clamp(18px, 4.6vw, 26px); line-height: 1.15; }
+.ap-splash__slide span { font-weight: 500; font-size: clamp(13px, 3.4vw, 16px); line-height: 1.4; opacity: 0.82; }
+.ap-splash__pips { display: flex; gap: 6px; justify-content: center; }
+.ap-splash__pips > i { width: 14px; height: 4px; background: #f3f6e8; opacity: 0.28; }
+.ap-splash__pips > i.is-on { background: var(--ap-splash-accent, #fff); opacity: 1; }
 .ap-splash.is-leaving { pointer-events: none; }
 .ap-splash.is-leaving .ap-splash__bg { filter: blur(0); transform: scale(1); }
 .ap-splash.is-leaving .ap-splash__veil { opacity: 0; }
 .ap-splash.is-leaving .ap-splash__center { opacity: 0; transform: translateY(-8px) scale(0.98); }
 .ap-splash.is-gone { opacity: 0; transition: opacity 0.35s ease; }
-@media (prefers-reduced-motion: reduce) { .ap-splash__bg, .ap-splash__center, .ap-splash__bar > i { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .ap-splash__bg, .ap-splash__center, .ap-splash__bar > i, .ap-splash__slide, .ap-splash__slide.is-on { transition: none; } }
 `;
 
 const esc = (s: string): string => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');

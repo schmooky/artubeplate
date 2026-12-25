@@ -45,7 +45,7 @@ import { BAR_COPY, buildSpec, buyCardsFor, baseModeOf } from './spec';
 import { ENGLISH, loadCopy, say, setCurrentCopy, type Copy, type MessageVars } from '../i18n';
 import { frcChoice, frcNotice, rememberFrcChoice } from './frc';
 import { domHudPort, hudDirection, livesPips } from './hudAdapter';
-import { createGameLoader, type GameLoader, type LoaderOptions } from './loader';
+import { createGameLoader, studioScreens, type GameLoader, type LoaderOptions } from './loader';
 import { bootScreen } from './bootError';
 import { gamificationView, startGamification, type GamificationOptions, type GamificationView } from './gamification';
 import { autoplayLoop } from './autoplay';
@@ -825,8 +825,8 @@ export function createArtubeGame<T = unknown, V = unknown, P = unknown>(options:
     // A portrait game: the column first, so the loading screens, the HUD and the scene start in it.
     if (opts.orientation === 'portrait' && !portrait) {
       const { mountPortrait } = await import('./portrait');
-      const studio = opts.loader?.studio;
-      const fallbackBackdrop = studio && !('show' in studio) ? studio.background : undefined;
+      // The first studio splash's picture stands at the sides until the game gives its own.
+      const fallbackBackdrop = studioScreens(opts.loader).map((s) => ('show' in s ? undefined : s.background)).find(Boolean);
       const font = opts.font ?? themeFont(opts.config);
       portrait = mountPortrait({
         ...opts.portrait,

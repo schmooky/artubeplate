@@ -14,7 +14,7 @@
 
 import type { ViewportRect } from '../scenes/smart';
 import { directionOf } from '../ui/direction';
-import type { LoaderOptions, LoaderScreen } from './loader';
+import { studioScreens, type LoaderOptions, type LoaderScreen } from './loader';
 import { SPLASH_ID } from './splash-markup';
 
 /** `any`: the game lays out for any screen (the default). `portrait`: an upright game only. */
@@ -333,10 +333,11 @@ export function mountPortrait(options: MountPortraitOptions = {}): PortraitFrame
       apply();
     },
     loaderOptions(loader) {
-      const studio = loader?.studio;
+      const studio = studioScreens(loader);
       // A screen of the game's own mounts where it likes; one written into index.html is in the column already.
-      if (!loader || !studio || isScreen(studio) || studio.host || doc.getElementById(SPLASH_ID)) return loader;
-      return { ...loader, studio: { ...studio, host: column } };
+      if (!loader || !studio.length) return loader;
+      const adopted = !!doc.getElementById(SPLASH_ID);
+      return { ...loader, studio: studio.map((s, i) => (isScreen(s) || s.host || (adopted && i === 0) ? s : { ...s, host: column })) };
     },
     bindHud(hud) {
       // open-slot-ui sets the orientation from the window on every resize; the column is upright.
