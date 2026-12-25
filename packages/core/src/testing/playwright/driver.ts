@@ -74,6 +74,20 @@ export interface PageProblem {
   text: string;
   /** It happened before the game was ready. */
   duringLoad: boolean;
+  /** Where an uncaught error was thrown, as the page gives it. */
+  stack?: string;
+  /** What the page was fetching at that moment, and what it had just fetched: paths, newest last. */
+  loading?: string[];
+  loaded?: string[];
+}
+
+/** A page problem as text: the error, where it was thrown, and what the page was fetching then. */
+export function describeProblem(p: PageProblem): string {
+  const lines = [`  ${p.kind}: ${p.text}`];
+  for (const line of (p.stack ?? '').split('\n').slice(0, 14)) if (line.trim() && !line.includes(p.text)) lines.push(`      ${line.trim()}`);
+  if (p.loading?.length) lines.push(`      still fetching: ${p.loading.join(', ')}`);
+  if (p.loaded?.length) lines.push(`      just fetched: ${p.loaded.join(', ')}`);
+  return lines.join('\n');
 }
 
 export interface PlayedRound {
@@ -186,14 +200,33 @@ export class GameDriver {
     this.page = page;
     this.options = options;
     const ignored = (text: string): boolean => (options.ignoreErrors ?? []).some((p) => (typeof p === 'string' ? text.includes(p) : p.test(text)));
+    // What the page is fetching, so an error during load can say what was on its way in.
+    const pending = new Set<string>();
+    const done: string[] = [];
+    const path = (url: string): string => {
+      try {
+        const u = new URL(url);
+        return u.pathname + u.search;
+      } catch {
+        return url;
+      }
+    };
+    page.on('request', (r) => pending.add(path(r.url())));
+    const over = (url: string): void => {
+      const p = path(url);
+      if (pending.delete(p) && done.push(p) > 8) done.shift();
+    };
+    page.on('requestfinished', (r) => over(r.url()));
+    page.on('requestfailed', (r) => over(r.url()));
+    const now = (): Pick<PageProblem, 'loading' | 'loaded'> => ({ loading: [...pending].slice(-8), loaded: [...done] });
     page.on('console', (m) => {
       if (m.type() !== 'error') return;
       const text = m.text();
-      if (!ignored(text)) this.problems.push({ kind: 'console', text, duringLoad: this.loading });
+      if (!ignored(text)) this.problems.push({ kind: 'console', text, duringLoad: this.loading, ...now() });
     });
     page.on('pageerror', (e) => {
       const text = e.message;
-      if (!ignored(text)) this.problems.push({ kind: 'pageerror', text, duringLoad: this.loading });
+      if (!ignored(text)) this.problems.push({ kind: 'pageerror', text, duringLoad: this.loading, ...(e.stack ? { stack: e.stack } : {}), ...now() });
     });
   }
 
@@ -256,7 +289,7 @@ export class GameDriver {
     if (this.options.scenarios?.length) await this.scenarios(this.options.scenarios);
     if (opts.strict !== false) {
       const bad = this.problems.filter((p) => p.duringLoad);
-      if (bad.length) throw new Error(`the game logged ${bad.length} error${bad.length === 1 ? '' : 's'} while it loaded (TRC 23):\n${bad.map((p) => `  ${p.kind}: ${p.text}`).join('\n')}`);
+      if (bad.length) throw new Error(`the game logged ${bad.length} error${bad.length === 1 ? '' : 's'} while it loaded (TRC 23):\n${bad.map(describeProblem).join('\n')}`);
     }
     return state;
   }
