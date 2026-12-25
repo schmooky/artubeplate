@@ -1,0 +1,105 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://unpkg.com/@artubeplate/core/theme.schema.json",
+  "title": "artubeplate studio theme",
+  "description": "One file for the look of a game built on artubeplate. Every key is optional: one left out keeps the kit's default.",
+  "type": "object",
+  "additionalProperties": false,
+  "definitions": {
+    "color": {
+      "type": "string",
+      "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+      "format": "color"
+    },
+    "weight": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000
+    }
+  },
+  "properties": {
+    "$schema": { "type": "string" },
+    "color": {
+      "description": "Colours by role, as #rgb or #rrggbb.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "ground": { "$ref": "#/definitions/color", "description": "What everything stands on: the page, the loading screens, the bar's plate, the menu's veil, a transition's cover." },
+        "surface": { "$ref": "#/definitions/color", "description": "Panels: the menu, the bar's sheets, an intro card. Raised parts are this, mixed a step toward the text colour." },
+        "line": { "$ref": "#/definitions/color", "description": "Hairlines: the menu's dividers, the stroke of an intro card, the edge of the bar's buttons." },
+        "text": { "$ref": "#/definitions/color", "description": "Body text and titles." },
+        "muted": { "$ref": "#/definitions/color", "description": "Captions and what is switched off." },
+        "accent": { "$ref": "#/definitions/color", "description": "What is on, selected or pressed, and the loading bar." },
+        "onAccent": { "$ref": "#/definitions/color", "description": "Text on the accent." },
+        "feature": { "$ref": "#/definitions/color", "description": "The second colour: the buy button and the free spins." },
+        "onFeature": { "$ref": "#/definitions/color", "description": "Text on the feature colour." },
+        "danger": { "$ref": "#/definitions/color", "description": "A destructive action." }
+      }
+    },
+    "font": {
+      "description": "The game's one font family.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "family": { "type": "string", "minLength": 1, "description": "The CSS family name, as the font files or the package register it." },
+        "package": { "type": "string", "minLength": 1, "description": "An npm package whose main file is the font's CSS, such as @fontsource/montserrat." },
+        "files": {
+          "description": "Font files of your own. The Vite plugin emits each with a hashed name and an @font-face rule.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["path"],
+            "properties": {
+              "path": { "type": "string", "pattern": "\\.(woff2|woff|ttf|otf)$", "description": "Relative to the theme file." },
+              "weight": {
+                "description": "One weight (700) or the range of a variable font (\"200 700\"). Default 400.",
+                "oneOf": [{ "$ref": "#/definitions/weight" }, { "type": "string", "pattern": "^\\d{1,4}( \\d{1,4})?$" }]
+              },
+              "style": { "enum": ["normal", "italic"], "description": "Default normal." }
+            }
+          }
+        },
+        "weights": {
+          "description": "The weight each kind of text is set in.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "body": { "$ref": "#/definitions/weight", "description": "Body copy of the menu. Default 400." },
+            "strong": { "$ref": "#/definitions/weight", "description": "Bold runs in the menu. Default 700." },
+            "heading": { "$ref": "#/definitions/weight", "description": "Headings of the menu. Default 700." },
+            "display": { "$ref": "#/definitions/weight", "description": "Announcers and baked text. Default 900." }
+          }
+        },
+        "extraWeights": {
+          "description": "Weights the game's own canvas text draws with: loaded and baked with the others.",
+          "type": "array",
+          "items": { "$ref": "#/definitions/weight" }
+        },
+        "fallback": { "type": "string", "minLength": 1, "description": "Families after yours in the stack. Default: system-ui, sans-serif." },
+        "glyphs": { "type": "string", "description": "Characters beyond basic Latin that the game shows: loaded, baked and checked against the font." }
+      }
+    },
+    "shape": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "radius": { "type": "number", "minimum": 0, "maximum": 999, "description": "Corner radius in pixels: the bar's buttons and cards, the menu, the intro cards, the loading bar." },
+        "stroke": { "type": "number", "minimum": 0, "maximum": 32, "description": "Width of a hard stroke in pixels: the edge of an intro card." }
+      }
+    },
+    "motion": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "press": { "type": "number", "minimum": 0.5, "maximum": 1, "description": "Scale of a bar button while it is pressed. 1 turns the squash off. Default 0.94." },
+        "hover": { "type": "number", "minimum": 0, "maximum": 1, "description": "White laid over a hovered bar button, 0 to 1. Default 0.08." },
+        "spinRate": { "type": "number", "minimum": 0, "maximum": 10, "description": "Turns per second of the spin glyph while a round runs. Default 0." },
+        "menuOpen": { "type": "number", "minimum": 0, "maximum": 5000, "description": "Milliseconds the menu takes to open. Default 240." },
+        "menuClose": { "type": "number", "minimum": 0, "maximum": 5000, "description": "Milliseconds the menu takes to close. Default 170." },
+        "menuSlide": { "type": "number", "minimum": 0, "maximum": 500, "description": "Pixels the menu travels as it opens. Default 24." },
+        "toggle": { "type": "number", "minimum": 0, "maximum": 5000, "description": "Milliseconds of a switch in the menu. Default 140." }
+      }
+    }
+  }
+}

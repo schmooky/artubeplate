@@ -135,6 +135,11 @@
       "import": "./dist/loader.js",
       "default": "./dist/loader.js"
     },
+    "./theme": {
+      "types": "./dist/theme.d.ts",
+      "import": "./dist/theme.js",
+      "default": "./dist/theme.js"
+    },
     "./analyze": {
       "types": "./dist/analyze.d.ts",
       "import": "./dist/analyze.js",
@@ -150,10 +155,16 @@
       "import": "./dist/node.js",
       "default": "./dist/node.js"
     },
+    "./client": {
+      "types": "./client.d.ts"
+    },
+    "./theme.schema.json": "./theme.schema.json",
     "./package.json": "./package.json"
   },
   "files": [
     "dist",
+    "client.d.ts",
+    "theme.schema.json",
     "README.md",
     "LICENSE"
   ],

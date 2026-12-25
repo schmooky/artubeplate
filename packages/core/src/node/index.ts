@@ -14,6 +14,9 @@ export * from './write';
 export * from './fromStake';
 export * from './pack';
 export * from './config';
+// The studio theme file: read, probe its fonts, compile (docs/THEME.md).
+export { compileThemeFile, fontPackageFaces, probeTheme, themeModuleSource, themeTsSource, type CompiledThemeFile, type ThemeFontFace } from '../theme/node';
+export { readFontFile, type FontFileInfo } from '../theme/font-file';
 
 /** Validate an artifact folder on disk exactly as the Hub would. */
 export function validateDir(dir: string, opts?: ValidateOptions): Promise<ValidationReport> {

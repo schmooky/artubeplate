@@ -32,6 +32,7 @@ export default defineConfig([
       analyze: 'src/analyze/index.ts',
       menu: 'src/menu/index.ts',
       loader: 'src/loader/index.ts',
+      theme: 'src/theme/index.ts',
     },
     format: ['esm'],
     platform: 'browser',
