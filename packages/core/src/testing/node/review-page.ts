@@ -237,8 +237,19 @@ td.n{white-space:nowrap}
 .card>header .tag{margin-left:auto}
 .split{display:grid;grid-template-columns:minmax(0,3fr) minmax(280px,2fr)}
 @media(max-width:900px){.split{grid-template-columns:1fr}}
-video{display:block;width:100%;background:#000;border-right:2px solid var(--text)}
-@media(max-width:900px){video{border-right:0;border-bottom:2px solid var(--text)}}
+.media{border-right:2px solid var(--text);background:#000}
+@media(max-width:900px){.media{border-right:0;border-bottom:2px solid var(--text)}}
+video{display:block;width:100%;background:#000;cursor:pointer}
+.vbar{display:flex;gap:8px;align-items:center;padding:6px 10px;border-top:2px solid var(--text);background:var(--panel)}
+.vbar button{font:700 12px/1.5 ui-monospace,Menlo,Consolas,monospace;text-transform:uppercase;background:transparent;color:var(--text);border:2px solid var(--text);padding:1px 8px;cursor:pointer;white-space:nowrap}
+.vbar button:hover{background:var(--lime);border-color:var(--lime);color:#0b0b0b}
+.vbar .play{min-width:64px}
+.vbar .time{color:var(--dim);font-size:12px;white-space:nowrap}
+.scrub{flex:1;min-width:60px;-webkit-appearance:none;appearance:none;height:14px;margin:0;background:transparent;cursor:pointer}
+.scrub::-webkit-slider-runnable-track{height:4px;background:var(--line)}
+.scrub::-webkit-slider-thumb{-webkit-appearance:none;width:8px;height:14px;margin-top:-5px;background:var(--lime)}
+.scrub::-moz-range-track{height:4px;background:var(--line)}
+.scrub::-moz-range-thumb{width:8px;height:14px;background:var(--lime);border:0}
 .novideo{padding:40px 16px;color:var(--dim);border-right:2px solid var(--text)}
 .side{padding:14px 16px}
 .side dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0 0 14px}
@@ -298,6 +309,25 @@ for (const card of document.querySelectorAll('.card')) {
   video.addEventListener('timeupdate', move);
   video.addEventListener('seeked', move);
   video.addEventListener('loadedmetadata', () => seek(from));
+  // the bar under the video
+  const play = card.querySelector('.play'), scrub = card.querySelector('.scrub'), time = card.querySelector('.time');
+  const presses = (card.dataset.presses || '').split(',').filter(Boolean).map(Number);
+  const one = (s) => (isFinite(s) ? s : 0).toFixed(1);
+  const toggle = () => (video.paused ? video.play() : video.pause());
+  const show = () => {
+    time.textContent = one(video.currentTime) + ' / ' + one(video.duration) + ' s';
+    if (isFinite(video.duration) && video.duration > 0) scrub.value = String(Math.round((video.currentTime / video.duration) * 1000));
+    play.textContent = video.paused ? 'Play' : 'Pause';
+  };
+  play.addEventListener('click', toggle);
+  video.addEventListener('click', toggle);
+  scrub.addEventListener('input', () => { if (isFinite(video.duration)) video.currentTime = (Number(scrub.value) / 1000) * video.duration; });
+  // jump to just after a press lands: its ring is on screen by then, and for a while after
+  const now = () => video.currentTime * 1000 - offset;
+  const jump = (t) => { if (t !== undefined) { video.pause(); seek(t + 80); } };
+  card.querySelector('.next').addEventListener('click', () => jump(presses.find((p) => p > now() - 40)));
+  card.querySelector('.prev').addEventListener('click', () => jump(presses.filter((p) => p < now() - 120).pop()));
+  for (const name of ['timeupdate', 'seeked', 'play', 'pause', 'loadedmetadata', 'durationchange']) video.addEventListener(name, show);
 }
 `;
 
@@ -337,10 +367,12 @@ function card(c: ReviewCase): string {
     ['Presses', inputs.length ? inputs.map((e) => (e.type === 'input' ? e.action : '')).join(', ') : 'none'],
   ];
   const media = c.video
-    ? `<video src="${esc(c.video)}" controls preload="metadata" playsinline muted></video>`
+    ? // The page's own bar under the picture: the browser's controls lie over the bottom of the
+      // video, which is where a game keeps its buttons and where most presses land.
+      `<div class="media"><video src="${esc(c.video)}" preload="metadata" playsinline muted></video><div class="vbar"><button type="button" class="play">Play</button><button type="button" class="prev" title="The press before this moment">&lt; press</button><button type="button" class="next" title="The next press">press &gt;</button><input class="scrub" type="range" min="0" max="1000" value="0" aria-label="Position in the video"><span class="time mono">0.0 / 0.0 s</span></div></div>`
     : `<div class="novideo">No video was recorded for this case.</div>`;
   const lanes = c.timeline ? lanesSvg(c.timeline, round) : '';
-  return `<section class="card${v.ok ? '' : ' bad'}" id="${anchor(c.id)}" data-offset="${Math.round(c.videoOffsetMs)}">
+  return `<section class="card${v.ok ? '' : ' bad'}" id="${anchor(c.id)}" data-offset="${Math.round(c.videoOffsetMs)}" data-presses="${inputs.map((e) => Math.round(e.t)).join(',')}">
 <header><h3>${esc(tier)}${c.variant === 'skips' ? ', with a press at every step' : ''}</h3><span class="id mono">${esc(c.id)}</span><span>${esc(t.mode)} ${esc(x(t.payout))}</span><span class="tag ${v.ok ? 'pass' : 'fail'}">${v.ok ? 'OK' : 'LOOK'}</span></header>
 <div class="split">
 ${media}

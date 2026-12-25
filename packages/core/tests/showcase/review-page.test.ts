@@ -83,6 +83,8 @@ describe('the page', () => {
     expect(html.match(/<section class="card/g)).toHaveLength(played.length);
     for (const c of played) {
       expect(html).toContain(`<video src="${c.video}"`);
+      // the browser's own controls would lie over the game's buttons: the page has its bar under the picture
+      expect(html).not.toMatch(/<video[^>]*\scontrols/);
       expect(html).toContain(`data-offset="1500"`);
     }
     expect(html).toContain('<dt>Math says</dt><dd>0.3x the bet = 0.30</dd>');
