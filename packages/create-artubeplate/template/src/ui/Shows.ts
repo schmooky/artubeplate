@@ -102,9 +102,14 @@ export class Shows {
     return this.card(totalScreen({ amount, note, format: this.o.format, tap: !auto }), auto);
   }
 
+  /** A win of `x` bets reaches a tier. */
+  isBig(amount: number, x: number): boolean {
+    return amount > 0 && winTierIndex(this.tiers, x) >= 0;
+  }
+
   /** A win of `x` bets that reaches a tier gets its card; a smaller one gets nothing here. */
   bigWin(amount: number, x: number): Promise<void> {
-    if (amount <= 0 || winTierIndex(this.tiers, x) < 0) return Promise.resolve();
+    if (!this.isBig(amount, x)) return Promise.resolve();
     return this.timed(bigWin({ amount, x, tiers: this.tiers, format: this.o.format }), CARD.hold, () => this.o.audio?.play('big-win', { bus: 'wins' }));
   }
 

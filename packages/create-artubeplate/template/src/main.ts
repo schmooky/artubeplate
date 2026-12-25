@@ -42,6 +42,10 @@ const fonts = ensureFonts(
 
 let scene: Scene | null = null;
 
+// The dev server only (./dev.ts): `window.__GAME__`, and the rounds the tests ask for by name.
+// The build Artube serves has neither: the import is not in it.
+const dev = import.meta.env.DEV ? await import('./dev') : null;
+
 const game = createArtubeGame<SpinModel, Scene, unknown>({
   config: GAME_CONFIG,
   // One family for the bar, the menu and the canvas text.
@@ -56,6 +60,9 @@ const game = createArtubeGame<SpinModel, Scene, unknown>({
   // Pure: payload → model.
   interpretBook,
   phases: makePhases(),
+  // The named rounds (src/game/scenarios.ts) for the kit's test bridge: its suites, the video
+  // review and an agent ask for `trigger` or `buyfs:cap` without knowing the math (docs/TESTING.md).
+  ...(dev ? { testing: { scenarios: dev.SCENARIOS } } : {}),
   // `manual`: the bar follows the sounds as they load (below), and the game says when it is in.
   loader: { manual: true },
   hudHost: document.getElementById('hud')!,
@@ -85,7 +92,6 @@ const game = createArtubeGame<SpinModel, Scene, unknown>({
   },
 });
 
-// `window.__GAME__` (./dev.ts), on the dev server only: the build Artube serves carries no debug handle.
-if (import.meta.env.DEV) void import('./dev').then((dev) => dev.installDevHandle(game, () => scene));
+dev?.installDevHandle(game, () => scene);
 // The paytable's tiles are drawn in the game's face: wait for it, then boot.
 void fonts.then(() => game.start()).catch((err) => console.error('[{{name}}] boot failed', err));

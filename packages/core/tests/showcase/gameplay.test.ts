@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 //
-// Whole rounds of the showcase, headless: its real phases and book reader on a stand-in scene, the
-// real HUD logic and round machine, the mock RGS playing the template's math, a virtual clock.
+// Whole rounds of a lines game, headless (tests/fixtures/lines-game and lines-math): its phases and
+// book reader on a stand-in scene, the real HUD logic and round machine, the mock RGS, a virtual clock.
 // Every test names the rows of Artube's checklist #2 it stands for (src/testing/trc.ts).
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -35,7 +35,10 @@ async function boot(options: ShowcaseOptions & { mock?: Parameters<typeof create
   return Object.assign(scenario, { standIn: made.standIn });
 }
 
-/** What the headless checks of the TRC manifest found, by their ref: e2e/trc.spec.ts folds it into the 68-row report. */
+/**
+ * What the headless checks of the TRC manifest found on the lines game, by their ref. The showcase's
+ * own TRC report takes its headless rows from press-run.test.ts; this file is the lines game's.
+ */
 const trcResults: Record<string, { status: 'pass' | 'fail'; note?: string }> = {};
 const trcDeclared = new Set<string>();
 /** A test that stands for a headless check of the manifest (src/testing/trc.ts, `h('<ref>')`). */
@@ -60,7 +63,7 @@ afterAll(() => {
   if ([...trcDeclared].some((ref) => !trcResults[ref])) return;
   const dir = join(__dirname, '../../node_modules/.artubeplate');
   mkdirSync(dir, { recursive: true });
-  writeFileSync(join(dir, 'trc-headless.json'), JSON.stringify(trcResults, null, 2));
+  writeFileSync(join(dir, 'trc-headless-lines.json'), JSON.stringify(trcResults, null, 2));
 });
 
 const spins = (events: TimelineEvent[]): number => events.filter((e) => e.type === 'request' && e.method === 'spin').length;

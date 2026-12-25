@@ -11,7 +11,11 @@
 // Rounds are asked for by name, never by row: the rows move every time the math is generated.
 
 import type { ArtubeGame } from '@artubeplate/core';
+import * as S from './game/scenarios';
 import type { ScenarioMode } from './game/scenarios';
+
+/** The named rounds, for the kit's test bridge (`createArtubeGame({ testing: { scenarios } })`). */
+export const SCENARIOS = S.SCENARIOS;
 
 interface Mock {
   rowsWhere(mode: string, pred: (mult: number, book: string) => boolean): Promise<number[]>;
@@ -20,11 +24,8 @@ interface Mock {
 
 export function installDevHandle(game: ArtubeGame, scene: () => { inspect(): object } | null): void {
   const core = game.inspect.bind(game);
-  // Loaded here, so the scenarios are in no build Artube serves.
-  const scenarios = import('./game/scenarios');
   /** Arm the mock with a round of that name; resolves to how many rows of the math match. */
   const force = async (name: string, mode: ScenarioMode = 'base'): Promise<number> => {
-    const S = await scenarios;
     const found = S.scenario(name, mode);
     const mock = game.network as unknown as Mock;
     const rows = await mock.rowsWhere(found.mode, S.predicateOf(found.where));
@@ -35,7 +36,8 @@ export function installDevHandle(game: ArtubeGame, scene: () => { inspect(): obj
   const play = async (name: string, mode: ScenarioMode = 'base'): Promise<boolean> =>
     (await force(name, mode)) > 0 && (mode === 'base' ? game.requestSpin() : game.requestBuy(mode));
   const handle = Object.assign(game, { inspect: () => ({ ...core(), ...scene()?.inspect() }), force, play });
-  Object.assign(window as unknown as Record<string, unknown>, { __GAME__: handle, __SCENARIOS__: scenarios });
+  // `__SCENARIOS__` is a promise of the module, as the tests read it.
+  Object.assign(window as unknown as Record<string, unknown>, { __GAME__: handle, __SCENARIOS__: Promise.resolve(S) });
   // The scene itself, for what `inspect()` does not say: `__SCENE__.intro?.promptUp`.
   Object.defineProperty(window, '__SCENE__', { get: scene, configurable: true });
 }

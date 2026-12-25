@@ -5,21 +5,24 @@
 import type { Cascade } from '../game/model';
 import { CASCADE } from '../timing';
 import { showWins } from './wins';
-import type { Ctx } from './types';
+import { step, type Ctx } from './types';
 
 export async function playCascade(ctx: Ctx, c: Cascade): Promise<void> {
   const scene = ctx.view;
   scene.cascade = c.index;
   // The step these wins are paid at is lit already (the cascade before lit it); a resumed round lights it here.
   void scene.trail.light(c.step);
-  await showWins(ctx, c);
+  await step(ctx, 'wins', showWins(ctx, c), { count: c.wins.length, cascade: c.index, multiplier: c.multiplier });
   if (!c.refilled) {
     scene.board.calm();
     return;
   }
   if (c.toWild.length) ctx.audio?.play('scatter', { bus: 'symbols', pitch: 0.8 });
-  await scene.board.leave(c.leave, c.toWild);
-  scene.ways.reset();
-  await Promise.all([scene.board.refill(c.leave, c.after, c.framesAfter), scene.trail.light(c.step + 1)]);
-  await scene.pace.wait(CASCADE.settle);
+  const fall = async (): Promise<void> => {
+    await scene.board.leave(c.leave, c.toWild);
+    scene.ways.reset();
+    await Promise.all([scene.board.refill(c.leave, c.after, c.framesAfter), scene.trail.light(c.step + 1)]);
+    await scene.pace.wait(CASCADE.settle);
+  };
+  await step(ctx, 'cascade', fall(), { label: `cascade ${c.index}`, toWild: c.toWild.length });
 }
