@@ -54,10 +54,11 @@ folder goes through `npm run math:from-stake -- <folder> --out math`.
 | `src/layout.ts` | Fits any board into the space the HUD leaves. |
 | `src/theme.ts`, `src/timing.ts` | Colours and durations. |
 | `src/locales/` | The game's own texts in 27 languages. |
+| `src/languages.json` | The languages the game speaks. Starts as `["en"]`. |
 
-The texts your math writes (symbol names, rules, mode names) are in English. To show them in
-another language, add their `math.*` keys to that language's file in `src/locales`, or cut
-`LANGUAGES` in `src/words.ts` to the languages you have. See
+The texts your math writes (symbol names, rules, mode names) are in English, so the game starts
+in English only. To add a language, put the `math.*` keys in its file in `src/locales`, then add
+its code to `src/languages.json`. `npx artubeplate trc check` names any key still in English. See
 [LANGUAGES.md](https://github.com/schmooky/artubeplate/blob/main/docs/LANGUAGES.md).
 
 On the dev server `window.__GAME__.play('trigger')` plays a named round, and

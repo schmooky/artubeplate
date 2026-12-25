@@ -18,7 +18,7 @@ export interface StaticCheckOptions {
   math?: string;
   /** Where its thumbnails are. Default `<root>/thumbnails`. */
   thumbnails?: string;
-  /** The languages the game claims (`GameConfig.languages`). Default: the kit's 27. */
+  /** The languages the game claims (`GameConfig.languages`). Default: the codes in `<root>/src/languages.json` when the game has that file, else the kit's 27. */
   languages?: readonly string[];
   /** Where its own texts are, a `<code>.json` per language. Default `<root>/src/locales`. */
   locales?: string;
@@ -131,6 +131,15 @@ async function languages(mathDir: string, localesDir: string, claimed: readonly 
   return { status: 'pass', note: `${codes.join(', ')}: ${Object.keys(EN).length} texts of the kit and ${own} of the game in each` };
 }
 
+/** The codes a game lists in `src/languages.json`, or null where it has no such list. */
+async function claimedLanguages(root: string): Promise<string[] | null> {
+  const raw = await readFile(join(root, 'src', 'languages.json'), 'utf8').catch(() => null);
+  if (raw === null) return null;
+  const list: unknown = JSON.parse(raw);
+  if (!Array.isArray(list) || !list.every((code) => typeof code === 'string')) throw new Error('src/languages.json must be a list of language codes, like ["en", "de"]');
+  return list as string[];
+}
+
 const guarded = async (run: () => Promise<TrcCheckResult>): Promise<TrcCheckResult> => {
   try {
     return await run();
@@ -146,6 +155,6 @@ export async function staticChecks(options: StaticCheckOptions): Promise<Record<
     [trcKey('static', 'thumbnails')]: await guarded(() => thumbnails(options.thumbnails ?? join(options.root, 'thumbnails'))),
     [trcKey('static', 'buy-options')]: await guarded(() => buyOptions(math)),
     [trcKey('static', 'math.rtp')]: await guarded(() => rtp(math)),
-    [trcKey('static', 'languages')]: await guarded(() => languages(math, options.locales ?? join(options.root, 'src', 'locales'), options.languages ?? KIT_LANGUAGES)),
+    [trcKey('static', 'languages')]: await guarded(async () => languages(math, options.locales ?? join(options.root, 'src', 'locales'), options.languages ?? (await claimedLanguages(options.root)) ?? KIT_LANGUAGES)),
   };
 }

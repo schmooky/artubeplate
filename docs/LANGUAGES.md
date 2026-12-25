@@ -104,6 +104,8 @@ The math's config writes symbol names, feature rules and intro slides in English
 artubeplate trc check --languages en,de --locales src/locales
 ```
 
+Without `--languages` the check takes the codes in `src/languages.json` when the game has that file, else all 27. The lines game has it and starts as `["en"]`: a math brought from outside writes its texts in English. Translate the math's keys in a language's file, add the code to the list, and the game speaks it.
+
 ## Fonts
 
 The kit's own text uses the browser's fonts, so every script is drawn. A game that draws text in its own face needs a fallback for the scripts the face lacks: end the font stack with `system-ui, sans-serif`. The example game's face has Latin only, and its Russian, Chinese, Japanese, Korean, Arabic, Hindi and the other languages of India come from the system that way. Its Vietnamese uses the system face for whole words, because the face has only some of the letters.

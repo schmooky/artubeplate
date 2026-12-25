@@ -97,6 +97,21 @@ describe('the showcase', () => {
     expect((await staticChecks({ root: TEMPLATE, locales: join(scratch, 'empty'), languages: ['en'] }))['static:languages']).toMatchObject({ status: 'pass' });
   });
 
+  it('the lines game claims the languages in its src/languages.json: English, and the row passes on them', async () => {
+    const lines = join(TEMPLATE, '..', 'template-lines');
+    expect((await staticChecks({ root: lines }))['static:languages']).toMatchObject({ status: 'pass', note: expect.stringMatching(/^en:/) });
+    // A language added to the list before the math's texts are translated fails, by key.
+    const claimed = await staticChecks({ root: lines, languages: ['en', 'de'] });
+    expect(claimed['static:languages']).toMatchObject({ status: 'fail', note: expect.stringContaining('math.') });
+  });
+
+  it('a src/languages.json that is not a list of codes fails the row with the reason', async () => {
+    const root = join(scratch, 'bad-list');
+    mkdirSync(join(root, 'src'), { recursive: true });
+    writeFileSync(join(root, 'src', 'languages.json'), '{"en": true}');
+    expect((await staticChecks({ root, math: join(TEMPLATE, 'math') }))['static:languages']).toMatchObject({ status: 'fail', note: expect.stringContaining('list of language codes') });
+  });
+
   it('its bonus can be bought, and its math passes the validator with every RTP inside 95 to 98%', async () => {
     const checks = await staticChecks({ root: TEMPLATE });
     expect(checks['static:buy-options']).toMatchObject({ status: 'pass' });
