@@ -23,8 +23,6 @@ Made by Dmitry Vasiliev. MIT.
 
 ## New in v4
 
-`main` holds 4.0. npm still has 3.0.0 until the release.
-
 - **Tests any game can run.** `conformance()` plays Artube's checklist in a browser and writes a
   report of its 68 rows. The showcase scores 61 passed, 0 failed, 7 for a person to check. A game
   with its own bar runs the same report. [docs/TESTING.md](docs/TESTING.md)

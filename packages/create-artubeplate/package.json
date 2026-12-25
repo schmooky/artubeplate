@@ -1,6 +1,6 @@
 {
   "name": "create-artubeplate",
-  "version": "3.0.0",
+  "version": "4.0.0",
   "description": "Scaffold an Artube RGS slot game on @artubeplate/core: `npm create artubeplate@latest`, optionally with your own math (`-- --math ./path`).",
   "keywords": [
     "artube",

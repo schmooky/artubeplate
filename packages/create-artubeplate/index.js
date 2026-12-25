@@ -30,7 +30,7 @@ export const TEMPLATES = {
 };
 
 // The @artubeplate/core range the scaffold pins (the template dev-links `workspace:*`).
-const CORE_VERSION = '^3.0.0';
+const CORE_VERSION = '^4.0.0';
 
 const isText = (n) => /\.(ts|tsx|js|jsx|mjs|cjs|json|html?|css|md|txt|ya?ml|svg|env|example)$/i.test(n) || n === '_gitignore' || n === '.gitignore';
 
