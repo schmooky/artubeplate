@@ -165,7 +165,7 @@ on the core runs every round and every platform rule. See
 - [docs/ANNOUNCERS.md](docs/ANNOUNCERS.md): announcers, big wins, the Spine announcer contract.
 - [docs/SPINE.md](docs/SPINE.md): Spine buttons.
 - [docs/NON_SLOT.md](docs/NON_SLOT.md): games that are not slots: what the core needs from one.
-- [docs/LANGUAGES.md](docs/LANGUAGES.md): the 18 languages a game speaks, narrowing the list, your own texts, the math's texts by key.
+- [docs/LANGUAGES.md](docs/LANGUAGES.md): the 27 languages a game speaks, nine of India and Urdu among them, the language from the launch URL, narrowing the list, your own texts, the math's texts by key.
 - [docs/FONTS.md](docs/FONTS.md): every way to put text on screen, loading order, glyph bakes, baked localized text.
 - [docs/ASSETS.md](docs/ASSETS.md): the asset pipeline, formats, resolutions, hashing, run-time caches, budgets.
 - [docs/ANALYZER.md](docs/ANALYZER.md): the math analyzer and how to read its report.

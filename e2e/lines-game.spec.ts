@@ -119,7 +119,7 @@ conformance({
   root: ROOT,
   headless: 'packages/core/node_modules/.artubeplate/trc-headless-lines.json',
   // The sample math writes its symbol names and its rules in English, and the game claims the
-  // kit's 18 languages. A studio translates its math's texts under their `math.*` keys in
+  // kit's 27 languages. A studio translates its math's texts under their `math.*` keys in
   // src/locales, or cuts LANGUAGES in src/words.ts (docs/LANGUAGES.md). Until then these two fail.
   known: { 48: KNOWN, 67: KNOWN },
   soakRounds: 20,

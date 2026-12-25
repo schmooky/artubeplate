@@ -76,6 +76,29 @@ describe('runtime', () => {
     expect(rt.language).toBe('de');
     expect(hubUrl(rt)).toBe('/api/rgs/slot?sessionId=s-1&game=n4f-stage');
   });
+  it('the language is the URL\'s: ?lng= first, then lang, language, locale, and only the language part of it', () => {
+    const lang = (q: string): string => readRuntime({ param: at(q) }).language;
+    for (const name of ['lng', 'lang', 'language', 'locale']) expect(lang(`${name}=ta`), name).toBe('ta');
+    expect(lang('lng=hi&lang=de&language=fr&locale=ja')).toBe('hi');
+    expect(lang('lang=de&language=fr&locale=ja')).toBe('de');
+    expect(lang('lng=&lang=bn')).toBe('bn');
+    for (const code of ['hi-IN', 'hi_IN', 'HI', 'Hi-in', '%20hi%20', 'hi-Deva-IN']) expect(lang(`lng=${code}`), code).toBe('hi');
+    expect(lang('lng=ur-PK')).toBe('ur');
+    expect(lang('lng=pa_IN')).toBe('pa');
+    // A code nobody has words for stays as sent here: the words, the rules and the disclaimer fall back to English.
+    expect(lang('lng=xx')).toBe('xx');
+    expect(lang('')).toBe('en');
+    expect(lang('lng=-IN')).toBe('en');
+  });
+  it("the browser's own language is never read: the URL decides, and no URL means English", () => {
+    vi.stubGlobal('navigator', { language: 'de-DE', languages: ['de-DE', 'fr'] });
+    try {
+      expect(readRuntime({ param: at('lng=hi-IN') }).language).toBe('hi');
+      expect(readRuntime({ param: at('') }).language).toBe('en');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
   it('no session (or ?mock=1) → the mock', () => {
     expect(readRuntime({ param: at('') }).mock).toBe(true);
     expect(readRuntime({ param: at('sessionId=x&mock=1') }).mock).toBe(true);

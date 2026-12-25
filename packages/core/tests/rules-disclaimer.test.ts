@@ -3,10 +3,11 @@
 // translated and shown in each.
 import { beforeAll, describe, expect, it } from 'vitest';
 import { LOCALE_LABELS } from '@open-slot-ui/core';
+import { KIT_LANGUAGES } from '../src/i18n';
 import { loadKitLanguages } from '../src/i18n/check';
 import { ARTUBE_DISCLAIMER, ARTUBE_DISCLAIMERS, buildSlotRules, disclaimerFor } from '../src/rules';
 
-const LANGUAGES = Object.keys(LOCALE_LABELS);
+const LANGUAGES = [...new Set([...Object.keys(LOCALE_LABELS), ...KIT_LANGUAGES])];
 const legal = (input: { language?: string; disclaimer?: string } = {}): string => {
   const block = (buildSlotRules({ slot: null, modes: [], title: 'T', ...input }).rules ?? []).find((b) => b.id === 'r-legal') as { text?: string } | undefined;
   return block?.text ?? '';
@@ -17,7 +18,8 @@ beforeAll(async () => void (await loadKitLanguages()));
 
 describe('the disclaimer of the rules (TRC row 48)', () => {
   it('has a text for every language the HUD has', () => {
-    expect(LANGUAGES.length).toBeGreaterThanOrEqual(18);
+    expect(LANGUAGES.length).toBeGreaterThanOrEqual(27);
+    expect(Object.keys(ARTUBE_DISCLAIMERS).sort()).toEqual([...LANGUAGES].sort());
     for (const code of LANGUAGES) expect(ARTUBE_DISCLAIMERS[code], `no disclaimer for "${code}"`).toBeTruthy();
   });
 
@@ -31,8 +33,8 @@ describe('the disclaimer of the rules (TRC row 48)', () => {
   it('says the same four things in each: every text names the RTP and has four sentences', () => {
     for (const [code, text] of Object.entries(ARTUBE_DISCLAIMERS)) {
       expect(text, code).toContain('RTP');
-      // Chinese and Japanese end a sentence with 。 and Hindi with the danda.
-      const sentences = text.split(/[.।](?:\s|$)|。/).filter((s) => s.trim());
+      // Chinese and Japanese end a sentence with 。, Hindi, Bengali and Punjabi with the danda, Urdu with its own stop.
+      const sentences = text.split(/[.।\u06d4](?:\s|$)|。/).filter((s) => s.trim());
       expect(sentences.length, `${code}: ${sentences.length} sentences`).toBe(4);
       expect(text.length, code).toBeGreaterThan(code === 'zh' || code === 'ja' || code === 'ko' ? 90 : 250);
       expect(text, code).not.toMatch(/[—–]/);
@@ -48,6 +50,12 @@ describe('the disclaimer of the rules (TRC row 48)', () => {
 
   it('falls back to English for a language it does not have', () => {
     for (const code of ['xx', 'sv', '', undefined, null]) expect(disclaimerFor(code)).toBe(ARTUBE_DISCLAIMER);
+  });
+
+  it('the nine the kit adds are found the same way', () => {
+    expect(disclaimerFor('ta-IN')).toBe(ARTUBE_DISCLAIMERS.ta);
+    expect(disclaimerFor('UR_pk')).toBe(ARTUBE_DISCLAIMERS.ur);
+    expect(disclaimerFor('hi-IN')).toBe(ARTUBE_DISCLAIMERS.hi);
   });
 
   it('is the last block of the rules, in the language asked for', () => {

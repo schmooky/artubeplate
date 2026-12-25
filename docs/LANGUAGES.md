@@ -1,17 +1,32 @@
 # Languages
 
-A game built on the kit speaks 18 languages with no work from the studio. The session's language comes from the launch URL (`?lng=de`, also `lang`, `language`, `locale`).
+A game built on the kit speaks 27 languages with no work from the studio. The session's language comes from the launch URL (`?lng=de`).
 
 | Code | Language | Code | Language | Code | Language |
 | --- | --- | --- | --- | --- | --- |
-| `en` | English | `tr` | Turkish | `hi` | Hindi |
-| `es` | Spanish | `zh` | Chinese | `id` | Indonesian |
-| `pt` | Portuguese | `ja` | Japanese | `vi` | Vietnamese |
-| `de` | German | `ar` | Arabic | `fi` | Finnish |
-| `fr` | French | `pl` | Polish | `it` | Italian |
-| `ru` | Russian | `ko` | Korean | `nl` | Dutch |
+| `en` | English | `ar` | Arabic | `nl` | Dutch |
+| `es` | Spanish | `pl` | Polish | `bn` | Bengali |
+| `pt` | Portuguese | `ko` | Korean | `ta` | Tamil |
+| `de` | German | `hi` | Hindi | `te` | Telugu |
+| `fr` | French | `id` | Indonesian | `mr` | Marathi |
+| `ru` | Russian | `vi` | Vietnamese | `gu` | Gujarati |
+| `tr` | Turkish | `fi` | Finnish | `kn` | Kannada |
+| `zh` | Chinese | `it` | Italian | `ml` | Malayalam |
+| `ja` | Japanese | `pa` | Punjabi (Gurmukhi) | `ur` | Urdu |
 
 The translations are machine written. Have a native speaker check each language before a release.
+
+## The language of a session
+
+The launch URL names it. Nothing else is read, the browser's own language included.
+
+| In the URL | The session is in |
+| --- | --- |
+| `?lng=hi` | Hindi. `lng` is Artube's name. `lang`, `language` and `locale` are read too, in that order, and the first one with a value wins. |
+| `?lng=hi-IN`, `hi_IN`, `HI` | Hindi. Only the part before `-` or `_` counts, in any case. |
+| no parameter, or an empty one | English |
+| `?lng=sv`, a code with no texts | English everywhere, the disclaimer included |
+| `?lng=ta` in a game with `languages: ['en', 'hi']` | English everywhere, the disclaimer included |
 
 ## What is translated
 
@@ -25,7 +40,7 @@ A language is shown only when the whole game speaks it. A session in a language 
 
 ```ts
 createArtubeGame({
-  languages: ['en', 'de'], // default: all 18
+  languages: ['en', 'de'], // default: all 27
 });
 ```
 
@@ -91,15 +106,50 @@ artubeplate trc check --languages en,de --locales src/locales
 
 ## Fonts
 
-The kit's own text uses the browser's fonts, so every script is drawn. A game that draws text in its own face needs a fallback for the scripts the face lacks: end the font stack with `system-ui, sans-serif`. The example game's face has Latin only, and its Russian, Chinese, Japanese, Korean, Arabic and Hindi come from the system that way. Its Vietnamese uses the system face for whole words, because the face has only some of the letters.
+The kit's own text uses the browser's fonts, so every script is drawn. A game that draws text in its own face needs a fallback for the scripts the face lacks: end the font stack with `system-ui, sans-serif`. The example game's face has Latin only, and its Russian, Chinese, Japanese, Korean, Arabic, Hindi and the other languages of India come from the system that way. Its Vietnamese uses the system face for whole words, because the face has only some of the letters.
 
-Arabic is laid out right to left: the bar and the menu mirror, and the rules align right.
+Arabic and Urdu are laid out right to left: the bar and the menu mirror, and the rules align right.
+
+## Indian languages and Urdu
+
+Hindi and Marathi are written in Devanagari. Bengali, Tamil, Telugu, Gujarati, Kannada, Malayalam and Punjabi each have a script of their own. Urdu uses the Arabic script. All of them need shaping: letters join into conjuncts, and some vowel signs sit before or around the consonant they follow.
+
+The browser shapes every text of the kit, on the page and on the canvas.
+
+| Text | Drawn by | Shaping |
+| --- | --- | --- |
+| The HTML bar and the dialogs | The page | The browser's |
+| The canvas menu, the canvas bar, the announcers, the loading screen, the example game's cards | `SilkText`, `SilkRichText`, `drawText` of pixi-silk | Each word is drawn whole through the browser's canvas, then kept as one glyph |
+| The intro and the text roles of `ui` | Pixi `Text` | The browser's canvas. Letter spacing is zero for these scripts, because spacing pulls a word apart. |
+
+Two limits of pixi-silk to know about. A word longer than 16 letter groups is cut in two glyphs, and no word of the kit's texts is that long. A style with `letterSpacing` spreads whole words, never the letters of one.
+
+Fonts are the device's. Android, iOS, macOS and Windows 10 and later carry a face for each of these scripts. A device with none draws empty boxes, and no test of the kit covers such a device. A game that must not depend on the device ships the face itself: install the Noto face of the script from npm, load it only in a session of that language, and put its family in the stack before `system-ui`.
+
+```ts
+if (LANGUAGE === 'ta') await import('@fontsource-variable/noto-sans-tamil');
+```
+
+| Script | Package | Download for a session in it |
+| --- | --- | --- |
+| Devanagari (`hi`, `mr`) | `@fontsource-variable/noto-sans-devanagari` | 117 kB |
+| Bengali | `@fontsource-variable/noto-sans-bengali` | 106 kB |
+| Tamil | `@fontsource-variable/noto-sans-tamil` | 50 kB |
+| Telugu | `@fontsource-variable/noto-sans-telugu` | 121 kB |
+| Gujarati | `@fontsource-variable/noto-sans-gujarati` | 110 kB |
+| Kannada | `@fontsource-variable/noto-sans-kannada` | 89 kB |
+| Malayalam | `@fontsource-variable/noto-sans-malayalam` | 88 kB |
+| Gurmukhi (`pa`) | `@fontsource-variable/noto-sans-gurmukhi` | 33 kB |
+| Arabic (`ur`, `ar`) | `@fontsource-variable/noto-sans-arabic` | 162 kB |
+
+Sizes are the script's own WOFF2 file of version 6.0.0. Other sessions download nothing. Wait for the face before the first text is drawn ([FONTS.md](./FONTS.md#loading-order)).
 
 ## Add a language
 
 1. Copy `en.ts` to `<code>.ts` in `packages/core/src/i18n/` and translate the values.
 2. Add the code to `KIT_LANGUAGES` and to the loaders in `index.ts`.
 3. Add the disclaimer to `packages/core/src/rules/disclaimer.ts`.
-4. Run `pnpm exec vitest run tests/i18n.test.ts` in `packages/core`.
+4. Add the code to the game's `src/locales/` when the game has texts of its own.
+5. Run `pnpm exec vitest run tests/i18n.test.ts tests/rules-disclaimer.test.ts` in `packages/core`.
 
 A game can also bring a language the kit lacks: name it in `languages` and give all its texts in `messages`. The check then lists every kit key it still needs.

@@ -53,7 +53,7 @@ folder goes through `npm run math:from-stake -- <folder> --out math`.
 | `src/ui/` | The cards: free spins, retrigger, total, big win, top win. |
 | `src/layout.ts` | Fits any board into the space the HUD leaves. |
 | `src/theme.ts`, `src/timing.ts` | Colours and durations. |
-| `src/locales/` | The game's own texts in 18 languages. |
+| `src/locales/` | The game's own texts in 27 languages. |
 
 The texts your math writes (symbol names, rules, mode names) are in English. To show them in
 another language, add their `math.*` keys to that language's file in `src/locales`, or cut
