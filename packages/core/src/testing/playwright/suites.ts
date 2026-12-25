@@ -373,6 +373,8 @@ export function sessionSuite(options: ConformanceOptions = {}): void {
       const after = await game.waitIdle(30_000);
       expect(after.balance).toBeCloseTo(before.balance - before.bet * loss.cost, 6);
       expect(spinsIn((await game.timeline({ since: before.seq })).events)).toBe(1);
+      // The game offers the round it missed once it is idle: answer that too, then play on.
+      await dismiss(game);
       taken(await game.spin(), 'the next spin');
       await game.finishRound();
     });

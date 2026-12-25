@@ -704,9 +704,13 @@ export function createArtubeGame<T = unknown, V = unknown, P = unknown>(options:
 
   /** Resolve once the round machine is back at idle (or after `ms`). */
   const whenIdle = async (ms = 8000): Promise<boolean> => {
-    const until = Date.now() + ms;
-    while (fsm && fsm.current !== 'idle' && Date.now() < until) await new Promise((r) => setTimeout(r, 50));
-    return fsm?.current === 'idle';
+    if (!fsm) return false;
+    // In the same task as the machine's step to idle: what follows (an offer to watch the last
+    // round) is up before the player can press the bar that idle has just opened.
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    await Promise.race([fsm.entered('idle'), new Promise<void>((r) => (timer = setTimeout(r, ms)))]);
+    clearTimeout(timer);
+    return fsm.current === 'idle';
   };
 
   /** A restored round the player has not seen (a reload mid-animation) → offer the replay. */

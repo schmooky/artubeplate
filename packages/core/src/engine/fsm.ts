@@ -121,6 +121,7 @@ export class FSM<T = unknown, V = unknown, P = unknown> {
   private ctx: PhaseContext<T, V, P> | null = null;
   private readonly byName = new Map<string, Phase<T, V, P>>();
   private _current = '';
+  private readonly waiting = new Map<string, Array<() => void>>();
 
   /** Later phases with the same `name` win, so a game's Present overrides the default. */
   constructor(phases: Phase<T, V, P>[]) {
@@ -139,12 +140,31 @@ export class FSM<T = unknown, V = unknown, P = unknown> {
     return this.byName.has(name);
   }
 
+  /**
+   * Resolves when the machine is in `name`: at once when it is there, else in the same task as
+   * the transition into it, before any input can land. Polling `current` leaves a gap in which
+   * the bar is already open.
+   */
+  entered(name: string): Promise<void> {
+    if (this._current === name) return Promise.resolve();
+    return new Promise((resolve) => {
+      const list = this.waiting.get(name) ?? [];
+      list.push(resolve);
+      this.waiting.set(name, list);
+    });
+  }
+
   async transition(name: string): Promise<void> {
     if (!this.ctx) throw new Error('[FSM] not bound to a context');
     const next = this.byName.get(name);
     if (!next) throw new Error(`[FSM] unknown phase: ${name}`);
     this.byName.get(this._current)?.exit?.(this.ctx);
     this._current = name;
+    const waiting = this.waiting.get(name);
+    if (waiting) {
+      this.waiting.delete(name);
+      for (const resolve of waiting) resolve();
+    }
     await next.enter(this.ctx);
   }
 }

@@ -206,3 +206,42 @@ describe('a round that throws still ends (playGuarded)', () => {
     expect(stores.balance.balance.get()).toBe(102);
   });
 });
+
+describe('FSM.entered', () => {
+  const machine = (log: string[]) => {
+    const fsm = new FSM<unknown, null, unknown>([
+      { name: 'a', enter: async () => void log.push('a enters') },
+      {
+        name: 'b',
+        enter: async () => {
+          log.push('b enters');
+          await new Promise((r) => setTimeout(r, 5));
+          log.push('b settled');
+        },
+      },
+    ]);
+    fsm.bind({} as PhaseContext<unknown, null, unknown>);
+    return fsm;
+  };
+
+  it('resolves at once for the phase the machine is in', async () => {
+    const fsm = machine([]);
+    await fsm.transition('a');
+    await expect(Promise.race([fsm.entered('a').then(() => 'now'), new Promise((r) => setTimeout(() => r('late'), 0))])).resolves.toBe('now');
+  });
+
+  it('resolves in the same task as the step into the phase: before a timer or an input can run', async () => {
+    const log: string[] = [];
+    const fsm = machine(log);
+    await fsm.transition('a');
+    void fsm.entered('b').then(() => log.push('waiter'));
+    void fsm.entered('b').then(() => log.push('second waiter'));
+    setTimeout(() => log.push('next task'), 0);
+    await fsm.transition('b');
+    expect(log).toEqual(['a enters', 'b enters', 'waiter', 'second waiter', 'next task', 'b settled']);
+    // One step answers each waiter once: a later step into the same phase starts clean.
+    await fsm.transition('a');
+    await fsm.transition('b');
+    expect(log.filter((l) => l === 'waiter')).toHaveLength(1);
+  });
+});
