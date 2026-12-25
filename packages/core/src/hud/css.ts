@@ -1,3 +1,4 @@
+import { upper } from '../i18n';
 // Reading computed CSS values into numbers the Silk painter can use. Pure functions, no DOM: the
 // mirror hands them the strings `getComputedStyle` returns, the tests hand them literals.
 //
@@ -132,11 +133,11 @@ export function rotateAbout(x: number, y: number, cx: number, cy: number, angle:
 export function applyTextTransform(text: string, transform: string | null | undefined): string {
   switch (transform) {
     case 'uppercase':
-      return text.toUpperCase();
+      return upper(text);
     case 'lowercase':
       return text.toLowerCase();
     case 'capitalize':
-      return text.replace(/(^|\s)(\S)/g, (_, space: string, ch: string) => space + ch.toUpperCase());
+      return text.replace(/(^|\s)(\S)/g, (_, space: string, ch: string) => space + upper(ch));
     default:
       return text;
   }

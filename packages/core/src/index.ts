@@ -11,3 +11,7 @@ export * from './stores/index';
 export * from './currency/index';
 export * from './game/index';
 export { artubeplateSkinCss } from './skin/index';
+// The languages: docs/LANGUAGES.md
+export { KIT_LANGUAGES, EN, ENGLISH, createCopy, loadCopy, loadKitMessages, kitMessages, currentCopy, setCurrentCopy, copyFor, primaryLanguage, say, sayDefault, upper, type Copy, type Dictionary, type KitLanguage, type LoadCopyOptions, type MessageKey, type Messages, type MessageVars } from './i18n/index';
+export { mathKey, mathTexts } from './i18n/math';
+export { languageGaps, languageGapsNote, loadKitLanguages, type LanguageGap, type LanguageGapsInput } from './i18n/check';

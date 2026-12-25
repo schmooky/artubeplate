@@ -24,6 +24,7 @@ import { SmartViewport } from './smart';
 import type { SceneDirector } from './director';
 import { drawPanel, label } from '../ui/components';
 import { typography } from '../ui/typography';
+import { say } from '../i18n';
 
 export interface PromptSceneOptions {
   /** The director: what it shows when this scene arrives becomes the grey backdrop, and its
@@ -92,7 +93,7 @@ export abstract class PromptScene extends SceneContainer {
     this.viewport = new SmartViewport(() => ({ x: 0, y: 0, width: this.size.width, height: this.size.height }));
     this.canvas = SmartContainer.canvas({ portrait: [1080, 1920], landscape: [1920, 1080] }, { viewport: this.viewport, label: `${id}-canvas` });
     const touch = typeof window !== 'undefined' && 'ontouchstart' in window;
-    this.prompt = label('prompt', base.continueLabel ?? (touch ? 'Tap to continue' : 'Click to continue'));
+    this.prompt = label('prompt', base.continueLabel ?? say(touch ? 'intro_tap' : 'intro_click'));
     this.promptPart.addChild(this.prompt);
     this.canvas.addChild(this.promptPart);
     this.addChild(this.dark, this.canvas);
@@ -376,7 +377,7 @@ export class TotalWinScene extends PromptScene {
 
   constructor(private readonly opts: TotalWinOptions) {
     super('total-win', opts);
-    this.titleText = opts.titleArt ?? label('bigWin', opts.title ?? 'Total win', { fontSize: 150 });
+    this.titleText = opts.titleArt ?? label('bigWin', opts.title ?? say('announce.totalWin'), { fontSize: 150 });
     this.titlePart.addChild(this.titleText);
     this.amountText = label('bigWinAmount', opts.format(opts.amount), { fontSize: 200 });
     this.finalWidth = this.amountText.width;

@@ -8,6 +8,7 @@
 // sandboxed iframe) only means the offer is shown again.
 
 import type { FreeRoundCampaign } from '../rgs/protocol';
+import { currentCopy, say } from '../i18n';
 
 export type FrcChoice = 'accepted' | 'declined';
 
@@ -70,10 +71,13 @@ export interface FrcNotice {
  */
 export function frcNotice(c: FreeRoundCampaign, kind: 'offer' | 'resume', format: (n: number) => string): FrcNotice {
   const started = c.roundsLeft < c.roundsTotal;
-  const count = started ? `${c.roundsLeft} of ${c.roundsTotal} free rounds left` : `${c.roundsLeft} free round${c.roundsLeft === 1 ? '' : 's'}`;
-  const won = started && c.totalWin > 0 ? ` Won so far: ${format(c.totalWin)}.` : '';
-  const until = kind === 'offer' && c.validTo ? ` Play before ${campaignExpiry(c.validTo).toLocaleString()}.` : '';
-  const message = `You have ${count} at ${format(c.bet)} per round.${won}${until}`;
-  if (kind === 'resume') return { title: 'Free rounds', message, actions: [{ label: 'Continue', primary: true }] };
-  return { title: 'Free rounds', message, actions: [{ label: started ? 'Continue' : 'Play now', primary: true }, { label: 'Later' }] };
+  const bet = format(c.bet);
+  const copy = currentCopy();
+  const message = copy.join([
+    started ? say('frc.offer.left', { left: c.roundsLeft, total: c.roundsTotal, bet }) : say(c.roundsLeft === 1 ? 'frc.offer.one' : 'frc.offer.other', { count: c.roundsLeft, bet }),
+    started && c.totalWin > 0 && say('frc.won', { amount: format(c.totalWin) }),
+    kind === 'offer' && !!c.validTo && say('frc.until', { date: campaignExpiry(c.validTo).toLocaleString() }),
+  ]);
+  if (kind === 'resume') return { title: say('frc.title'), message, actions: [{ label: say('notice.continue'), primary: true }] };
+  return { title: say('frc.title'), message, actions: [{ label: started ? say('notice.continue') : say('frc.play'), primary: true }, { label: say('frc.later') }] };
 }

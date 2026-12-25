@@ -29,6 +29,7 @@ import type { AnnounceContext, Announcement } from '../announce-stage';
 import type { WinPresetOptions } from './big-win';
 import { climb, punch, shade } from './parts';
 import { announcerTheme, tierLook, type ResolvedTheme } from './theme';
+import { say, sayDefault, upper } from '../../i18n';
 
 export interface NeonWinOptions extends WinPresetOptions {
   /** The marquee bulbs around the frame. Default true. */
@@ -127,7 +128,7 @@ export function neonWin(o: NeonWinOptions): Announcement {
     shown = i;
     const look = tierLook(theme, i);
     drawFrame(frame, look.glow, theme);
-    title.text = ((i >= 0 ? tiers[i]?.title : undefined) ?? o.plainTitle ?? 'WIN').toUpperCase();
+    title.text = upper(sayDefault((i >= 0 ? tiers[i]?.title : undefined) ?? o.plainTitle ?? say('win_uc')));
     title.outline = { width: 124 * 0.035, color: look.glow };
     title.shadow = { color: look.glow, alpha: 0.95, blur: 124 * 0.15, offsetY: 0 };
     amount.outline = { width: 96 * 0.035, color: look.accent };

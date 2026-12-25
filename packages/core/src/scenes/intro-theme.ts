@@ -14,6 +14,7 @@
 
 import type { TextStyleOptions } from 'pixi.js';
 import type { IntroOrientation } from './intro-layout';
+import { say } from '../i18n';
 
 export type IntroLook = 'plate' | 'framed' | 'glass' | 'minimal';
 
@@ -222,7 +223,7 @@ export function resolveIntroTheme(theme: IntroLook | IntroTheme | undefined, acc
     padding: t.padding ?? base.padding,
     frame: t.frame ?? base.frame,
     fonts: t.fonts ?? {},
-    prompt: { tap: t.prompt?.tap ?? 'Tap to continue', click: t.prompt?.click ?? 'Click to continue', motion: t.prompt?.motion ?? 'pulse' },
+    prompt: { tap: t.prompt?.tap ?? say('intro_tap'), click: t.prompt?.click ?? say('intro_click'), motion: t.prompt?.motion ?? 'pulse' },
     highlight: t.highlight ?? 'numbers',
     bleed: Math.max(0, Math.min(0.4, t.bleed ?? base.bleed)),
     rays: t.rays ?? base.rays,

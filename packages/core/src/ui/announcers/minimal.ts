@@ -23,6 +23,7 @@ import type { AnnounceContext, Announcement } from '../announce-stage';
 import type { WinPresetOptions } from './big-win';
 import { climb, punch, recolor, rise, rule, shade, type } from './parts';
 import { announcerTheme, tierLook } from './theme';
+import { sayDefault, upper } from '../../i18n';
 
 export interface MinimalWinOptions extends WinPresetOptions {
   /** A faint dark patch behind, for a busy background. Default false. */
@@ -59,7 +60,7 @@ export function minimalWin(o: MinimalWinOptions): Announcement {
     if (i === shown) return;
     shown = i;
     const look = tierLook(theme, i);
-    caption.text = ((i >= 0 ? tiers[i]?.title : undefined) ?? o.plainTitle ?? '').toUpperCase();
+    caption.text = upper(sayDefault((i >= 0 ? tiers[i]?.title : undefined) ?? o.plainTitle ?? ''));
     recolor(caption, [look.title[0] ?? 0xffffff]);
     line.tint = look.accent;
   };

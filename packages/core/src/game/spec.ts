@@ -9,6 +9,10 @@ import { rulesKit, type GameConfig, type RulesKit } from './config';
 import { currencyFor } from '../currency';
 import { buildSlotRules, parseSlotConfig, rulesGaps, rulesGapsMessage, type RulesExtras } from '../rules';
 import { keyboardless, type HudChannel } from '../menu/keyboard';
+import { createCopy, currentCopy, EN, kitMessages, shownLanguage, volatilityWord, type Copy } from '../i18n';
+import { mathKey } from '../i18n/math';
+
+export { shownLanguage } from '../i18n';
 
 /**
  * The bar's own English copy (BONUS BUY, BUY BONUS, PRESS PLAY TO SPIN!, BALANCE…) from
@@ -19,25 +23,30 @@ const HUD_COPY: Record<string, string> = Object.fromEntries(
   Object.entries(LABEL_KEYS as Record<string, { en?: string }>).flatMap(([key, entry]) => (entry.en ? [[key, entry.en]] : [])),
 );
 
-/** The game's messages over the HUD copy; the session language falls back to English, key by key. */
-export function messagesFor(language: string, messages: Record<string, Record<string, string>> = {}): Record<string, Record<string, string>> {
-  const en = { ...HUD_COPY, ...messages.en };
-  return { ...messages, en, [language]: { ...en, ...messages[language] } };
-}
+/** The bar library's English labels: the lowest layer of every text. */
+export const BAR_COPY: Readonly<Record<string, string>> = HUD_COPY;
 
 /**
- * The language the game shows for a session: the session's own when the game has messages for it
- * (`GameConfig.messages`), else English, which every other key falls back to. Artube's TRC asks
- * both: the disclaimer translated in each language a game supports (row 48), and English used
- * where English is the only one (row 67), so the rules do not end in a paragraph of a language
- * the rest of the game does not speak.
+ * The words of a game for a language from what is in memory, with no download: the kit's file for
+ * the language when it was loaded, the game's `messages`. `createArtubeGame` loads them first
+ * (`loadCopy`) and passes the result; this is what a test or a tool gets without.
  */
-export function shownLanguage(language: string, messages: Record<string, Record<string, string>> = {}): string {
-  const code = language.trim().toLowerCase();
-  const primary = code.split(/[-_]/)[0] || 'en';
-  if (primary === 'en') return 'en';
-  const has = (key: string): boolean => Object.keys(messages[key] ?? {}).length > 0;
-  return has(code) || has(primary) ? primary : 'en';
+export function copyOf(language: string, config: Pick<GameConfig, 'messages' | 'languages' | 'featureCounter'>): Copy {
+  const messages = config.messages ?? {};
+  const label = config.featureCounter?.label;
+  const counter = label ? { free_spins_label_uc: label.toUpperCase() } : undefined;
+  const english = [HUD_COPY, EN, messages.en, counter];
+  const shown = shownLanguage(language, messages, config.languages);
+  const kit = shown === 'en' ? undefined : kitMessages(shown);
+  const own = messages[shown];
+  if (shown === 'en' || (!kit && !Object.keys(own ?? {}).length)) return createCopy('en', english);
+  // The counter's caption is the game's English: it stands until the game translates the key.
+  return createCopy(shown, english, [kit, counter, own]);
+}
+
+/** The dictionary the bar is given: the language's texts over the English ones, key by key. */
+export function messagesFor(copy: Copy): Record<string, Record<string, string>> {
+  return copy.language === 'en' ? { en: { ...copy.english } } : { en: { ...copy.english }, [copy.language]: { ...copy.messages } };
 }
 
 const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1).replace(/[_-]+/g, ' ');
@@ -54,40 +63,43 @@ export function baseModeOf(modes: GameModeInfo[]): GameModeInfo | undefined {
  * the mode is charged). They come in the session's order, or cheapest first with
  * `config.buyOrder: 'price'`.
  */
-export function buyCardsFor(session: SessionResponse, config: GameConfig): BuyFeature[] {
+export function buyCardsFor(session: SessionResponse, config: GameConfig, copy: Copy = currentCopy()): BuyFeature[] {
   const modes = session.gameSettings.gameModes.filter((m) => m.type !== 'None');
   // By what one round costs, the boosts at their full price. The sort is stable, so equal prices
   // keep the platform's order, and it sorts the filtered copy: the session's list stays as sent.
   if (config.buyOrder === 'price') modes.sort((a, b) => a.priceMultiplier - b.priceMultiplier);
   const out: BuyFeature[] = [];
   for (const m of modes) {
-    const copy = config.modes?.[m.id] ?? {};
+    const mode = config.modes?.[m.id] ?? {};
     const variant = m.type === 'BuyFeature' ? 'buy' : 'boost';
     const cost = variant === 'buy' ? m.priceMultiplier : Math.max(0, m.priceMultiplier - 1);
-    const vol = copy.volatility ?? (m.volatility ? `Volatility: ${m.volatility}` : undefined);
-    const name = copy.name ?? cap(m.id);
+    // The game's own words translate under the mode's keys (`math.mode.<id>.name`); the kit's are its own.
+    const vol = mode.volatility
+      ? copy.text(mathKey.modeVolatility(m.id), mode.volatility)
+      : m.volatility
+        ? copy.t('buy.volatility', { level: copy.language === 'en' ? m.volatility : volatilityWord(copy, m.volatility) })
+        : undefined;
+    const name = copy.text(mathKey.modeName(m.id), mode.name ?? cap(m.id));
     out.push({
       id: m.id,
       name,
       variant,
       cost: Number(cost.toFixed(6)),
-      ...(copy.image ? { image: copy.image } : {}),
-      ...(copy.description ? { description: copy.description } : {}),
+      ...(mode.image ? { image: mode.image } : {}),
+      ...(mode.description ? { description: copy.text(mathKey.modeDescription(m.id), mode.description) } : {}),
       ...(vol ? { volatility: vol } : {}),
       // The confirm step says what happens, with the price in it (`{{price}}` interpolates).
-      confirm:
-        copy.confirm ??
-        (variant === 'buy' ? `Buying ${name} costs {{price}} and starts the round immediately.` : `${name} makes every round cost {{price}} until you switch it off.`),
+      confirm: mode.confirm ? copy.text(mathKey.modeConfirm(m.id), mode.confirm) : copy.t(variant === 'buy' ? 'buy.confirm.buy' : 'buy.confirm.boost', { name }),
     });
   }
   return out;
 }
 
 /** Declared facts for the rules audit + the auto RTP/max-win grid, one row per mode. */
-export function factsFor(session: SessionResponse, config: GameConfig): GameFacts {
+export function factsFor(session: SessionResponse, config: GameConfig, copy: Copy = currentCopy()): GameFacts {
   const modes: GameModeFact[] = session.gameSettings.gameModes.map((m) => ({
     id: m.id,
-    name: config.modes?.[m.id]?.name ?? cap(m.id),
+    name: copy.text(mathKey.modeName(m.id), config.modes?.[m.id]?.name ?? cap(m.id)),
     kind: m.type === 'BuyFeature' ? 'buy' : m.type === 'LuckyBet' ? 'boost' : 'base',
     cost: m.type === 'LuckyBet' ? Math.max(0, m.priceMultiplier - 1) : m.priceMultiplier,
     rtp: m.rtp,
@@ -131,6 +143,8 @@ export interface SpecInput {
   session: SessionResponse;
   config: GameConfig;
   language: string;
+  /** The words the game shows (`loadCopy`). Default: what is in memory for `language` ({@link copyOf}). */
+  copy?: Copy;
   lobbyUrl?: string;
   cards: BuyFeature[];
   /**
@@ -221,17 +235,11 @@ export function defaultRules(session: SessionResponse, config: GameConfig, kit: 
     if (!slot) gaps.unshift({ row: 43, message: `the math's settings.config is not a slot config (${issues.join('; ')}), so the rules have no paytable: write config.rules yourself` });
     if (gaps.length) warn(rulesGapsMessage(gaps, config.title));
   }
-  return buildSlotRules({ slot, modes, names, title: config.title, money: kit.money, ...(config.maxWinX ? { maxWinX: config.maxWinX } : {}), extras: kit.extras, language: kit.language });
+  return buildSlotRules({ slot, modes, names, title: config.title, money: kit.money, ...(config.maxWinX ? { maxWinX: config.maxWinX } : {}), extras: kit.extras, copy: kit.copy });
 }
 
-/** The game's messages with the feature counter's caption ("RESPINS") when the config sets one. */
-function counterMessages(config: GameConfig): Record<string, Record<string, string>> {
-  const label = config.featureCounter?.label;
-  const en = { ...config.messages?.en, ...(label ? { free_spins_label_uc: label.toUpperCase() } : {}) };
-  return { ...config.messages, en };
-}
-
-export function buildSpec({ session, config, language, lobbyUrl, cards, channel, extras, warn }: SpecInput): UISpec {
+export function buildSpec({ session, config, language, copy: given, lobbyUrl, cards, channel, extras, warn }: SpecInput): UISpec {
+  const copy = given ?? copyOf(language, config);
   const ss = session.sessionSettings;
   const base = baseModeOf(session.gameSettings.gameModes);
   const levels = ss.allowedBets.length ? ss.allowedBets : [1];
@@ -288,8 +296,9 @@ export function buildSpec({ session, config, language, lobbyUrl, cards, channel,
       },
       config,
     ),
-    facts: factsFor(session, config),
-    locale: { locale: language, messages: messagesFor(language, counterMessages(config)) },
+    facts: factsFor(session, config, copy),
+    // The bar speaks the language the game shows, so an English only game does not mirror for Arabic.
+    locale: { locale: copy.language, messages: messagesFor(copy) },
     // The core locks the round's controls itself (bet, buy) and keeps SPIN live for slam-stop.
     lockDuringSpin: false,
     ...(config.jurisdiction ? { jurisdiction: config.jurisdiction } : {}),
@@ -301,7 +310,7 @@ export function buildSpec({ session, config, language, lobbyUrl, cards, channel,
   // The rules, written last: they describe the HUD as it is mounted, so they read the finished
   // spec. A game's own rules get the same facts through the kit; with none given (and no menu of
   // its own in `config.spec`) the core writes them, which is the path that meets Artube's TRC.
-  const kit = rulesKit(session, rulesExtrasFor(spec, config, extras, channel), shownLanguage(language, config.messages));
+  const kit = rulesKit(session, rulesExtrasFor(spec, config, extras, channel), copy.language, copy);
   const own = typeof config.rules === 'function' ? config.rules(session, kit) : config.rules;
   const rules = own ?? (spec.menu || spec.rules ? undefined : defaultRules(session, config, kit, warn));
   const menu: MenuSpec | undefined = Array.isArray(rules) ? { rules: rules as BlockSpec[] } : (rules as MenuSpec | undefined);

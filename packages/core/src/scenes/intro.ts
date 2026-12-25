@@ -42,6 +42,7 @@ import { introTapAction, resolveIntroLayout, type IntroCardSize, type IntroLayou
 import { introEntranceTimes, playIntroEntrance, playIntroExit, prefersReducedMotion, type IntroEntrance, type IntroEntranceSpec, type IntroExit, type IntroMotionContext, type IntroParts } from './intro-motion';
 import { introType, resolveIntroTheme, type IntroLook, type IntroResolvedTheme, type IntroTheme } from './intro-theme';
 import { drawIntroFlourish, drawIntroPager, drawIntroScrim, introLinear } from './intro-looks';
+import { say } from '../i18n';
 
 export * from './intro-theme';
 export * from './intro-looks';
@@ -557,10 +558,14 @@ export class IntroScene extends SceneContainer {
     this.pageIndex = 0;
 
     const words = this.opts.continueLabel ?? (touchFirst() ? theme.prompt.tap : theme.prompt.click);
-    this.prompt = label('prompt', words, { ...introType(theme.look), fontSize: portrait ? 56 : 44, fill: theme.colors.prompt, ...family, ...theme.fonts.prompt });
+    const line = label('prompt', words, { ...introType(theme.look), fontSize: portrait ? 56 : 44, fill: theme.colors.prompt, ...family, ...theme.fonts.prompt });
+    // A longer line in another language keeps to the frame: smaller type, never a second line.
+    const promptRoom = (portrait ? PORTRAIT : LANDSCAPE).width - 120;
+    if (line.width > promptRoom) line.style.fontSize = Math.floor((Number(line.style.fontSize) * promptRoom) / line.width);
+    this.prompt = line;
     this.addChild(this.prompt);
     if (this.opts.dontShowAgain) {
-      this.check = this.checkbox(this.opts.dontShowAgain.label ?? "Don't show this again", accent, portrait ? 36 : 28);
+      this.check = this.checkbox(this.opts.dontShowAgain.label ?? say('intro_dont_show'), accent, portrait ? 36 : 28);
       this.addChild(this.check);
     }
     // Pager dots under a paged layout: a phone shows one card at a time, the dots say how many.

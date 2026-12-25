@@ -177,6 +177,11 @@ export function mountSilkMenu(stage: SilkMenuStage, hud: SilkMenuHud, options: M
 
   // ── sections ─────────────────────────────────────────────────────────────
   const translate = (text: string): string => ui.t(text, factVars(ui.facts.get(), { 'game.name': ui.gameInfo.name ?? '', 'game.version': ui.gameInfo.version ?? '' }));
+  /** A word of the kit by its key; the English where the HUD's dictionary has no such key (a HUD mounted without the kit's). */
+  const word = (key: string, english: string): string => {
+    const said = ui.t(key);
+    return said === key ? translate(english) : said;
+  };
 
   const navigate = (href: string, target: string): void => {
     if (typeof window === 'undefined') return;
@@ -203,7 +208,7 @@ export function mountSilkMenu(stage: SilkMenuStage, hud: SilkMenuHud, options: M
           if (expand && speed.scopes.length > 0) {
             // The HTML row opens to one switch per scope; here each scope is a row of its own.
             for (const scope of speed.scopes) {
-              out.push({ type: 'toggle', id: `${speed.id}-${scope}`, label, hint: translate(scope === 'base' ? 'Base game' : 'Bonus game'), icon, value: toggleValue(scope === 'base' ? speed.base : speed.bonus, syncTurbo) });
+              out.push({ type: 'toggle', id: `${speed.id}-${scope}`, label, hint: word(scope === 'base' ? 'name.baseGame' : 'name.bonusGame', scope === 'base' ? 'Base game' : 'Bonus game'), icon, value: toggleValue(scope === 'base' ? speed.base : speed.bonus, syncTurbo) });
             }
           } else {
             out.push({
@@ -278,7 +283,7 @@ export function mountSilkMenu(stage: SilkMenuStage, hud: SilkMenuHud, options: M
     const about = [ui.gameInfo.name, ui.gameInfo.version ? `v${ui.gameInfo.version}` : ''].filter(Boolean).join(', ');
     if (about) settings.push({ type: 'spacer', size: 8 }, { type: 'paragraph', id: 'about', text: about, tone: 'small' });
     const defaults: MenuSection[] = [];
-    if (settings.length) defaults.push({ id: 'settings', title: translate(titles?.settings ?? 'Settings'), icon: 'settings', content: settings });
+    if (settings.length) defaults.push({ id: 'settings', title: titles?.settings ? translate(titles.settings) : word('menu.settings', 'Settings'), icon: 'settings', content: settings });
     if (info) {
       const banner: MenuBlock[] = menuSpec?.banner ? [{ type: 'image', id: 'banner', source: menuSpec.banner.src, ...(menuSpec.banner.width ? { width: menuSpec.banner.width } : {}), ...(menuSpec.banner.height ? { height: menuSpec.banner.height } : {}) }] : [];
       const paytable = blocksFromSpec(menuSpec?.paytable, ctx);
@@ -295,8 +300,8 @@ export function mountSilkMenu(stage: SilkMenuStage, hud: SilkMenuHud, options: M
           })),
         );
       }
-      if (paytable.length) defaults.push({ id: 'paytable', title: translate(titles?.paytable ?? 'Paytable'), icon: 'paytable', content: [...banner, ...paytable] });
-      if (rules.length) defaults.push({ id: 'rules', title: translate(titles?.rules ?? 'Rules'), icon: 'rules', content: paytable.length ? rules : [...banner, ...rules] });
+      if (paytable.length) defaults.push({ id: 'paytable', title: titles?.paytable ? translate(titles.paytable) : word('menu.paytable', 'Paytable'), icon: 'paytable', content: [...banner, ...paytable] });
+      if (rules.length) defaults.push({ id: 'rules', title: titles?.rules ? translate(titles.rules) : word('menu.rules', 'Rules'), icon: 'rules', content: paytable.length ? rules : [...banner, ...rules] });
     }
     return customize ? customize(defaults, ui) : defaults;
   };
@@ -336,7 +341,7 @@ export function mountSilkMenu(stage: SilkMenuStage, hud: SilkMenuHud, options: M
     title: title ?? ui.gameInfo.name ?? '',
     sections: initial,
     // The dialog lives beside the HUD's root, never inside it: the root is inert while the menu is open.
-    a11y: rest.a11y === false ? false : { host: hasDom ? (root.parentElement ?? document.body) : null, inert: [root], labels: { close: translate('Close') }, ...rest.a11y },
+    a11y: rest.a11y === false ? false : { host: hasDom ? (root.parentElement ?? document.body) : null, inert: [root], labels: { close: word('menu.close', 'Close') }, ...rest.a11y },
   });
 
   // ── what the canvas menu replaces is hidden; the rest stays HTML ─────────

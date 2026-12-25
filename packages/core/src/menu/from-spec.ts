@@ -79,12 +79,17 @@ export function factVars(facts: GameFacts | undefined, extra: Record<string, str
 /** The rows of a `mode-stats` block: RTP and top win per mode, volatility, the round's cap. */
 export function modeStats(facts: GameFacts | undefined, t: (text: string) => string): Array<{ label: string; value: string }> {
   const out: Array<{ label: string; value: string }> = [];
+  // A word of the kit by its key; the English through `t` where the dictionary has no such key.
+  const word = (key: string, english: string): string => {
+    const said = t(key);
+    return said === key ? t(english) : said;
+  };
   for (const m of facts?.modes ?? []) {
-    if (m.rtp != null) out.push({ label: `${t('RTP')}, ${t(m.name)}`, value: formatRtp(m.rtp) });
-    if (m.maxWinX != null) out.push({ label: `${t('Max win')}, ${t(m.name)}`, value: formatTimes(m.maxWinX) });
+    if (m.rtp != null) out.push({ label: `${word('rtp_label', 'RTP')}, ${t(m.name)}`, value: formatRtp(m.rtp) });
+    if (m.maxWinX != null) out.push({ label: `${word('rules.maxWin', 'Max win')}, ${t(m.name)}`, value: formatTimes(m.maxWinX) });
   }
-  if (facts?.volatility) out.push({ label: t('Volatility'), value: t(facts.volatility) });
-  if (facts?.maxWinCapX != null) out.push({ label: t('Round cap'), value: formatTimes(facts.maxWinCapX) });
+  if (facts?.volatility) out.push({ label: word('rules.volatility', 'Volatility'), value: t(facts.volatility) });
+  if (facts?.maxWinCapX != null) out.push({ label: word('menu.roundCap', 'Round cap'), value: formatTimes(facts.maxWinCapX) });
   return out;
 }
 

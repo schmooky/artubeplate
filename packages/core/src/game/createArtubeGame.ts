@@ -30,7 +30,7 @@ import { makeStep } from '../engine/step';
 import { FSM, type AudioPort, type Phase, type PhaseContext, type ViewHooks } from '../engine/fsm';
 import { defaultPhases, SettlePhase } from '../engine/phases';
 import { playGuarded } from '../engine/roundGuard';
-import { presentRgsError, SESSION_ENDED_MESSAGE as SESSION_ENDED } from '../engine/errors';
+import { presentRgsError } from '../engine/errors';
 import { exactMoney, type GameRound, type InterpretBook, type RoundInfo } from '../engine/round';
 import type { HudPort } from '../engine/hud-port';
 import { currencyFor } from '../currency';
@@ -41,7 +41,8 @@ import { bindAutoplayStop, mountBarButtons, scopeSpeedLevel } from '../hud/bar-b
 import { bindInputSounds, type InputSoundMap } from '../audio/inputs';
 import type { GameAudioOptions, SoundEntry } from '../audio';
 import { resolveGameConfig, type GameConfig } from './config';
-import { buildSpec, buyCardsFor, baseModeOf } from './spec';
+import { BAR_COPY, buildSpec, buyCardsFor, baseModeOf } from './spec';
+import { ENGLISH, loadCopy, say, setCurrentCopy, type Copy, type MessageVars } from '../i18n';
 import { frcChoice, frcNotice, rememberFrcChoice } from './frc';
 import { domHudPort, hudDirection, livesPips } from './hudAdapter';
 import { createGameLoader, type GameLoader, type LoaderOptions } from './loader';
@@ -84,6 +85,13 @@ export interface ViewContext {
   stores: RootStore;
   hud: DomHud;
   ticker: Ticker;
+  /**
+   * A text of the game in the language it shows: the game's own (`messages`, `loadMessages`), the
+   * kit's, else English, with `{{placeholders}}` filled. The key itself where no one has it.
+   */
+  t(key: string, vars?: MessageVars): string;
+  /** The words behind `t`: the language shown (`copy.language`), its direction, `copy.text` for a math text. */
+  copy: Copy;
   audio: AudioPort | null;
   turbo: TurboState;
   loader: GameLoader;
@@ -294,22 +302,22 @@ function withFont(config: GameConfig, family: string): GameConfig {
   return { ...config, spec: { ...spec, theme: { ...spec.theme, type: { ...spec.theme?.type, family } } } } as GameConfig;
 }
 
-/** The bar's buttons are glyph-only: give each an accessible name. */
-const ARIA_LABELS: Record<string, string> = {
-  PlaceBetBtn: 'Spin',
-  StopBtn: 'Stop',
-  StartAutoplayBtn: 'Start autoplay',
-  StopAutoplayBtn: 'Stop autoplay',
-  AutoplayBtn: 'Autoplay',
-  MainMenuToggle: 'Menu',
-  BetAmountIncrease: 'Increase bet',
-  BetAmountDecrease: 'Decrease bet',
-  FeatureBuyToggle: 'Buy feature',
-  FeatureBuyAmountIncrease: 'Increase bet',
-  FeatureBuyAmountDecrease: 'Decrease bet',
-};
+/** The bar's buttons are glyph-only: give each an accessible name, in the language the game shows. */
+const ariaLabels = (): Record<string, string> => ({
+  PlaceBetBtn: say('aria.spin'),
+  StopBtn: say('aria.stop'),
+  StartAutoplayBtn: say('aria.autoplay.start'),
+  StopAutoplayBtn: say('aria.autoplay.stop'),
+  AutoplayBtn: say('aria.autoplay'),
+  MainMenuToggle: say('aria.menu'),
+  BetAmountIncrease: say('aria.bet.up'),
+  BetAmountDecrease: say('aria.bet.down'),
+  FeatureBuyToggle: say('aria.buy'),
+  FeatureBuyAmountIncrease: say('aria.bet.up'),
+  FeatureBuyAmountDecrease: say('aria.bet.down'),
+});
 function labelHud(root: HTMLElement): void {
-  for (const [id, label] of Object.entries(ARIA_LABELS)) root.querySelector(`[id="${id}"]`)?.setAttribute('aria-label', label);
+  for (const [id, label] of Object.entries(ariaLabels())) root.querySelector(`[id="${id}"]`)?.setAttribute('aria-label', label);
 }
 
 /** How often an idle, visible game reads the wallet again (see `refreshBalance`). */
@@ -373,7 +381,7 @@ export function createArtubeGame<T = unknown, V = unknown, P = unknown>(options:
     terminal = true;
     revealHud(); // a fatal notice must be seen even over an intro screen
     hud?.ui.autoplay.stop();
-    void port?.notice({ title, message, actions: [{ label: 'Reload', primary: true }], blocking: true }).then((i) => {
+    void port?.notice({ title, message, actions: [{ label: say('notice.reload'), primary: true }], blocking: true }).then((i) => {
       if (i === 0) location.reload();
     });
   };
@@ -394,14 +402,14 @@ export function createArtubeGame<T = unknown, V = unknown, P = unknown>(options:
     connectionNoticeUp = true;
     const shown = req.busy
       ? port.notice({ message: req.message, busy: true, actions: [], blocking: true })
-      : port.notice({ title: 'Connection lost', message: req.message, actions: [{ label: 'Reload', primary: true }], blocking: true });
+      : port.notice({ title: say('connection.lost.title'), message: req.message, actions: [{ label: say('notice.reload'), primary: true }], blocking: true });
     void shown.then((i) => {
       if (token === connectionNoticeToken) connectionNoticeUp = false;
       if (!req.busy && i === 0) location.reload();
     });
     return token;
   };
-  const showReconnecting = (): void => void showConnectionNotice({ busy: true, message: 'Reconnecting…' });
+  const showReconnecting = (): void => void showConnectionNotice({ busy: true, message: say('connection.reconnecting') });
   const showConnectionLost = (message: string): void => void showConnectionNotice({ message });
   /**
    * A spin the server has not answered for a while: a blocking spinner. It goes when the answer
@@ -410,7 +418,7 @@ export function createArtubeGame<T = unknown, V = unknown, P = unknown>(options:
    */
   let waitingToken = -1;
   const showWaiting = (on: boolean): void => {
-    if (on) waitingToken = showConnectionNotice({ busy: true, message: 'Waiting for the server…', keepAutoplay: true });
+    if (on) waitingToken = showConnectionNotice({ busy: true, message: say('connection.waiting'), keepAutoplay: true });
     else if (connectionNoticeUp && waitingToken === connectionNoticeToken) hideConnectionLost();
   };
   const hideConnectionLost = (): void => {
@@ -585,7 +593,7 @@ export function createArtubeGame<T = unknown, V = unknown, P = unknown>(options:
     if (!stores.session.allowedBets.includes(c.bet)) {
       // The docs: a campaign whose bet is not in allowedBets is an error, so never activate it.
       console.warn(`[artubeplate] free rounds bet ${c.bet} is not in allowedBets: the campaign is not activated`);
-      await port.notice({ title: 'Free rounds', message: 'This free rounds offer cannot be played in this session.' });
+      await port.notice({ title: say('frc.title'), message: say('frc.unplayable') });
       return;
     }
     try {
@@ -636,7 +644,7 @@ export function createArtubeGame<T = unknown, V = unknown, P = unknown>(options:
         hud?.setTotalWin(c.totalWin);
         if (c.isComplete || c.roundsLeft <= 0) {
           hud?.ui.autoplay.stop();
-          await port!.notice({ title: 'Free rounds complete', message: `You won ${port!.format(c.totalWin)} in free rounds.` });
+          await port!.notice({ title: say('frc.complete.title'), message: say('frc.complete.message', { amount: port!.format(c.totalWin) }) });
           stores.frc.campaign.set(null);
           exitFreeRounds();
         }
@@ -688,9 +696,9 @@ export function createArtubeGame<T = unknown, V = unknown, P = unknown>(options:
     const round = restoredToRound(s);
     if (!round) return;
     const choice = await port.notice({
-      title: 'Your last round',
-      message: `Your last round finished while you were away.${round.totalWin > 0 ? ` It paid ${port.format(round.totalWin)}.` : ''} Watch it now?`,
-      actions: [{ label: 'Watch', primary: true }, { label: 'Skip' }],
+      title: say('lastRound.title'),
+      message: round.totalWin > 0 ? say('lastRound.message.win', { amount: port.format(round.totalWin) }) : say('lastRound.message'),
+      actions: [{ label: say('lastRound.watch'), primary: true }, { label: say('lastRound.skip') }],
     });
     if (choice !== 0) return;
     await replayRound(round);
@@ -746,7 +754,7 @@ export function createArtubeGame<T = unknown, V = unknown, P = unknown>(options:
         }
       }
       if (!s) {
-        if (!terminal) fatal('Connection lost', 'The game could not reach the server. Reload to continue. Your balance is safe.');
+        if (!terminal) fatal(say('connection.lost.title'), say('connection.lost.unreachable'));
         return;
       }
       hideConnectionLost();
@@ -755,7 +763,7 @@ export function createArtubeGame<T = unknown, V = unknown, P = unknown>(options:
       if (wasFrc && s.freeRoundCampaign && !s.freeRoundCampaign.isComplete) await offerCampaign(true);
       else if (wasFrc) exitFreeRounds();
       syncControls();
-      if (opts.notice && !terminal) await port.notice({ ...opts.notice, actions: [{ label: 'OK', primary: true }] });
+      if (opts.notice && !terminal) await port.notice({ ...opts.notice, actions: [{ label: say('notice.ok'), primary: true }] });
       // What the platform says happened, shown once the interrupted round has wound down.
       const restored = s;
       void whenIdle().then((idle) => (idle ? offerUnseenRound(restored) : undefined));
@@ -798,6 +806,22 @@ export function createArtubeGame<T = unknown, V = unknown, P = unknown>(options:
         network = refusing(e, 'artube');
       }
     }
+    // The words first: every screen from here on, the turn prompt and a boot error included, is
+    // in the language the game shows. One small download for a session that is not English.
+    const wordsOf = (game: GameConfig): Promise<Copy> =>
+      loadCopy({
+        language: runtime.language,
+        ...(game.languages ? { languages: game.languages } : {}),
+        ...(game.messages ? { messages: game.messages } : {}),
+        ...(game.loadMessages ? { loadMessages: game.loadMessages } : {}),
+        // The feature counter's caption is the game's English: it stands in every language until the game translates the key.
+        ...(game.featureCounter?.label ? { own: { free_spins_label_uc: game.featureCounter.label.toUpperCase() } } : {}),
+        bar: BAR_COPY,
+      });
+    let copy = await wordsOf(opts.config);
+    setCurrentCopy(copy);
+    disposers.push(() => setCurrentCopy(ENGLISH));
+    const turnPrompt = (): Record<string, Record<string, string>> => ({ en: { ...copy.english }, [copy.language]: { ...copy.messages } });
     // A portrait game: the column first, so the loading screens, the HUD and the scene start in it.
     if (opts.orientation === 'portrait' && !portrait) {
       const { mountPortrait } = await import('./portrait');
@@ -809,9 +833,9 @@ export function createArtubeGame<T = unknown, V = unknown, P = unknown>(options:
         ...(opts.hudHost ? { hudHost: opts.hudHost } : {}),
         ...(opts.sceneHost ? { sceneHost: opts.sceneHost } : {}),
         ...(fallbackBackdrop ? { fallbackBackdrop } : {}),
-        ...(opts.config.messages ? { messages: opts.config.messages } : {}),
+        messages: turnPrompt(),
         ...(font ? { font } : {}),
-        language: runtime.language,
+        language: copy.language,
       });
     }
     const hudHost = portrait?.hudHost ?? opts.hudHost ?? document.body;
@@ -845,7 +869,7 @@ export function createArtubeGame<T = unknown, V = unknown, P = unknown>(options:
       // The player sees what to do, never a code: the detail is for the developer cases only.
       boot.error(
         err.sessionOver
-          ? { title: 'Session ended', message: SESSION_ENDED }
+          ? { title: say('session.ended.title'), message: say('session.ended.message') }
           : noSession
             ? {
                 title: 'No game session',
@@ -859,8 +883,8 @@ export function createArtubeGame<T = unknown, V = unknown, P = unknown>(options:
                   detail: errText(e),
                 }
               : err.transport
-                ? { title: 'No connection', message: 'The game could not connect to the game server. Check your connection and reload.' }
-                : { title: 'Something went wrong', message: 'The game could not start. Please reload.' },
+                ? { title: say('boot.noConnection.title'), message: say('boot.noConnection.message') }
+                : { title: say('boot.failed.title'), message: say('boot.failed.message') },
       );
       return;
     }
@@ -868,8 +892,13 @@ export function createArtubeGame<T = unknown, V = unknown, P = unknown>(options:
     applySession(session, false);
     // The effective config: the game's own, plus whatever it derives from the session's math.
     config = resolveGameConfig(opts.config, session);
-    portrait?.localize(config.messages, runtime.language);
-    const cards = buyCardsFor(session, config);
+    // What the session's math added (its own messages, a narrower list of languages) counts too.
+    if (config.messages !== opts.config.messages || config.languages !== opts.config.languages || config.loadMessages !== opts.config.loadMessages || config.featureCounter?.label) {
+      copy = await wordsOf(config);
+      setCurrentCopy(copy);
+    }
+    portrait?.localize(turnPrompt(), copy.language);
+    const cards = buyCardsFor(session, config, copy);
     // The promotions widget starts only with a token and never on the mock (see below): the
     // rules mention it exactly then.
     const widgetOn = !!session.gamificationToken && opts.gamification !== false && network.kind !== 'mock';
@@ -885,7 +914,8 @@ export function createArtubeGame<T = unknown, V = unknown, P = unknown>(options:
     const spec = buildSpec({
       session,
       config,
-      language: runtime.language,
+      language: copy.language,
+      copy,
       ...(runtime.lobbyUrl ? { lobbyUrl: runtime.lobbyUrl } : {}),
       cards,
       ...(keysChannel ? { channel: keysChannel } : {}),
@@ -910,12 +940,13 @@ export function createArtubeGame<T = unknown, V = unknown, P = unknown>(options:
     kit?.hud(hudObj, { buy: onBuy, sceneHost });
     if (portrait) disposers.push(portrait.bindHud(hudObj));
     if (config.featureCounter?.lives) disposers.push(livesPips(hudObj, config.featureCounter.lives));
+    hudObj.root.lang = copy.language;
     labelHud(hudObj.root);
     // The bar's own SOUND and TURBO buttons, on the HUD's own controls (Artube TRC: sound in the
     // interface, a turbo button that shows its state). A game that places its own turns them off.
     if (config.barButtons !== false) disposers.push(mountBarButtons(hudObj, config.barButtons ?? {}));
     // The autoplay button is the run's stop: through a run it says so (a stop glyph, its name).
-    disposers.push(bindAutoplayStop(hudObj, ARIA_LABELS.AutoplayBtn));
+    disposers.push(bindAutoplayStop(hudObj, say('aria.autoplay')));
     disposers.push(hudDirection(hudObj, opts.dir));
     // The stake's box is narrow: its value shrinks to fit whatever the platform's font (../skin/fit).
     const betValue = hudObj.root.querySelector<HTMLElement>('#BetAmountValue');
@@ -966,6 +997,8 @@ export function createArtubeGame<T = unknown, V = unknown, P = unknown>(options:
       stores,
       hud: hudObj,
       ticker,
+      t: copy.t,
+      copy,
       audio,
       turbo,
       loader,
@@ -1296,14 +1329,14 @@ export function createArtubeGame<T = unknown, V = unknown, P = unknown>(options:
         // The reconnect's own attempts ran out, but the transport keeps trying: say so, keep
         // RELOAD in reach, and carry on by ourselves when the network is back.
         if (retrying) {
-          showConnectionLost('The game cannot reach the server. It keeps trying and carries on by itself when the connection is back, or reload now. Your balance is safe.');
+          showConnectionLost(say('connection.lost.retrying'));
           return;
         }
-        fatal('Connection lost', 'The connection to the game server was lost. Reload to continue. Your balance is safe.');
+        fatal(say('connection.lost.title'), say('connection.lost.dropped'));
       }),
-      network.on('sessionClosed', () => fatal('Session ended', SESSION_ENDED)),
+      network.on('sessionClosed', () => fatal(say('session.ended.title'), say('session.ended.message'))),
       network.on('replaced', () =>
-        fatal('Opened elsewhere', 'This game was opened in another window, so this one has stopped. Continue there, or reload to play here.'),
+        fatal(say('session.elsewhere.title'), say('session.elsewhere.message')),
       ),
       // A HINT (may arrive out of order): only applied when no round is in flight.
       network.on('balanceChanged', ({ balance }) => {

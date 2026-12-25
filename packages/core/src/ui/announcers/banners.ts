@@ -23,6 +23,7 @@ import type { AnnounceHold, Announcement } from '../announce-stage';
 import type { VeilOptions } from '../announce-veil';
 import { Sparks, aside, drawHalo, drawRays, flash, punch, ring, rise, shade, slam, type } from './parts';
 import { announcerTheme, type ThemeInput } from './theme';
+import { say, upper } from '../../i18n';
 
 export interface BannerOptions {
   /** The big line. */
@@ -70,9 +71,9 @@ export function banner(o: BannerOptions): Announcement {
   // Both lines sit in one block centred on the origin.
   const gap = o.sub ? subSize * 0.62 + size * 0.1 : 0;
   const titleHolder = new Container({ label: 'title' });
-  titleHolder.addChild(type(o.title.toUpperCase(), theme, { size, colors: theme.title, maxWidth: width, letterSpacing: size * 0.03 }));
+  titleHolder.addChild(type(upper(o.title), theme, { size, colors: theme.title, maxWidth: width, letterSpacing: size * 0.03 }));
   const subHolder = o.sub ? new Container({ label: 'sub' }) : null;
-  subHolder?.addChild(type(o.sub!.toUpperCase(), theme, { size: subSize, colors: theme.amount, maxWidth: width, letterSpacing: subSize * 0.05, tabular: true }));
+  subHolder?.addChild(type(upper(o.sub!), theme, { size: subSize, colors: theme.amount, maxWidth: width, letterSpacing: subSize * 0.05, tabular: true }));
   const sign = o.subAbove ? -1 : 1;
   titleHolder.y = o.sub ? -sign * gap : 0;
   if (subHolder) subHolder.y = sign * (size * 0.5 + gap * 0.2);
@@ -171,7 +172,7 @@ export interface FeatureTriggerOptions extends Shared {
 export function featureTrigger(o: FeatureTriggerOptions = {}): Announcement {
   return banner({
     name: 'featureTrigger',
-    title: o.title ?? 'Free spins',
+    title: o.title ?? say('name.freeSpins'),
     ...(o.count !== undefined ? { sub: `${o.prefix ?? ''}${o.count}`, subSize: 150 } : {}),
     size: 124,
     light: 'rays',
@@ -195,7 +196,7 @@ export interface RetriggerOptions extends Shared {
 
 /** More spins won mid-feature: "+5 SPINS" in the upper third. Made for `stage.toast()`: short, no veil. */
 export function retrigger(o: RetriggerOptions): Announcement {
-  const over = o.title ?? 'Retrigger';
+  const over = o.title ?? say('announce.retrigger');
   return banner({
     name: 'retrigger',
     title: `+${o.spins} ${o.unit ?? 'spins'}`,
@@ -214,7 +215,7 @@ export function retrigger(o: RetriggerOptions): Announcement {
 export function lastSpin(o: Shared & { title?: string } = {}): Announcement {
   return banner({
     name: 'lastSpin',
-    title: o.title ?? 'Last spin',
+    title: o.title ?? say('announce.lastSpin'),
     size: 88,
     enter: o.enter ?? 'drop',
     light: 'none',
@@ -239,7 +240,7 @@ export function maxWin(o: MaxWinOptions = {}): Announcement {
   const sub = o.amount !== undefined ? (o.format ? o.format(o.amount) : o.amount.toFixed(2)) : o.cap;
   return banner({
     name: 'maxWin',
-    title: o.title ?? 'Max win',
+    title: o.title ?? say('rules.maxWin'),
     ...(sub ? { sub, subSize: 92 } : {}),
     size: 164,
     enter: o.enter ?? 'stamp',
@@ -272,7 +273,7 @@ export function multiplierUp(o: MultiplierUpOptions): Announcement {
   const back = shade(theme.shade, 330, 250);
   const halo = drawHalo(new SilkGraphics(), theme.glow, 230, 170, theme, 0.45);
   const flashRing = ring(theme.accent, 120, theme, 9);
-  const caption = o.title === '' ? null : type((o.title ?? 'Multiplier').toUpperCase(), theme, { size: 40, colors: [0xffffff], weight: 800, letterSpacing: 8, outline: 0.07, maxWidth: 560 });
+  const caption = o.title === '' ? null : type(upper(o.title ?? say('announce.multiplier')), theme, { size: 40, colors: [0xffffff], weight: 800, letterSpacing: 8, outline: 0.07, maxWidth: 560 });
   if (caption) caption.y = -118;
   const numberHolder = new Container({ label: 'number' });
   const number = type(`${prefix}${from}`, theme, { size: 190, colors: theme.title, maxWidth: 560, tabular: true });

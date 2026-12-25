@@ -13,6 +13,7 @@ import { rgsErrorFrom, RGS_ERRORS } from '../rgs/errors';
 import { presentRgsError } from './errors';
 import { exactMoney, type RoundInfo } from './round';
 import type { Phase, PhaseContext, ViewHooks } from './fsm';
+import { say } from '../i18n';
 
 /** The wallet's balance, read now; `null` when it cannot be read (no connection, an error). */
 async function walletBalance(network: PhaseContext['network']): Promise<number | null> {
@@ -47,7 +48,7 @@ export class SpinPhase<T = unknown, V = unknown, P = unknown> implements Phase<T
     const modeId = frc ? (stores.ui.oneShotMode.set(null), stores.ui.baseMode) : stores.ui.nextMode();
     const mode = stores.session.mode(modeId);
     if (!mode) {
-      await hud.notice({ title: 'Mode unavailable', message: `The game mode "${modeId}" is not offered in this session.` });
+      await hud.notice({ title: say('error.mode.title'), message: say('error.mode.missing', { mode: modeId }) });
       await ctx.fsm.transition('idle');
       return;
     }
@@ -95,7 +96,7 @@ export class SpinPhase<T = unknown, V = unknown, P = unknown> implements Phase<T
           `spin: ${err.message}`,
           err.transport
             ? undefined
-            : { notice: { title: 'Something went wrong', message: 'The game server reported an error. Your balance has been reloaded from the server.' } },
+            : { notice: { title: say('error.generic.title'), message: say('error.server.message') } },
         );
       } else {
         stores.balance.balance.set(before); // refused → the round never happened
@@ -192,9 +193,9 @@ export class SettlePhase<T = unknown, V = unknown, P = unknown> implements Phase
       if (r.maxWinReached) {
         // Artube: after the normal win announcers, a BLOCKING modal naming the capped amount.
         await ctx.hud.notice({
-          title: 'Maximum win reached',
-          message: `You have reached the maximum win for this round. Your win has been capped at ${ctx.hud.format(r.totalWin)}.`,
-          actions: [{ label: 'OK', primary: true }],
+          title: say('maxWin.title'),
+          message: say('maxWin.message', { amount: ctx.hud.format(r.totalWin) }),
+          actions: [{ label: say('notice.ok'), primary: true }],
           blocking: true,
         });
       }

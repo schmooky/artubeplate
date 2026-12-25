@@ -3,6 +3,7 @@
 
 import { RGS_ERRORS, type RgsError } from '../rgs/errors';
 import type { HudPort } from './hud-port';
+import { say } from '../i18n';
 
 export interface ErrorPolicy {
   /** `fatal`: the session is over (blocking, no way on); `notice`: dismissible;
@@ -26,37 +27,37 @@ export function describeRgsError(err: RgsError): ErrorPolicy {
     case RGS_ERRORS.SESSION_STOPPED:
       return {
         kind: 'fatal',
-        title: 'Session ended',
-        message: SESSION_ENDED_MESSAGE,
+        title: say('session.ended.title'),
+        message: say('session.ended.message'),
         refresh: false,
       };
     case RGS_ERRORS.INVALID_GAME_SETTINGS:
       return {
         kind: 'fatal',
-        title: 'Game unavailable',
-        message: `The game is not configured correctly (error ${code}). Please contact support.`,
+        title: say('error.gameUnavailable.title'),
+        message: say('error.gameUnavailable.message', { code: code ?? '' }),
         refresh: false,
       };
     case RGS_ERRORS.INVALID_BET:
-      return { kind: 'notice', title: 'Bet unavailable', message: 'This bet is not available right now. Please choose another bet.', refresh: true };
+      return { kind: 'notice', title: say('error.bet.title'), message: say('error.bet.message'), refresh: true };
     case RGS_ERRORS.UNKNOWN_MODE:
-      return { kind: 'notice', title: 'Mode unavailable', message: 'This game mode is not available right now.', refresh: true };
+      return { kind: 'notice', title: say('error.mode.title'), message: say('error.mode.message'), refresh: true };
     case RGS_ERRORS.BUY_UNAVAILABLE:
-      return { kind: 'notice', title: 'Feature buy unavailable', message: 'Feature buys are not available during free rounds.', refresh: false };
+      return { kind: 'notice', title: say('error.buy.title'), message: say('error.buy.message'), refresh: false };
     case RGS_ERRORS.FRC_NOT_FOUND:
     case RGS_ERRORS.FRC_UNAVAILABLE:
-      return { kind: 'notice', title: 'Free rounds', message: 'This free rounds offer is no longer available.', refresh: true };
+      return { kind: 'notice', title: say('frc.title'), message: say('frc.gone'), refresh: true };
     case RGS_ERRORS.FRC_PLAYED_OUT:
-      return { kind: 'notice', title: 'Free rounds', message: 'All free rounds have been played.', refresh: true };
+      return { kind: 'notice', title: say('frc.title'), message: say('frc.playedOut'), refresh: true };
     case RGS_ERRORS.FRC_ALREADY_ACTIVE:
       return { kind: 'silent', title: '', message: '', refresh: false };
     case RGS_ERRORS.RATE_LIMITED:
-      return { kind: 'notice', title: 'Slow down', message: 'Too many requests. Please wait a moment and try again.', refresh: false };
+      return { kind: 'notice', title: say('error.rate.title'), message: say('error.rate.message'), refresh: false };
     default:
       return {
         kind: 'notice',
-        title: 'Something went wrong',
-        message: code === undefined ? 'The connection to the game server was interrupted.' : `The game server could not complete the request (error ${code}). Please try again.`,
+        title: say('error.generic.title'),
+        message: code === undefined ? say('error.generic.interrupted') : say('error.generic.request', { code }),
         refresh: true,
       };
   }
@@ -72,7 +73,7 @@ export async function presentRgsError(hud: HudPort, err: RgsError): Promise<Erro
   if (typeof console !== 'undefined') console.warn(`[artubeplate] rgs error ${err.errorId ?? 'transport'} on ${err.method ?? '?'}: ${err.message}`);
   if (p.kind === 'funds') hud.showRgsError('ERR_IPB');
   else if (p.kind === 'fatal')
-    void hud.notice({ title: p.title, message: p.message, blocking: true, actions: [{ label: 'Reload', primary: true }] }).then((i) => {
+    void hud.notice({ title: p.title, message: p.message, blocking: true, actions: [{ label: say('notice.reload'), primary: true }] }).then((i) => {
       if (i === 0 && typeof location !== 'undefined') location.reload();
     });
   else if (p.kind === 'notice') await hud.notice({ title: p.title, message: p.message });

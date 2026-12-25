@@ -31,6 +31,7 @@ import type { AnnounceContext, AnnounceHold, Announcement } from '../announce-st
 import type { VeilOptions } from '../announce-veil';
 import { Sparks, aside, climb, drawHalo, drawRays, flash, punch, recolor, ring, rise, shade, slam, type } from './parts';
 import { announcerTheme, tierLook, type ThemeInput } from './theme';
+import { sayDefault, upper } from '../../i18n';
 
 export interface WinPresetOptions {
   /** The win. */
@@ -124,7 +125,7 @@ export function tieredBigWin(o: BigWinOptions): Announcement {
       title.visible = false;
     } else {
       title.visible = true;
-      title.text = (tier?.title ?? o.plainTitle ?? '').toUpperCase();
+      title.text = upper(sayDefault(tier?.title ?? o.plainTitle ?? ''));
       recolor(title, look.title);
     }
     const heat = Math.max(0, i);

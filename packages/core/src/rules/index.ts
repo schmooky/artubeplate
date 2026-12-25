@@ -9,6 +9,8 @@
 import type { BlockSpec, MenuSpec } from '@open-slot-ui/core';
 import type { GameModeInfo } from '../rgs/protocol';
 import { disclaimerFor } from './disclaimer';
+import { copyFor, currentCopy, volatilityWord, type Copy } from '../i18n';
+import { featureId, mathKey } from '../i18n/math';
 
 export { ARTUBE_DISCLAIMER, ARTUBE_DISCLAIMERS, disclaimerFor } from './disclaimer';
 
@@ -140,7 +142,8 @@ function luminance(hex: string): number {
 }
 
 const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1).replace(/[_-]+/g, ' ');
-const times = (x: number): string => `${(+x.toFixed(2)).toLocaleString('en-US')}×`;
+const num = (n: number): string => n.toLocaleString('en-US');
+const times = (x: number): string => `${num(+x.toFixed(2))}×`;
 
 /** One intro card (the shape `IntroScene` in `@artubeplate/core/scenes` takes). */
 export interface IntroSlideSpec {
@@ -150,88 +153,117 @@ export interface IntroSlideSpec {
   badge?: string;
 }
 
-/** "Scatter" → "Scatters" (a name that already ends in s is left alone). */
+/** "Scatter" → "Scatters" (a name that already ends in s is left alone). English only. */
 const plural = (name: string): string => (/s$/i.test(name) ? name : `${name}s`);
 
-const listOf = (xs: string[]): string => (xs.length < 2 ? (xs[0] ?? '') : `${xs.slice(0, -1).join(', ')} or ${xs[xs.length - 1]}`);
+/** A symbol's name in the copy's language: the game's translation, the kit's word for a plain Wild or Scatter, else as the math wrote it. */
+const symbolName = (c: Copy, s: SlotSymbol | undefined, fallback: string): string => (s?.name ? c.text(mathKey.symbol(s.id), s.name) : fallback);
+
+/** The name for several of a symbol. English adds its s; another language has the kit's plural for a plain Wild or Scatter, else the name as it is. */
+function symbolNames(c: Copy, s: SlotSymbol | undefined, kind: 'wild' | 'scatter'): string {
+  const many = c.t(kind === 'wild' ? 'name.wilds' : 'name.scatters');
+  if (!s?.name) return many;
+  const key = mathKey.symbol(s.id);
+  if (c.language === 'en') return plural(c.text(key, s.name));
+  return !c.has(key) && s.name.trim().toLowerCase() === kind ? many : c.text(key, s.name);
+}
+
+/** A mode's name: the game's (`names`), the math's, else its id with a capital; translated under `math.mode.<id>.name`. */
+const modeName = (c: Copy, id: string, slot: SlotConfig | null, names?: Record<string, string>): string => c.text(mathKey.modeName(id), names?.[id] ?? slot?.modes?.[id]?.name ?? cap(id));
 
 /**
  * The intro cards for a slot: `config.intro.slides` when the math provides them (a `symbol` id
  * becomes that symbol's tile), else up to three derived from the config and the session's modes:
- * the wild, the free spins, and the max win with the buy/boost prices.
+ * the wild, the free spins, and the max win with the buy/boost prices. In `copy`'s language
+ * (default: the running game's); the math's own slides translate under `math.intro.<n>.title`
+ * and `.text`.
  */
-export function buildIntroSlides({ slot, modes, names, title }: { slot: SlotConfig | null; modes: GameModeInfo[]; names?: Record<string, string>; title: string }): IntroSlideSpec[] {
+export function buildIntroSlides({ slot, modes, names, title, copy }: { slot: SlotConfig | null; modes: GameModeInfo[]; names?: Record<string, string>; title: string; copy?: Copy }): IntroSlideSpec[] {
+  const c = copy ?? currentCopy();
   const sym = new Map((slot?.symbols ?? []).map((s) => [s.id, s]));
   const custom = slot?.intro?.slides;
   if (custom?.length) {
-    return custom.slice(0, 3).map((s) => {
+    return custom.slice(0, 3).map((s, i) => {
       const tile = s.symbol ? sym.get(s.symbol) : undefined;
       const image = s.image ?? (tile ? symbolTile(tile, 320) : undefined);
-      return { title: s.title.replaceAll('{{title}}', title), text: s.text.replaceAll('{{title}}', title), ...(image ? { image } : {}), ...(s.badge ? { badge: s.badge } : {}) };
+      return { title: c.text(mathKey.introTitle(i + 1), s.title, { title }), text: c.text(mathKey.introText(i + 1), s.text, { title }), ...(image ? { image } : {}), ...(s.badge ? { badge: s.badge } : {}) };
     });
   }
-  const nameOf = (id: string): string => names?.[id] ?? slot?.modes?.[id]?.name ?? cap(id);
+  const nameOf = (id: string): string => modeName(c, id, slot, names);
   const slides: IntroSlideSpec[] = [];
   const wild = slot?.wild ? sym.get(slot.wild.symbol) : undefined;
   if (slot?.wild && wild) {
     const mults = slot.wild.multipliers ?? [];
-    const reels = slot.wild.reels?.length && slot.wild.reels.length < slot.board.reels ? ` on reels ${listOf(slot.wild.reels.map((r) => String(r + 1))).replace(' or ', ' and ')}` : '';
+    const reels = slot.wild.reels?.length && slot.wild.reels.length < slot.board.reels ? c.and(slot.wild.reels.map((r) => String(r + 1))) : '';
+    const name = symbolName(c, wild, c.t('name.wild'));
     slides.push({
-      title: mults.length ? `${wild.name ?? 'Wild'} multipliers` : (wild.name ?? 'Wild'),
-      text: `${wild.name ?? 'The Wild'} lands${reels} and stands in for every paying symbol.${mults.length ? ` Each one carries ${listOf(mults.map((m) => `×${m}`))}${slot.wild.multipliersAdd ? ', and they add up on a line' : ''}.` : ''}`,
+      title: mults.length ? c.t('intro.wild.title.mult', { wild: name }) : name,
+      text: c.join([
+        c.t(reels ? 'intro.wild.lands.reels' : 'intro.wild.lands', { wild: symbolName(c, wild, c.t('name.theWild')), reels }),
+        mults.length > 0 && c.t(slot.wild.multipliersAdd ? 'intro.wild.carries.add' : 'intro.wild.carries', { list: c.or(mults.map((m) => `×${m}`)) }),
+      ]),
       image: symbolTile(wild, 320),
     });
   }
   const scatter = slot?.scatter ? sym.get(slot.scatter.symbol) : undefined;
   const awards = Object.entries(slot?.scatter?.freeSpins ?? {});
   if (scatter && awards.length) {
-    const counts = awards.map(([c]) => c);
-    const spins = awards.map(([, n]) => String(n));
     slides.push({
-      title: 'Free spins',
-      text: `${listOf(counts)} ${plural(scatter.name ?? 'Scatter')} award ${listOf(spins)} free spins.${slot?.freeSpins?.sticky ? ' Wilds stick until the feature ends.' : ''}${slot?.freeSpins?.retrigger ? ` Retriggers add ${slot.freeSpins.retrigger} more.` : ''}`,
+      title: c.t('name.freeSpins'),
+      text: c.join([
+        c.t('intro.fs.award', { counts: c.or(awards.map(([n]) => n)), scatters: symbolNames(c, scatter, 'scatter'), spins: c.or(awards.map(([, n]) => String(n))) }),
+        slot?.freeSpins?.sticky && c.t('intro.fs.sticky'),
+        slot?.freeSpins?.retrigger ? c.t('intro.fs.retrigger', { spins: slot.freeSpins.retrigger }) : '',
+      ]),
       image: symbolTile(scatter, 320),
     });
   }
   const buy = modes.find((m) => m.type === 'BuyFeature');
   const boost = modes.find((m) => m.type === 'LuckyBet');
   if (slot?.maxWin || buy || boost) {
-    const parts = [
-      buy ? `Buy ${nameOf(buy.id)} for ${times(buy.priceMultiplier)} the bet.` : '',
-      boost ? `${nameOf(boost.id)} plays every round at ${times(boost.priceMultiplier)} the bet${slot?.modes?.[boost.id]?.description ? '' : ' for better feature odds'}.` : '',
-    ].filter(Boolean);
+    const top = `${num(slot?.maxWin ?? 0)}×`;
+    const parts = c.join([
+      buy && c.t('intro.buy', { name: nameOf(buy.id), x: times(buy.priceMultiplier) }),
+      boost && c.t(slot?.modes?.[boost.id]?.description ? 'intro.boost' : 'intro.boost.odds', { name: nameOf(boost.id), x: times(boost.priceMultiplier) }),
+    ]);
     slides.push({
-      title: slot?.maxWin ? `Win up to ${slot.maxWin.toLocaleString('en-US')}×` : 'Features',
-      text: parts.join(' ') || `Wins up to ${(slot?.maxWin ?? 0).toLocaleString('en-US')}× the bet in a single round.`,
-      badge: slot?.maxWin ? `${slot.maxWin.toLocaleString('en-US')}×` : '★',
+      title: slot?.maxWin ? c.t('intro.max.title', { x: top }) : c.t('intro.features'),
+      text: parts || c.t('intro.max.text', { x: top }),
+      badge: slot?.maxWin ? top : '★',
     });
   }
   return slides.slice(0, 3);
 }
 
-/** The bonus's name for its rules screen (`bonus.name`, default "Free spins"). */
-export function bonusName(slot: SlotConfig | null): string {
-  return slot?.bonus?.name ?? 'Free spins';
+/** The bonus's name for its rules screen (`bonus.name`, default "Free spins"), in `copy`'s language (default: the running game's). */
+export function bonusName(slot: SlotConfig | null, copy?: Copy): string {
+  const c = copy ?? currentCopy();
+  return slot?.bonus?.name ? c.text(mathKey.bonusName, slot.bonus.name) : c.t('name.freeSpins');
 }
 
 /**
  * What the bonus does, a paragraph each, for its rules screen: `bonus.rules`, else the
  * `texts.freeSpins` copy, else lines derived from sticky wilds, wild multipliers and retriggers.
+ * In `copy`'s language (default: the running game's).
  */
-export function bonusRules(slot: SlotConfig | null, title = ''): string[] {
-  if (slot?.bonus?.rules?.length) return slot.bonus.rules.map((r) => r.replaceAll('{{title}}', title));
+export function bonusRules(slot: SlotConfig | null, title = '', copy?: Copy): string[] {
+  const c = copy ?? currentCopy();
+  if (slot?.bonus?.rules?.length) return slot.bonus.rules.map((r, i) => c.text(mathKey.bonusRule(i + 1), r, { title }));
   const text = slot?.texts?.freeSpins;
-  if (text) return [text.replaceAll('{{title}}', title)];
+  if (text) return [c.text(mathKey.text('freeSpins'), text, { title })];
   const sym = new Map((slot?.symbols ?? []).map((s) => [s.id, s]));
   const wild = slot?.wild ? sym.get(slot.wild.symbol) : undefined;
   const scatter = slot?.scatter ? sym.get(slot.scatter.symbol) : undefined;
   const lines: string[] = [];
-  if (slot?.freeSpins?.sticky) lines.push(`Every ${wild?.name ?? 'Wild'} that lands stays in place until the last free spin.`);
+  if (slot?.freeSpins?.sticky) lines.push(c.t('bonus.sticky', { wild: symbolName(c, wild, c.t('name.wild')) }));
   const mults = slot?.wild?.multipliers ?? [];
-  if (mults.length) lines.push(`${wild?.name ?? 'Wilds'} carry ${listOf(mults.map((m) => `×${m}`))}${slot?.wild?.multipliersAdd ? ', and several on one line add up' : ''}.`);
+  if (mults.length) lines.push(c.t(slot?.wild?.multipliersAdd ? 'bonus.mult.add' : 'bonus.mult', { wilds: symbolName(c, wild, c.t('name.wilds')), list: c.or(mults.map((m) => `×${m}`)) }));
   const least = Math.min(...Object.keys(slot?.scatter?.freeSpins ?? {}).map(Number).filter(Number.isFinite));
-  if (slot?.freeSpins?.retrigger) lines.push(`${Number.isFinite(least) ? `${least} or more` : 'More'} ${plural(scatter?.name ?? 'Scatter')} add ${slot.freeSpins.retrigger} more free spins.`);
-  return lines.length ? lines : ['The free spins play at the bet that won them.'];
+  if (slot?.freeSpins?.retrigger) {
+    const scatters = symbolNames(c, scatter, 'scatter');
+    lines.push(Number.isFinite(least) ? c.t('bonus.retrigger', { count: least, scatters, spins: slot.freeSpins.retrigger }) : c.t('bonus.retrigger.any', { scatters, spins: slot.freeSpins.retrigger }));
+  }
+  return lines.length ? lines : [c.t('bonus.plain')];
 }
 
 /** What the autoplay panel offers, for the rules to state. */
@@ -331,8 +363,12 @@ export interface BuildRulesInput {
   maxWinX?: number;
   /** What the game has switched on (`RulesKit.extras`). Default: the kit's own defaults. */
   extras?: RulesExtras;
-  /** The session's language, for the disclaimer (./disclaimer.ts). Default English. */
+  /** The language of the rules, the disclaimer included: `RulesKit.language`. Its words must be
+   *  in memory, as the running game's are (elsewhere: `await loadKitMessages(language)` first),
+   *  else the rules are English. Default: the running game's language. */
   language?: string;
+  /** The words themselves (`RulesKit.copy`), in place of `language`. */
+  copy?: Copy;
   /** The operator's own disclaimer, in place of the kit's. */
   disclaimer?: string;
 }
@@ -375,14 +411,23 @@ export function rulesGapsMessage(gaps: readonly RulesGap[], title = ''): string 
 }
 
 /** Build the INFO window as an open-slot-ui MenuSpec: one rules document, paytable included. */
-export function buildSlotRules({ slot: given, modes, names, title, featureRules, extraRules, money, maxWinX, extras, language, disclaimer }: BuildRulesInput): MenuSpec {
+export function buildSlotRules({ slot: given, modes, names, title, featureRules, extraRules, money, maxWinX, extras, language, disclaimer, copy }: BuildRulesInput): MenuSpec {
+  // The words: the caller's, else those in memory for `language`, else the running game's. One
+  // language from the first heading to the disclaimer.
+  const c = copy ?? (language === undefined ? currentCopy() : copyFor(language));
+  const semi = c.t('list.semi');
+  const comma = c.t('list.sep');
   // The cap the game's config states stands in where the math's config has none.
   const slot = given && !given.maxWin && Number(maxWinX) > 0 ? { ...given, maxWin: Number(maxWinX) } : given;
   const capX = slot?.maxWin ?? (Number(maxWinX) > 0 ? Number(maxWinX) : 0);
   // What is switched on: the caller's word, over the kit's defaults.
   const x: Required<RulesExtras> = { ...KIT_RULES_EXTRAS, ...extras };
-  const nameOf = (id: string): string => names?.[id] ?? slot?.modes?.[id]?.name ?? cap(id);
-  const t = (key: string, fallback = ''): string => (slot?.texts?.[key] ?? fallback).replaceAll('{{title}}', title);
+  const nameOf = (id: string): string => modeName(c, id, slot, names);
+  /** The math's own words on a topic (`texts.<topic>`), translated under `math.text.<topic>`. */
+  const t = (topic: string): string => (slot?.texts?.[topic] ? c.text(mathKey.text(topic), slot.texts[topic]!, { title }) : '');
+  /** "5,000× the bet". */
+  const xBet = (value: string): string => c.t('rules.xBet', { x: value });
+  const volatility = (v: string): string => volatilityWord(c, v);
   const rules: BlockSpec[] = [];
   // One document, in this order: the library would title a separate paytable array "Paytable"
   // and its audit reads only the rules, so the paytable blocks go into the rules too.
@@ -409,18 +454,18 @@ export function buildSlotRules({ slot: given, modes, names, title, featureRules,
 
   // ── at a glance: the numbers a player (and a reviewer) looks for first ─────────
   const glance: Array<{ label: string; value: string }> = [];
-  if (base) glance.push({ label: 'RTP', value: `${(base.rtp <= 1 ? base.rtp * 100 : base.rtp).toFixed(2)}%` });
-  if (capX) glance.push({ label: 'Max win', value: `${capX.toLocaleString('en-US')}× the bet` });
-  if (base?.volatility) glance.push({ label: 'Volatility', value: cap(base.volatility) });
-  if (slot) glance.push({ label: 'Board', value: `${slot.board.reels} reels × ${slot.board.rows} rows` });
-  if (slot?.paylines?.length) glance.push({ label: 'Paylines', value: `${slot.paylines.length}, fixed` });
-  if (ways) glance.push({ label: 'Ways', value: ways.toLocaleString('en-US') });
-  if (anywhere) glance.push({ label: 'Pays', value: cluster ? `In clusters, ${tiers[0]![0]}+ touching` : `Anywhere, ${tiers[0]![0]}+ of a kind` });
+  if (base) glance.push({ label: c.t('rtp_label'), value: `${(base.rtp <= 1 ? base.rtp * 100 : base.rtp).toFixed(2)}%` });
+  if (capX) glance.push({ label: c.t('rules.maxWin'), value: xBet(`${num(capX)}×`) });
+  if (base?.volatility) glance.push({ label: c.t('rules.volatility'), value: volatility(base.volatility) });
+  if (slot) glance.push({ label: c.t('rules.board'), value: c.t('rules.board.value', { reels: slot.board.reels, rows: slot.board.rows }) });
+  if (slot?.paylines?.length) glance.push({ label: c.t('rules.paylines'), value: c.t('rules.paylines.fixed', { count: slot.paylines.length }) });
+  if (ways) glance.push({ label: c.t('rules.ways'), value: num(ways) });
+  if (anywhere) glance.push({ label: c.t('rules.pays'), value: c.t(cluster ? 'rules.pays.clusters' : 'rules.pays.anywhere', { count: tiers[0]![0] }) });
   if (glance.length) paytable.push({ kind: 'stat-grid', id: 'glance', items: glance });
 
   // ── how to play ────────────────────────────────────────────────────────────────
-  paytable.push({ kind: 'heading', id: 'r-about-h', text: 'How to play' });
-  const board = slot ? `${slot.board.reels}×${slot.board.rows} ` : '';
+  paytable.push({ kind: 'heading', id: 'r-about-h', text: c.t('rules.howToPlay') });
+  const board = slot ? `${slot.board.reels}×${slot.board.rows}` : '';
   paytable.push({
     kind: 'text',
     id: 'r-about',
@@ -428,18 +473,22 @@ export function buildSlotRules({ slot: given, modes, names, title, featureRules,
     text:
       t('about') ||
       (cluster
-        ? `${title} is a ${board}video slot where symbols pay in clusters: ${tiers[0]![0]} or more of one symbol touching horizontally or vertically pay, anywhere on the board and in any shape; the more of them, the more they pay.`
+        ? c.t('rules.about.cluster', { title, board, count: tiers[0]![0] })
         : anywhere
-        ? `${title} is a ${board}video slot where symbols pay anywhere on the board: ${tiers[0]![0]} or more of one symbol pay, wherever they land; the more of them, the more they pay.`
-        : ways
-          ? `${title} is a ${board}video slot with ${ways.toLocaleString('en-US')} ways. Wins pay left to right on adjacent reels, starting from the leftmost reel, in any position; a win pays once per way.`
-          : `${title} is a ${board}video slot${slot?.paylines?.length ? ` with ${slot.paylines.length} fixed paylines` : ''}. Line wins pay left to right on adjacent reels starting from the leftmost reel; only the highest win per line is paid.`),
+          ? c.t('rules.about.anywhere', { title, board, count: tiers[0]![0] })
+          : ways
+            ? c.t('rules.about.ways', { title, board, ways: num(ways) })
+            : !slot
+              ? c.t('rules.about.none', { title })
+              : slot.paylines?.length
+                ? c.t('rules.about.lines', { title, board, lines: slot.paylines.length })
+                : c.t('rules.about.plain', { title, board })),
   });
   paytable.push({
     kind: 'steps',
     id: 'r-how',
     ordered: true,
-    items: ['Choose your bet with the bet buttons: ▲ / ▼ next to the bet on a computer, − / + beside the spin button on a phone.', `Press the spin button${x.spacebar ? ' (or the spacebar on a computer)' : ''} to play a round.`, 'Winning combinations are highlighted and paid automatically.'],
+    items: [c.t('rules.step.bet'), c.t(x.spacebar ? 'rules.step.spin.spacebar' : 'rules.step.spin'), c.t('rules.step.win')],
   });
 
   if (slot) {
@@ -450,21 +499,21 @@ export function buildSlotRules({ slot: given, modes, names, title, featureRules,
     const counts = [...new Set(Object.values(table).flatMap((byCount) => Object.keys(byCount)))].sort((a, b) => Number(b) - Number(a));
     const paying = slot.symbols.filter((s) => table[s.id] && Object.keys(table[s.id]!).length);
     if (paying.length) {
-      paytable.push({ kind: 'heading', id: 'pt-h', text: 'Paytable' });
+      paytable.push({ kind: 'heading', id: 'pt-h', text: c.t('rules.paytable') });
       paytable.push({
         kind: 'text',
         id: 'pt-note',
-        text: `Wins are shown as multiples of the TOTAL bet${slot.pays?.unit === 'lineBet' ? ` (the paytable pays per line; a line bet is 1/${lines} of the total bet)` : ''}.`,
+        text: slot.pays?.unit === 'lineBet' ? c.t('rules.paytable.note.line', { lines }) : c.t('rules.paytable.note'),
       });
       paytable.push({
         kind: 'symbols',
         id: 'pt-symbols',
-        counts: counts.map((c) => (anywhere ? tierLabel(Number(c)) : `${c}×`)),
+        counts: counts.map((n) => (anywhere ? tierLabel(Number(n)) : `${n}×`)),
         rows: paying.map((s) => ({
           icon: symbolTile(s),
-          name: s.name ?? s.id,
-          pays: counts.map((c) => {
-            const p = table[s.id]?.[c];
+          name: symbolName(c, s, s.id),
+          pays: counts.map((n) => {
+            const p = table[s.id]?.[n];
             return p === undefined ? '-' : times(perTotal(p));
           }),
         })),
@@ -472,25 +521,30 @@ export function buildSlotRules({ slot: given, modes, names, title, featureRules,
       // A worked example in money: the best symbol's longest win, at the default bet. In a ways
       // game the win is one symbol per reel (one way), and a second one on the first reel doubles it.
       const best = paying
-        .flatMap((s) => Object.entries(table[s.id] ?? {}).map(([c, p]) => ({ s, c: Number(c), x: perTotal(p) })))
+        .flatMap((s) => Object.entries(table[s.id] ?? {}).map(([n, p]) => ({ s, c: Number(n), x: perTotal(p) })))
         .sort((a, b) => b.c - a.c || b.x - a.x)[0];
       if (money && best) {
-        const name = best.s.name ?? best.s.id;
+        const size = tierLabel(best.c);
+        const facts = { bet: money(1), count: best.c, symbol: symbolName(c, best.s, best.s.id), x: times(best.x), win: money(best.x) };
         paytable.push({
           kind: 'text',
           id: 'pt-example',
           text: anywhere
-            ? `Example, at a bet of ${money(1)}: ${tierLabel(best.c).replace(/\+$/, ' or more')} ${name}${cluster ? ' touching horizontally or vertically' : ' anywhere on the board'} pay ${times(best.x)} the bet: ${money(best.x)}.`
+            ? c.t(cluster ? 'rules.example.cluster' : 'rules.example.anywhere', { ...facts, count: size.endsWith('+') ? c.t('list.orMore', { count: size.slice(0, -1) }) : size })
             : ways
-              ? `Example, at a bet of ${money(1)}: ${best.c} × ${name}, ${best.c >= slot.board.reels ? 'one on each reel' : `one on each of the first ${best.c} reels`}, make one way and pay ${times(best.x)} the bet: ${money(best.x)}.` +
-                (slot.board.rows > 1 ? ` Two of them on the first reel make two ways and pay ${times(best.x * 2)} the bet: ${money(best.x * 2)}.` : '')
-              : `Example, at a bet of ${money(1)}: ${best.c} × ${name} on a line pay ${times(best.x)} the bet: ${money(best.x)}.`,
+              ? c.join([
+                  c.t(best.c >= slot.board.reels ? 'rules.example.ways.all' : 'rules.example.ways.first', facts),
+                  slot.board.rows > 1 && c.t('rules.example.ways.two', { x: times(best.x * 2), win: money(best.x * 2) }),
+                ])
+              : c.t('rules.example.line', facts),
         });
       }
     }
     if (slot.wild && sym.get(slot.wild.symbol)) {
       const w = sym.get(slot.wild.symbol)!;
-      paytable.push({ kind: 'heading', id: 'pt-wild-h', text: w.name ?? 'Wild' });
+      const wild = symbolName(c, w, c.t('name.wild'));
+      const mults = slot.wild.multipliers ?? [];
+      paytable.push({ kind: 'heading', id: 'pt-wild-h', text: wild });
       paytable.push({
         kind: 'media',
         id: 'pt-wild',
@@ -500,13 +554,17 @@ export function buildSlotRules({ slot: given, modes, names, title, featureRules,
         side: 'left',
         text:
           t('wild') ||
-          `The ${w.name ?? 'Wild'} substitutes for every paying symbol${slot.scatter ? ` except the ${sym.get(slot.scatter.symbol)?.name ?? 'Scatter'}` : ''}.${slot.wild.multipliers?.length ? ` It carries a ${slot.wild.multipliers.map((m) => `${m}×`).join(' or ')} multiplier${slot.wild.multipliersAdd ? '; several on one line add up' : ''}.` : ''}`,
+          c.join([
+            slot.scatter ? c.t('rules.wild.subs.except', { wild, scatter: symbolName(c, sym.get(slot.scatter.symbol), c.t('name.scatter')) }) : c.t('rules.wild.subs', { wild }),
+            mults.length > 0 && c.t(slot.wild.multipliersAdd ? 'rules.wild.mult.add' : 'rules.wild.mult', { list: mults.map((m) => `${m}×`).reduce((head, last) => c.t('list.or', { head, last })) }),
+          ]),
       });
     }
     if (slot.scatter && sym.get(slot.scatter.symbol)) {
       const s = sym.get(slot.scatter.symbol)!;
       const fs = Object.entries(slot.scatter.freeSpins ?? {});
-      paytable.push({ kind: 'heading', id: 'pt-scatter-h', text: s.name ?? 'Scatter' });
+      const paid = { counts: Object.keys(slot.scatter.pays ?? {}).join(comma) || '3', scatter: symbolName(c, s, c.t('name.scatters')) };
+      paytable.push({ kind: 'heading', id: 'pt-scatter-h', text: symbolName(c, s, c.t('name.scatter')) });
       paytable.push({
         kind: 'media',
         id: 'pt-scatter',
@@ -516,20 +574,21 @@ export function buildSlotRules({ slot: given, modes, names, title, featureRules,
         side: 'left',
         text:
           t('scatter') ||
-          `${Object.keys(slot.scatter.pays ?? {}).join(', ') || '3'} ${s.name ?? 'Scatters'} anywhere pay${fs.length ? ` and award ${fs.map(([c, n]) => `${n} free spins for ${c}`).join(', ')}` : ''}.`,
+          (fs.length ? c.t('rules.scatter.payAward', { ...paid, awards: fs.map(([n, spins]) => c.t('rules.scatter.award', { spins, count: n })).join(comma) }) : c.t('rules.scatter.pay', paid)),
       });
     }
     if (slot.paylines?.length) {
-      paytable.push({ kind: 'heading', id: 'pt-lines-h', text: `Paylines (${slot.paylines.length})` });
-      paytable.push({ kind: 'text', id: 'pt-lines-note', text: `A line pays when the same symbol lands on it on ${Math.min(3, slot.board.reels)} or more adjacent reels from the left. Every line is played on every round.` });
+      paytable.push({ kind: 'heading', id: 'pt-lines-h', text: c.t('rules.paylines.heading', { count: slot.paylines.length }) });
+      paytable.push({ kind: 'text', id: 'pt-lines-note', text: c.t('rules.paylines.note', { count: Math.min(3, slot.board.reels) }) });
       paytable.push({ kind: 'paylines', id: 'pt-lines', reels: slot.board.reels, rows: slot.board.rows, lines: slot.paylines });
       // A winning example a reviewer looks for: the best symbol along the first line.
       const best = paying
-        .flatMap((s) => Object.entries(table[s.id] ?? {}).map(([c, p]) => ({ s, c: Number(c), x: perTotal(p) })))
+        .flatMap((s) => Object.entries(table[s.id] ?? {}).map(([n, p]) => ({ s, c: Number(n), x: perTotal(p) })))
         .sort((a, b) => b.c - a.c || b.x - a.x)[0];
       const line = slot.paylines[0];
       if (best && line) {
         const short = (best.s.label ?? best.s.name ?? best.s.id).replace(/[^\p{L}\p{N}]/gu, '').slice(0, 3).toUpperCase() || best.s.id.slice(0, 3).toUpperCase();
+        const facts = { count: best.c, symbol: symbolName(c, best.s, best.s.id), x: times(best.x) };
         paytable.push({
           kind: 'grid',
           id: 'pt-example-grid',
@@ -539,7 +598,7 @@ export function buildSlotRules({ slot: given, modes, names, title, featureRules,
           // The symbol's art in every lit cell (the paytable's icon); the short name is its alt text.
           icon: symbolTile(best.s),
           symbol: short,
-          label: `Example: ${best.c} × ${best.s.name ?? best.s.id} on line 1 pays ${times(best.x)} the bet${money ? `: ${money(best.x)} at a bet of ${money(1)}` : ''}.`,
+          label: money ? c.t('rules.paylines.example.money', { ...facts, win: money(best.x), bet: money(1) }) : c.t('rules.paylines.example', facts),
         });
       }
     }
@@ -550,36 +609,37 @@ export function buildSlotRules({ slot: given, modes, names, title, featureRules,
   // The mechanics the math's config describes itself: one heading and one paragraph each.
   (slot?.features ?? []).forEach((f, i) => {
     if (!f || typeof f.title !== 'string' || typeof f.text !== 'string' || !f.title.trim() || !f.text.trim()) return;
-    const id = `r-feature-${typeof f.id === 'string' && f.id ? f.id : i + 1}`;
+    const id = `r-feature-${featureId(f, i)}`;
     const tile = f.symbol ? slot?.symbols.find((s) => s.id === f.symbol) : undefined;
-    const body = f.text.replaceAll('{{title}}', title);
-    rules.push({ kind: 'heading', id: `${id}-h`, text: f.title.replaceAll('{{title}}', title) });
+    const body = c.text(mathKey.featureText(featureId(f, i)), f.text, { title });
+    rules.push({ kind: 'heading', id: `${id}-h`, text: c.text(mathKey.featureTitle(featureId(f, i)), f.title, { title }) });
     rules.push(tile ? { kind: 'media', id, src: symbolTile(tile), width: 96, height: 96, side: 'left', text: body } : { kind: 'text', id, text: body });
   });
   if (slot?.texts?.respin) {
-    rules.push({ kind: 'heading', id: 'r-respin-h', text: 'Respin' });
+    rules.push({ kind: 'heading', id: 'r-respin-h', text: c.t('name.respin') });
     rules.push({ kind: 'text', id: 'r-respin', text: t('respin') });
   }
   if (slot?.scatter?.freeSpins && Object.keys(slot.scatter.freeSpins).length) {
-    rules.push({ kind: 'heading', id: 'r-fs-h', text: 'Free Spins' });
-    const awards = Object.entries(slot.scatter.freeSpins).map(([c, n]) => `${c} scatters award ${n} free spins`);
+    rules.push({ kind: 'heading', id: 'r-fs-h', text: c.t('rules.freeSpins') });
+    const awards = Object.entries(slot.scatter.freeSpins).map(([n, spins]) => c.t('rules.fs.award', { count: n, spins }));
     // A retrigger by scatter count is listed count by count; a flat one as "+N each time".
     const table = Object.entries(slot.freeSpins?.retriggers ?? {}).filter(([, n]) => Number(n) > 0);
     const again = table.length
-      ? `can be retriggered: ${table.map(([c, n]) => `${c} scatters add ${n} free spins`).join('; ')}`
+      ? c.t('rules.fs.retrigger.table', { list: table.map(([n, spins]) => c.t('rules.fs.retrigger.item', { count: n, spins })).join(semi) })
       : slot.freeSpins?.retrigger
-        ? `can be retriggered (+${slot.freeSpins.retrigger} spins each time)`
-        : 'cannot be retriggered';
+        ? c.t('rules.fs.retrigger.flat', { spins: slot.freeSpins.retrigger })
+        : c.t('rules.fs.retrigger.none');
     rules.push({
       kind: 'text',
       id: 'r-fs',
-      covers: ['freespins', 'freespins:count'],
-      text: `${t('freeSpins') || ''} ${awards.join('; ')}. Free spins ${again}.`.trim(),
+      // The tags say what the text states: the audit's own reading of it knows English only.
+      covers: ['freespins', 'freespins:count', 'freespins:retrigger'],
+      text: c.join([t('freeSpins'), c.t('rules.fs.awards', { list: awards.join(semi) }), again]),
     });
   } else if (slot?.texts?.freeSpins?.trim()) {
     // No scatter table to read the trigger from (a feature of another kind): the math's own
     // words say what triggers and retriggers the free spins.
-    rules.push({ kind: 'heading', id: 'r-fs-h', text: 'Free Spins' });
+    rules.push({ kind: 'heading', id: 'r-fs-h', text: c.t('rules.freeSpins') });
     rules.push({ kind: 'text', id: 'r-fs', covers: ['freespins'], text: t('freeSpins') });
   }
 
@@ -592,122 +652,126 @@ export function buildSlotRules({ slot: given, modes, names, title, featureRules,
     const name = nameOf(m.id);
     const desc = slot?.modes?.[m.id]?.description;
     // A buy mode named "Buy …" already (the game's own name) is not "Buy Buy …".
-    rules.push({ kind: 'heading', id: `r-mode-${m.id}-h`, text: m.type === 'BuyFeature' && !/^buy\b/i.test(name) ? `Buy ${name}` : name });
+    const named = /^buy\b/i.test(c.language === 'en' ? name : (names?.[m.id] ?? slot?.modes?.[m.id]?.name ?? ''));
+    rules.push({ kind: 'heading', id: `r-mode-${m.id}-h`, text: m.type === 'BuyFeature' && !named ? c.t('rules.mode.buy', { name }) : name });
     rules.push({
       kind: 'text',
       id: `r-mode-${m.id}`,
       explains: m.id,
       covers: [`cost:${m.id}`],
-      text:
-        m.type === 'BuyFeature'
-          ? `${desc ? `${desc} ` : ''}${name} is bought directly for {{price.${m.id}}} the bet (a confirmation is always asked first). It is not available during free rounds.`
-          : `${desc ? `${desc} ` : ''}${name} raises the price of every round to {{price.${m.id}}} the bet while it is active. Switch it on and off from the buy menu.`,
+      text: c.join([desc && c.text(mathKey.modeDescription(m.id), desc), c.t(m.type === 'BuyFeature' ? 'rules.mode.buy.text' : 'rules.mode.boost.text', { name, price: `{{price.${m.id}}}` })]),
     });
   }
 
   // ── the numbers, one block per mode (RTP, max win, volatility, price) ───────────
   const pct = (rtp: number): string => `${(rtp <= 1 ? rtp * 100 : rtp).toFixed(2)}%`;
-  rules.push({ kind: 'heading', id: 'r-stats-h', text: 'RTP & max win' });
+  rules.push({ kind: 'heading', id: 'r-stats-h', text: c.t('rules.stats') });
   rules.push({
     kind: 'text',
     id: 'r-stats-note',
-    text: `Each game mode has its own theoretical return to player (RTP), the long-term average over a very large number of rounds.${capX ? ` The maximum win is ${times(capX)} the bet in a single round; a round ends as soon as it is reached.` : ''} Operators may also cap the amount paid out in a single round.`,
+    text: c.join([c.t('rules.stats.note'), capX > 0 && c.t('rules.stats.cap', { x: times(capX) }), c.t('rules.stats.operators')]),
   });
   for (const m of modes) {
     const isBase = m.id === base?.id;
-    rules.push({ kind: 'subheading', id: `r-stats-${m.id}-h`, text: isBase ? 'Base game' : nameOf(m.id) });
+    rules.push({ kind: 'subheading', id: `r-stats-${m.id}-h`, text: isBase ? c.t('name.baseGame') : nameOf(m.id) });
     rules.push({
       kind: 'stat-grid',
       id: `r-stats-${m.id}`,
       covers: [`rtp:${m.id}`, `maxwin:${m.id}`],
       items: [
-        { label: 'RTP', value: pct(m.rtp) },
-        ...(capX ? [{ label: 'Max win', value: `${capX.toLocaleString('en-US')}× the bet` }] : []),
-        ...(m.volatility ? [{ label: 'Volatility', value: cap(m.volatility) }] : []),
-        { label: m.type === 'BuyFeature' ? 'Price' : 'Cost of a round', value: `${times(m.priceMultiplier)} the bet` },
+        { label: c.t('rtp_label'), value: pct(m.rtp) },
+        ...(capX ? [{ label: c.t('rules.maxWin'), value: xBet(`${num(capX)}×`) }] : []),
+        ...(m.volatility ? [{ label: c.t('rules.volatility'), value: volatility(m.volatility) }] : []),
+        { label: c.t(m.type === 'BuyFeature' ? 'rules.price' : 'rules.roundCost'), value: xBet(times(m.priceMultiplier)) },
       ],
     });
   }
 
   // ── the controls as this HUD has them: every extra that is on, and none that is off ──────
+  // A control is named as the bar labels it: the same key, so the rules and the bar agree in
+  // every language.
   const buys = modes.filter((m) => m.type === 'BuyFeature');
   const boosts = modes.filter((m) => m.type === 'LuckyBet');
-  const buyMenu = x.buyMenu ? [...buys.map((b) => `${nameOf(b.id)} is bought for ${times(b.priceMultiplier)} the bet`), ...boosts.map((b) => `${nameOf(b.id)} is switched on and plays every round at ${times(b.priceMultiplier)} the bet`)] : [];
-  const speeds = x.speeds.map((name) => name.trim().toUpperCase()).filter(Boolean);
-  const and = (xs: string[]): string => listOf(xs).replace(/ or (?!.* or )/, ' and ');
+  const buyMenu = x.buyMenu
+    ? [...buys.map((b) => c.t('rules.ctl.buy.item', { name: nameOf(b.id), x: times(b.priceMultiplier) })), ...boosts.map((b) => c.t('rules.ctl.buy.boost', { name: nameOf(b.id), x: times(b.priceMultiplier) }))]
+    : [];
+  const SPEED_LABELS: Record<string, string> = { TURBO: 'turbo', 'SUPER TURBO': 'super_turbo_uc' };
+  const speeds = x.speeds
+    .map((name) => name.trim().toUpperCase())
+    .filter(Boolean)
+    .map((name) => (SPEED_LABELS[name] ? c.t(SPEED_LABELS[name]!) : name));
+  const sound = c.t('sound');
+  const music = c.t('music');
   const controls: Array<{ term: string; text: string }> = [];
   controls.push({
-    term: 'SPIN',
-    text:
-      'The spin button plays a round at the current bet.' +
-      (x.slamStop ? ' While the reels spin it reads STOP: press it to land them at once. The outcome does not change.' : '') +
-      (x.holdToSpin ? ' Hold the spin button down to play round after round; let go and play stops after the round in play.' : ''),
+    term: c.t('rules.term.spin'),
+    text: c.join([c.t('rules.ctl.spin'), x.slamStop && c.t('rules.ctl.spin.stop'), x.holdToSpin && c.t('rules.ctl.spin.hold')]),
   });
-  controls.push({ term: 'BET', text: 'Raise or lower the bet with the arrows beside the bet on a computer, or with the minus and plus beside the spin button on a phone. The bet is locked while a round plays.' });
+  controls.push({ term: c.t('bet_past'), text: c.t('rules.ctl.bet') });
   if (x.autoplay) {
     const a = x.autoplay;
     // The panel's chips are multiples of the bet ("20×"), and so is the number typed into CUSTOM.
-    const bets = (xs: number[] | undefined): string => (xs?.length ? `${listOf(xs.map((n) => n.toLocaleString('en-US')))} times the bet, or a multiple you type` : 'a multiple of the bet you choose');
+    const bets = (xs: number[] | undefined): string => (xs?.length ? c.t('rules.ctl.autoplay.bets', { list: c.or(xs.map(num)) }) : c.t('rules.ctl.autoplay.bets.any'));
     const stops = [
-      `LOSS LIMIT, when the run has lost ${bets(a.lossLimits)}`,
-      `SINGLE WIN LIMIT, when one round wins ${bets(a.winLimits)}`,
-      ...(a.stopOnAnyWin ? ['STOP ON ANY WIN, when any round pays'] : []),
-      ...(a.stopOnFeature === false ? [] : ['STOP ON SPECIAL FEATURE WIN, when a feature is won']),
+      c.t('rules.ctl.autoplay.loss', { label: c.t('loss_limit'), bets: bets(a.lossLimits) }),
+      c.t('rules.ctl.autoplay.win', { label: c.t('win_limit'), bets: bets(a.winLimits) }),
+      ...(a.stopOnAnyWin ? [c.t('rules.ctl.autoplay.anyWin', { label: c.t('autoplay_any_win_stop') })] : []),
+      ...(a.stopOnFeature === false ? [] : [c.t('rules.ctl.autoplay.feature', { label: c.t('autoplay_feature_stop') })]),
     ];
     controls.push({
-      term: 'AUTOPLAY',
-      text:
-        `The autoplay button opens the autoplay panel: choose ${a.counts?.length ? `${listOf(a.counts.map(String))} rounds` : 'the number of rounds'} and the run starts.` +
-        (a.advanced === false ? '' : ` ADVANCED adds the stops: ${stops.join('; ')}.`) +
-        (a.advanced !== false && a.requireLimits ? ' A loss limit and a single win limit must be set before a run can start.' : '') +
-        ' A run also ends when the balance cannot pay the next round. Through a run the autoplay button shows a stop square with the rounds left: press it to end the run.' +
-        (x.slamStop ? ' The spin button only hurries the animation in play.' : ''),
+      term: c.t('autoplay'),
+      text: c.join([
+        a.counts?.length ? c.t('rules.ctl.autoplay.open', { counts: c.or(a.counts.map(String)) }) : c.t('rules.ctl.autoplay.open.any'),
+        a.advanced !== false && c.t('rules.ctl.autoplay.advanced', { label: c.t('autoplay_menu_advanced'), stops: stops.join(semi) }),
+        a.advanced !== false && a.requireLimits && c.t('rules.ctl.autoplay.required'),
+        c.t('rules.ctl.autoplay.ends'),
+        x.slamStop && c.t('rules.ctl.autoplay.hurry'),
+      ]),
     });
   }
-  if (buyMenu.length) controls.push({ term: 'BUY BONUS', text: `The BUY BONUS button opens the buy menu: ${buyMenu.join('; ')}. A confirmation is asked before a purchase.` });
+  if (buyMenu.length) controls.push({ term: c.t('feature_buy_action_uc'), text: c.t('rules.ctl.buy', { label: c.t('feature_buy_action_uc'), list: buyMenu.join(semi) }) });
   if (x.sound || x.soundButton) {
     controls.push({
-      term: 'SOUND',
-      text:
-        (x.soundButton ? `The speaker button on the bar switches all sound off and on${x.sound ? '; SOUND in the menu is the same switch' : ''}.` : 'SOUND in the menu switches all sound off and on.') +
-        (x.music ? ' MUSIC in the menu switches the music alone.' : ''),
+      term: sound,
+      text: c.join([
+        x.soundButton ? (x.sound ? c.t('rules.ctl.sound.button.menu', { sound }) : c.t('rules.ctl.sound.button')) : c.t('rules.ctl.sound.menu', { sound }),
+        x.music && c.t('rules.ctl.sound.music', { music }),
+      ]),
     });
   }
   if (speeds.length) {
-    const cycle = ['off', ...speeds, 'off'].join(', ');
+    const cycle = [c.t('rules.ctl.speed.off'), ...speeds, c.t('rules.ctl.speed.off')].join(comma);
     controls.push({
       term: speeds[0]!,
-      text:
-        `${speeds[0]} shortens the spins and the win shows${speeds.length > 1 ? `; ${and(speeds.slice(1))} ${speeds.length > 2 ? 'shorten' : 'shortens'} them further` : ''}. Only one speed is on at a time.` +
-        (x.turboButton ? ` The bolt button on the bar steps through them (${cycle}) and is lit while a speed is on.` : '') +
-        (x.bonusSpeed ? ` In the menu ${speeds.length > 1 ? 'each speed' : 'it'} has one switch for the base game and one for the bonus, so the bonus can play at its own speed.` : ' The menu has the same switch.') +
-        ' A change applies from the next round. The outcome never changes.',
+      text: c.join([
+        c.t(speeds.length > 2 ? 'rules.ctl.speed.more' : speeds.length > 1 ? 'rules.ctl.speed.two' : 'rules.ctl.speed.one', { first: speeds[0]!, rest: c.and(speeds.slice(1)) }),
+        x.turboButton && c.t('rules.ctl.speed.button', { cycle }),
+        c.t(x.bonusSpeed ? (speeds.length > 1 ? 'rules.ctl.speed.scopes.each' : 'rules.ctl.speed.scopes.one') : 'rules.ctl.speed.menu'),
+        c.t('rules.ctl.speed.next'),
+      ]),
     });
   }
   const menu = [
-    ...(x.sound ? [x.music ? 'SOUND and MUSIC switches' : 'the SOUND switch'] : x.music ? ['the MUSIC switch'] : []),
-    ...(speeds.length ? [`${and(speeds)}${x.bonusSpeed ? ', each with its own switch for the base game and for the bonus' : ''}`] : []),
-    ...(x.spacebar ? ['SPACEBAR TO SPIN on a computer'] : []),
-    ...(x.history ? ['HISTORY, your past rounds'] : []),
-    'INFO, these rules',
-    ...(x.lobby ? ['HOME, back to the lobby'] : []),
+    ...(x.sound ? [x.music ? c.t('rules.ctl.menu.soundMusic', { sound, music }) : c.t('rules.ctl.menu.switch', { label: sound })] : x.music ? [c.t('rules.ctl.menu.switch', { label: music })] : []),
+    ...(speeds.length ? [x.bonusSpeed ? c.t('rules.ctl.menu.speeds.scopes', { speeds: c.and(speeds) }) : c.and(speeds)] : []),
+    ...(x.spacebar ? [c.t('rules.ctl.menu.spacebar', { label: c.t('spacebar_uc') })] : []),
+    ...(x.history ? [c.t('rules.ctl.menu.history', { label: c.t('history') })] : []),
+    c.t('rules.ctl.menu.info', { label: c.t('info_uc') }),
+    ...(x.lobby ? [c.t('rules.ctl.menu.home', { label: c.t('home') })] : []),
   ];
-  controls.push({ term: 'MENU', text: `${menu.join('; ')}.`.replace(/^./, (c) => c.toUpperCase()) });
-  if (x.spacebar) controls.push({ term: 'SPACEBAR', text: `On a computer, with SPACEBAR TO SPIN on, the spacebar plays a round${x.slamStop ? ' and stops the reels' : ''}, like the spin button.` });
-  if (x.bonusSkip) controls.push({ term: 'SKIP', text: `In a bonus${x.spacebar ? ', the spacebar or' : ','} a tap on the game hurries the animation in play. The outcome does not change.` });
-  if (x.fullscreen) controls.push({ term: 'FULLSCREEN', text: 'The fullscreen switch shows the game on the whole screen; press it again to go back.' });
-  if (x.gamification) {
-    controls.push({
-      term: 'PROMOTIONS',
-      text: 'The promotions widget on the screen shows the platform\'s tournaments and prize drops, with their own terms. They are run apart from the game and do not change the outcome of a round.',
-    });
-  }
-  controls.push({ term: 'BALANCE, WIN', text: 'BALANCE is the money you play with. WIN is what the round in play has paid.' });
-  rules.push({ kind: 'heading', id: 'r-controls-h', text: 'Controls' });
+  controls.push({ term: c.t('rules.term.menu'), text: c.t('rules.ctl.menu', { list: menu.join(semi) }).replace(/^./u, (first) => c.upper(first)) });
+  if (x.spacebar) controls.push({ term: c.t('rules.term.spacebar'), text: c.t(x.slamStop ? 'rules.ctl.spacebar.stop' : 'rules.ctl.spacebar', { label: c.t('spacebar_uc') }) });
+  if (x.bonusSkip) controls.push({ term: c.t('rules.term.skip'), text: c.t(x.spacebar ? 'rules.ctl.skip.spacebar' : 'rules.ctl.skip') });
+  if (x.fullscreen) controls.push({ term: c.t('rules.term.fullscreen'), text: c.t('rules.ctl.fullscreen') });
+  if (x.gamification) controls.push({ term: c.t('rules.term.promotions'), text: c.t('rules.ctl.promotions') });
+  controls.push({ term: `${c.t('balance')}${comma}${c.t('win_uc')}`, text: c.t('rules.ctl.balance', { balance: c.t('balance'), win: c.t('win_uc') }) });
+  rules.push({ kind: 'heading', id: 'r-controls-h', text: c.t('rules.controls') });
   rules.push({ kind: 'kv', id: 'r-controls', covers: ['controls'], items: controls });
   if (extraRules?.length) rules.push(...extraRules);
-  rules.push({ kind: 'heading', id: 'r-legal-h', text: 'General' });
-  rules.push({ kind: 'legal', id: 'r-legal', text: disclaimer?.trim() || disclaimerFor(language) });
+  rules.push({ kind: 'heading', id: 'r-legal-h', text: c.t('rules.general') });
+  // The disclaimer in the same language as the rest: the operator's own, the game's under
+  // `rules.disclaimer` (a language the kit does not ship), else the kit's.
+  rules.push({ kind: 'legal', id: 'r-legal', text: disclaimer?.trim() || (c.has('rules.disclaimer') ? c.t('rules.disclaimer') : disclaimerFor(c.language)) });
 
   return { rules };
 }

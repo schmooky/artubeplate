@@ -5,6 +5,7 @@
 // what to do. While the first connection is tried again, the loader alone is on screen.
 
 import { artubeplateSkinCss } from '../skin';
+import { say } from '../i18n';
 
 export interface BootErrorOptions {
   title: string;
@@ -64,7 +65,7 @@ export function bootScreen(host: HTMLElement = document.body, opts: { font?: str
         `<div class="Dialog Dialog--info-msg" role="alertdialog" aria-modal="true" aria-labelledby="BootDialogTitle"><div class="Dialog__wrapper">
           <div class="Dialog__title" id="BootDialogTitle">${esc(o.title)}</div>
           <div class="Dialog__body"><div class="Dialog__body-inner"><p>${esc(o.message)}</p>${o.detail ? `<p class="Dialog__detail">${esc(o.detail)}</p>` : ''}</div></div>
-          <div class="Dialog__footer"><div class="Dialog__button-group">${o.reload !== false ? '<button type="button" class="Button Button--primary Dialog__action" data-action="reload">Reload</button>' : ''}</div></div>
+          <div class="Dialog__footer"><div class="Dialog__button-group">${o.reload !== false ? '<button type="button" class="Button Button--primary Dialog__action" data-action="reload">' + esc(say('notice.reload')) + '</button>' : ''}</div></div>
         </div></div>`,
       );
       r.querySelector('[data-action="reload"]')?.addEventListener('click', () => location.reload());

@@ -14,6 +14,7 @@ import { Container, FillGradient, Graphics, Text, type TextStyleOptions } from '
 import { tweens, type Timeline } from '../motion/clock';
 import { label } from './components';
 import type { TextRole } from './typography';
+import { sayDefault } from '../i18n';
 
 export interface WinTier {
   /** The smallest win (× bet) that reaches this tier. */
@@ -218,7 +219,7 @@ export class WinAnnouncer extends Container {
     this.current = i;
     const tier = this.tiers[i]!;
     this.titleHolder.removeChildren().forEach((c) => c.destroy({ children: true }));
-    const title = tier.art ? tier.art() : label(this.opts.titleRole ?? 'bigWin', tier.title);
+    const title = tier.art ? tier.art() : label(this.opts.titleRole ?? 'bigWin', sayDefault(tier.title));
     this.titleHolder.addChild(title);
     this.layoutBody();
     if (slam) {

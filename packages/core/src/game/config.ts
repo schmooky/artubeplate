@@ -8,6 +8,7 @@ import type { BarButtonsOptions } from '../hud/bar-buttons';
 import { KIT_RULES_EXTRAS, type RulesExtras } from '../rules';
 import { currencyFor } from '../currency';
 import type { AuditConfig } from '../testing/audit';
+import { copyFor, type Copy, type Messages } from '../i18n';
 
 /**
  * What a game's rules (and `fromSession`) are handed, so the numbers a TRC reviewer checks come
@@ -33,16 +34,18 @@ export interface RulesKit {
    */
   readonly extras: RulesExtras;
   /**
-   * The language the game shows for this session, for the disclaimer (`buildSlotRules({ language })`):
-   * the session's (`?lng=`) when the game has `messages` for it, else `en`.
+   * The language the game shows for this session (`buildSlotRules({ language })`): the session's
+   * (`?lng=`) when the game speaks it (`GameConfig.languages`), else `en`.
    */
   readonly language: string;
+  /** The words of that language: `copy.t('game.freeSpins')`, `copy.text(key, english)`. */
+  readonly copy: Copy;
 }
 
 const timesText = (x: number): string => `${x.toLocaleString('en-US', { maximumFractionDigits: 2 })}×`;
 
 /** The kit for a session. `extras` and `language` are what `buildSpec` knows of the game by then. */
-export function rulesKit(session: SessionResponse, extras: RulesExtras = KIT_RULES_EXTRAS, language = 'en'): RulesKit {
+export function rulesKit(session: SessionResponse, extras: RulesExtras = KIT_RULES_EXTRAS, language = 'en', copy: Copy = copyFor(language)): RulesKit {
   const ss = session.sessionSettings;
   const bet = ss.allowedBets[ss.defaultBetIndex] ?? ss.allowedBets[0] ?? 1;
   const currency = currencyFor(ss.currency, ss.currencyMinimalUnit);
@@ -51,7 +54,8 @@ export function rulesKit(session: SessionResponse, extras: RulesExtras = KIT_RUL
     money: (x) => formatAmount(x * bet, currency, { round: 'down' }),
     price: (id) => timesText(session.gameSettings.gameModes.find((m) => m.id === id)?.priceMultiplier ?? 1),
     extras,
-    language,
+    language: copy.language,
+    copy,
   };
 }
 
@@ -111,8 +115,24 @@ export interface GameConfig {
    * the caption changes and `lives` pips (lit up to n) replace the number.
    */
   featureCounter?: { label?: string; lives?: number };
-  /** i18n messages per locale for the HUD + the core's own notices. */
+  /**
+   * The languages the game speaks, by code. Default: the 18 the kit ships (`KIT_LANGUAGES`). A
+   * session in any other language is shown English, the disclaimer included. `['en']` is an
+   * English only game. docs/LANGUAGES.md
+   */
+  languages?: readonly string[];
+  /**
+   * The game's own texts per language, by key, laid over the kit's: a kit key to change a text
+   * of the bar, the dialogs or the rules; a `math.*` key to translate a text the math's config
+   * writes; any key of the game's own for `ctx.t(key)`.
+   */
   messages?: Record<string, Record<string, string>>;
+  /**
+   * The game's texts for one language, loaded when a session needs them, so a session downloads
+   * its own language only: `(language) => import(`./locales/${language}.json`)`. Laid over
+   * `messages[language]`. Not called for English.
+   */
+  loadMessages?: (language: string) => Promise<Messages | { default: Messages } | null | undefined> | Messages | null | undefined;
   /** Delay multipliers per speed level (off / turbo / super). Default `[1, 0.4, 0.12]`. */
   turboSpeeds?: number[];
   /** Pause between autoplay spins (ms, turbo-scaled). Default 250. */

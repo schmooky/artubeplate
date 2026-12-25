@@ -4,6 +4,7 @@ import { formatAmount, type BlockSpec, type CurrencySpec, type NoticeAction } fr
 import type { DomHud } from '@open-slot-ui/dom';
 import type { HudPort, HudStateName, NoticeRequest } from '../engine/hud-port';
 import { directionOf, type TextDir } from '../ui/direction';
+import { say } from '../i18n';
 
 export function domHudPort(hud: DomHud, currency: () => CurrencySpec): HudPort {
   const ui = hud.ui;
@@ -30,7 +31,7 @@ export function domHudPort(hud: DomHud, currency: () => CurrencySpec): HudPort {
         ...(req.title ? [{ kind: 'heading' as const, id: 'notice-title', text: req.title }] : []),
         { kind: 'text', id: 'notice-body', text: req.message },
       ];
-      const labels = req.actions ?? (req.busy ? [] : [{ label: 'OK', primary: true }]);
+      const labels = req.actions ?? (req.busy ? [] : [{ label: say('notice.ok'), primary: true }]);
       const actions: NoticeAction[] = labels.map((a, i) => ({
         label: a.label,
         variant: a.primary || (i === 0 && labels.length === 1) ? 'primary' : 'secondary',
@@ -103,7 +104,7 @@ export function livesPips(hud: DomHud, max: number): () => void {
   item.appendChild(pips);
   const paint = (n: number): void => {
     pips.querySelectorAll('i').forEach((el, i) => el.classList.toggle('is-spent', i >= n));
-    item.setAttribute('aria-label', `${n} of ${max}`);
+    item.setAttribute('aria-label', say('aria.lives', { left: n, total: max }));
   };
   paint(hud.ui.spin.freeSpins.get());
   const off = hud.ui.spin.freeSpins.subscribe(paint);

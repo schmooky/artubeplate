@@ -23,6 +23,7 @@ import type { AnnounceHold, Announcement } from '../announce-stage';
 import type { VeilOptions } from '../announce-veil';
 import { drawHalo, punch, rise, rule, shade, type } from './parts';
 import { announcerTheme, type ThemeInput } from './theme';
+import { say, upper } from '../../i18n';
 
 export interface TotalWinOptions {
   /** The total. */
@@ -55,7 +56,7 @@ export function totalWin(o: TotalWinOptions): Announcement {
   const back = shade(theme.shade, 680, 420);
   const halo = drawHalo(new SilkGraphics(), theme.glow, 420, 200, theme, 0.38);
   halo.y = -20;
-  const caption = type((o.title ?? 'Total win').toUpperCase(), theme, { size: 62, colors: theme.title, letterSpacing: 10, maxWidth: 940 });
+  const caption = type(upper(o.title ?? say('announce.totalWin')), theme, { size: 62, colors: theme.title, letterSpacing: 10, maxWidth: 940 });
   caption.y = -150;
   const line = rule(theme.accent, 520);
   line.y = -100;
@@ -88,7 +89,7 @@ export function totalWin(o: TotalWinOptions): Announcement {
     lines.push(holder);
     view.addChild(holder);
   }
-  const prompt = type((o.prompt ?? 'Tap to continue').toUpperCase(), theme, { size: 34, colors: [0xffffff], weight: 800, letterSpacing: 6, outline: 0.07, maxWidth: 900 });
+  const prompt = type(upper(o.prompt ?? say('intro_tap')), theme, { size: 34, colors: [0xffffff], weight: 800, letterSpacing: 6, outline: 0.07, maxWidth: 900 });
   prompt.y = y + 34;
   prompt.visible = false;
   view.addChild(prompt);

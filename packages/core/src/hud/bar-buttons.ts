@@ -24,6 +24,7 @@
 // gets a square stop glyph over the count and an accessible name that says so.
 
 import { labelFor, type OpenUI } from '@open-slot-ui/core';
+import { say } from '../i18n';
 
 /** Which of the bar's own buttons a game keeps. Both are on by default. */
 export interface BarButtonsOptions {
@@ -260,7 +261,7 @@ export function mountBarButtons(hud: BarButtonsHud, options: BarButtonsOptions =
 // ── autoplay's button as the run's STOP ───────────────────────────────────────
 
 /** What the autoplay button is called while it counts a run down. */
-export const stopAutoplayLabel = (left: number): string => (left > 0 && Number.isFinite(left) ? `Stop autoplay, ${left} left` : 'Stop autoplay');
+export const stopAutoplayLabel = (left: number): string => (left > 0 && Number.isFinite(left) ? say('aria.autoplay.left', { count: left }) : say('aria.autoplay.stop'));
 
 /**
  * While a run goes and the autoplay button is its stop (`autoplay.stopControl: 'autoplay-button'`,
@@ -268,7 +269,7 @@ export const stopAutoplayLabel = (left: number): string => (left > 0 && Number.i
  * over the count (`.AutoplayBtnStop`), and its accessible name becomes "Stop autoplay, N left".
  * Out of a run the name is `idle` again. Returns the undo.
  */
-export function bindAutoplayStop(hud: BarButtonsHud, idle = 'Autoplay'): () => void {
+export function bindAutoplayStop(hud: BarButtonsHud, idle = say('aria.autoplay')): () => void {
   const { ui, root } = hud;
   const b = root.querySelector<HTMLElement>('#AutoplayBtn');
   if (!b) return () => {};

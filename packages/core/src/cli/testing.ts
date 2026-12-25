@@ -48,7 +48,7 @@ export const TESTING_HELP = `
                           [--root <game dir>] [--trc <report.json>] [--gpu software] [--headed]
                           [--scenarios <file>]
   artubeplate test cases --math <dir> [--scenarios <file>] [--mode <name>]... [--json]
-  artubeplate trc check [<game dir>] [--math <dir>] [--thumbnails <dir>] [--json]
+  artubeplate trc check [<game dir>] [--math <dir>] [--thumbnails <dir>] [--languages en,de] [--locales <dir>] [--json]
 
 review       plays one round of every kind the math has (no win, small win, big win, bonus,
              retrigger, largest win, for each mode) in a real browser, records a video of each
@@ -202,9 +202,9 @@ async function cases(argv: string[]): Promise<number> {
 }
 
 async function check(argv: string[]): Promise<number> {
-  const { values, positionals } = parseArgs({ args: argv, allowPositionals: true, options: { math: { type: 'string' }, thumbnails: { type: 'string' }, json: { type: 'boolean' } } });
+  const { values, positionals } = parseArgs({ args: argv, allowPositionals: true, options: { math: { type: 'string' }, thumbnails: { type: 'string' }, languages: { type: 'string' }, locales: { type: 'string' }, json: { type: 'boolean' } } });
   const root = resolve(positionals[0] ?? '.');
-  const checks = await staticChecks({ root, ...(values.math ? { math: resolve(values.math) } : {}), ...(values.thumbnails ? { thumbnails: resolve(values.thumbnails) } : {}) });
+  const checks = await staticChecks({ root, ...(values.math ? { math: resolve(values.math) } : {}), ...(values.thumbnails ? { thumbnails: resolve(values.thumbnails) } : {}), ...(values.languages ? { languages: values.languages.split(',').map((l) => l.trim()).filter(Boolean) } : {}), ...(values.locales ? { locales: resolve(values.locales) } : {}) });
   const rows = TRC.flatMap((r) => r.verify.filter((v) => v.kind === 'static').map((v) => ({ n: r.n, check: r.check, ref: v.ref, ...checks[trcKey('static', v.ref)]! })));
   if (values.json) console.log(JSON.stringify(rows, null, 2));
   else {

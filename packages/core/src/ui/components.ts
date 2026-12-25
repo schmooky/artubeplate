@@ -5,18 +5,25 @@
 import { Container, FillGradient, Graphics, Text, type TextStyleOptions } from 'pixi.js';
 import { tweens, type Tween, type TweenVars } from '../motion/clock';
 import { isUpper, textStyle, type TextRole } from './typography';
+import { joinedScript, upper } from '../i18n';
 
 // ── text ────────────────────────────────────────────────────────────────────
 /** A Text in a typography role, centred on its origin. */
+const UNSPACED = /[\u0E00-\u0E7F\u3040-\u30FF\u3400-\u9FFF]/;
+
 export function label(role: TextRole, content: string, overrides: Partial<TextStyleOptions> = {}): Text {
-  const t = new Text({ text: isUpper(role) ? content.toUpperCase() : content, style: textStyle(role, overrides) });
+  // Capitals as the game's language writes them; no letter spacing in a script whose letters join.
+  // A script written without spaces (Chinese, Japanese, Thai) wraps between any two characters.
+  const wrap = overrides.wordWrap && UNSPACED.test(content) ? { breakWords: true } : {};
+  const t = new Text({ text: isUpper(role) ? upper(content) : content, style: textStyle(role, joinedScript(content) ? { ...overrides, ...wrap, letterSpacing: 0 } : { ...overrides, ...wrap }) });
   t.anchor.set(0.5);
   return t;
 }
 
 /** Change a role label's text (keeps the role's capitalisation). */
 export function setLabel(t: Text, role: TextRole, content: string): void {
-  t.text = isUpper(role) ? content.toUpperCase() : content;
+  t.text = isUpper(role) ? upper(content) : content;
+  if (joinedScript(content)) t.style.letterSpacing = 0;
 }
 
 // ── panels ──────────────────────────────────────────────────────────────────
