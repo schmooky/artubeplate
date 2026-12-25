@@ -12,6 +12,8 @@
 
 // The game's font, bundled with the game (no font CDN at runtime). See docs/FONTS.md.
 import '@fontsource-variable/stack-sans-notch';
+// The game's own rules for the HUD's buy sheet (the kit's skin draws it white).
+import './buy-sheet.css';
 import { enableSilkBatching } from 'pixi-silk';
 import { createArtubeGame, currencyFor } from '@artubeplate/core';
 import { loadAssets } from '@artubeplate/core/assets';
