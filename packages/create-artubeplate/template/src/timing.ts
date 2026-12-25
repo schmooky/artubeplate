@@ -49,14 +49,14 @@ export const DROP_STEP_MS = 28;
 
 /** The reel spin of each turbo level, as pixi-reels speed profiles. */
 export const REELS: Record<'normal' | 'turbo' | 'superTurbo', SpeedProfile> = {
-  normal: { name: 'normal', spinDelay: 45, spinSpeed: 30, stopDelay: 110, anticipationDelay: 900, bounceDistance: 14, bounceDuration: 140, accelerationEase: 'power2.in', accelerationDuration: 160, minimumSpinTime: 380 },
+  normal: { name: 'normal', spinDelay: 45, spinSpeed: 30, stopDelay: 110, anticipationDelay: 600, bounceDistance: 14, bounceDuration: 140, accelerationEase: 'power2.in', accelerationDuration: 160, minimumSpinTime: 380 },
   turbo: { name: 'turbo', spinDelay: 20, spinSpeed: 36, stopDelay: 45, anticipationDelay: 0, bounceDistance: 8, bounceDuration: 90, accelerationEase: 'power2.in', accelerationDuration: 90, minimumSpinTime: 160, tumble: { dropIn: { duration: 130, cellStagger: 8 } } },
   superTurbo: { name: 'superTurbo', spinDelay: 0, spinSpeed: 40, stopDelay: 0, anticipationDelay: 0, bounceDistance: 0, bounceDuration: 0, accelerationEase: 'power2.in', accelerationDuration: 60, minimumSpinTime: 60, tumble: { dropIn: { duration: 70, cellStagger: 0 } } },
 };
 export const SPEED_BY_LEVEL = ['normal', 'turbo', 'superTurbo'] as const;
 
 /** The scatter tease: the reels after the scatter that leaves one to find slow down in turn. */
-export const TEASE = { slowdown: { from: 0.45, to: 0.12 }, holdMs: 900 } as const;
+export const TEASE = { slowdown: { from: 0.5, to: 0.3 }, holdMs: 600 } as const;
 
 /** The counters around the board. */
 export const HUD = {

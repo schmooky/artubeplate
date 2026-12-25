@@ -10,7 +10,7 @@ import { FONT, STROKE, css, lookOf } from '../theme';
 const cache = new Map<string, string>();
 
 /** One symbol as a PNG data URL, `size` pixels square. */
-export function tileOf(id: string, size = 160): string {
+export function tileOf(id: string, size = 256): string {
   const key = `${id}@${size}`;
   const hit = cache.get(key);
   if (hit) return hit;

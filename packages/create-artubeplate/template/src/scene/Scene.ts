@@ -180,6 +180,7 @@ export class Scene implements ViewHooks {
       overlay: this.shows.current,
       overlayWaiting: this.shows.waiting,
       rest: this.board.atRest,
+      tease: this.board.anticipating,
       slammed: this.pace.skipped,
       moving: this.board.moving,
       board: this.board.grid,

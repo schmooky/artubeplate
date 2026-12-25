@@ -46,6 +46,8 @@ export class Board extends Container {
   private pending: Promise<unknown> | null = null;
   private falling: AbortController | null = null;
   private readonly teasing: TypeSymbol[] = [];
+  /** A reel is held back for a scatter that could still start the feature. */
+  private teaseOn = false;
 
   constructor(options: BoardOptions) {
     super({ label: 'board' });
@@ -81,7 +83,10 @@ export class Board extends Container {
     this.setMode('base');
     wireBoardAudio(this.reels, options.audio, options.scatter);
     // The scatters already down blink while a later reel teases.
-    this.reels.events.on('anticipation:reel', (info: { reelIndex: number }) => this.teaseScatters(info.reelIndex));
+    this.reels.events.on('anticipation:reel', (info: { reelIndex: number }) => {
+      this.teaseOn = true;
+      this.teaseScatters(info.reelIndex);
+    });
     this.reels.events.on('spin:allLanded', () => this.stopTease());
     this.reels.events.on('spin:aborted', () => this.stopTease());
   }
@@ -202,6 +207,11 @@ export class Board extends Container {
     return rest;
   }
 
+  /** The reels still to stop are teasing a scatter. */
+  get anticipating(): boolean {
+    return this.teaseOn;
+  }
+
   /** The reels are turning or falling. */
   get moving(): boolean {
     return !!this.pending || !!this.falling;
@@ -242,6 +252,7 @@ export class Board extends Container {
   }
 
   private stopTease(): void {
+    this.teaseOn = false;
     for (const symbol of this.teasing) symbol.stopTease();
     this.teasing.length = 0;
   }
