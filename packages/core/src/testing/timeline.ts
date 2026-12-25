@@ -188,7 +188,11 @@ export interface RoundTimeline {
   mark(name: string, data?: Record<string, unknown>): void;
   /** A stretch of the presentation: call the returned function when it is over. */
   step(kind: StepKind, data?: Record<string, unknown> & { label?: string }): () => void;
-  /** `step` around a promise: `await ctx.timeline.during('reels', scene.land(board))`. */
+  /**
+   * `step` around a promise: `await timeline.during('reels', scene.land(board))`. Only on a
+   * timeline you know is there. `ctx.timeline?.during('reels', scene.land(board))` never calls
+   * `scene.land` when the recorder is off, which is every release build.
+   */
   during<T>(kind: StepKind, work: Promise<T> | (() => Promise<T>), data?: Record<string, unknown> & { label?: string }): Promise<T>;
   /** One reel has stopped. */
   reelStop(reel: number): void;
