@@ -11,3 +11,5 @@ public/assets/
 *.tgz
 out/
 .vitest
+# what `artubeplate test review` writes: a page and its videos
+artubeplate-review

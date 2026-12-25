@@ -8,3 +8,5 @@ test-results
 # the asset pipeline's output and cache (npm run dev / build make them from raw-assets/)
 /public/assets/
 .assetpack/
+# what `artubeplate test review` writes: a page and its videos
+artubeplate-review

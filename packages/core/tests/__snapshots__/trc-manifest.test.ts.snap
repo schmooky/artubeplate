@@ -1,0 +1,13 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`the manifest > which rows stay manual: the ones nothing but a person can judge 1`] = `
+[
+  1,
+  2,
+  3,
+  4,
+  6,
+  41,
+  45,
+]
+`;

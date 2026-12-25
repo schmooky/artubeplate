@@ -53,8 +53,13 @@ import type { DevIsles, DevIslesOptions } from '../dev/isles';
 import type { GameStage, PixiOptions } from '../pixi/stage';
 import type { SilkHud, SilkHudOptions } from '../hud/silk-hud';
 import type { MountSilkMenuOptions, MountedSilkMenu } from '../menu';
+import type { TestKit, TestingOptions } from '../testing/kit';
+import type { RoundTimeline } from '../testing/timeline';
 
 declare const __ARTUBEPLATE_MOCK__: boolean | undefined;
+// Set by the Vite plugin: true on a dev server and in a build made for tests, false in every other
+// build, which then has no test kit in it at all (../testing/kit). Undefined without the plugin.
+declare const __ARTUBEPLATE_TEST__: boolean | undefined;
 
 /** Declarative audio: the core builds the zvuk mixer (in its own lazy chunk) and wires it. */
 export interface AudioSpec extends GameAudioOptions {
@@ -97,6 +102,8 @@ export interface ViewContext {
   stage: GameStage | null;
   /** The portrait column, with `orientation: 'portrait'` (its backdrop, its turn prompt). Else null. */
   portrait: PortraitFrame | null;
+  /** The round's timeline while it is recorded (tests, a dev build): name the scene's own moments on it. */
+  timeline?: RoundTimeline;
 }
 
 /** Dev tools on the mock RGS, and how they show on screen. */
@@ -196,6 +203,13 @@ export interface CreateArtubeGameOptions<T = unknown, V = unknown, P = unknown> 
    * (autoplay, menu, buy) still open. `?hud=dom` in the URL brings the stock bar back for one launch.
    */
   bar?: 'stock' | 'own';
+  /**
+   * The test kit: the round timeline and the bridge on `window.__ARTUBEPLATE__` (docs/TESTING.md).
+   * With the artubeplate Vite plugin it is on in `vite dev` and in a build made for tests, and
+   * never in any other build, whatever is set here. `false` leaves it out of those too. Without
+   * the plugin (a unit test that imports the core's source) `true` or options turn it on.
+   */
+  testing?: boolean | TestingOptions;
 }
 
 export interface GameSnapshot {
@@ -236,6 +250,8 @@ export interface ArtubeGame {
   readonly silkMenu: MountedSilkMenu | null;
   /** The portrait column, once started with `orientation: 'portrait'`; else null. */
   readonly portrait: PortraitFrame | null;
+  /** The test kit (timeline, bridge, controls), in dev and test builds once started; else null. */
+  readonly testing: TestKit | null;
 }
 
 const LAST_SEEN_KEY = 'artubeplate.lastRound';
@@ -320,6 +336,7 @@ export function createArtubeGame<T = unknown, V = unknown, P = unknown>(options:
   let silkHud: SilkHud | null = null;
   let silkMenu: MountedSilkMenu | null = null;
   let portrait: PortraitFrame | null = null;
+  let kit: TestKit | null = null;
   /** The turn prompt is up (a portrait game on a phone held sideways): automatic rounds wait. */
   const turnHold = (): boolean => !!portrait?.turned;
   let port: HudPort | null = null;
@@ -765,6 +782,12 @@ export function createArtubeGame<T = unknown, V = unknown, P = unknown>(options:
   let loader: GameLoader | null = null;
 
   async function start(): Promise<void> {
+    // The test kit: dev and test builds only. The define is false in any other build, and the
+    // import below is then not in the bundle at all.
+    if ((typeof __ARTUBEPLATE_TEST__ === 'boolean' ? __ARTUBEPLATE_TEST__ : !!opts.testing) && opts.testing !== false && !kit) {
+      const made = (kit = (await import('../testing/kit')).installTestKit(game, typeof opts.testing === 'object' ? opts.testing : {}));
+      disposers.push(() => made.dispose());
+    }
     // The transport for this launch. The mock RGS is a dynamic import that a build for Artube does
     // not contain at all; a real launch with no game id fails here and is reported below.
     if (!opts.network) {
@@ -805,6 +828,7 @@ export function createArtubeGame<T = unknown, V = unknown, P = unknown>(options:
     // HUD's dialog look, with RELOAD. A session the platform refuses is not retried: it says so at once.
     const font = themeFont(opts.config);
     const boot = bootScreen(portrait?.column ?? document.body, font ? { font } : {});
+    kit?.boot(boot);
     let session: SessionResponse;
     try {
       await network.connect();
@@ -878,6 +902,7 @@ export function createArtubeGame<T = unknown, V = unknown, P = unknown>(options:
       onBuy: (id) => onBuy(id),
     }));
     port = domHudPort(hudObj, () => currency);
+    kit?.hud(hudObj, { buy: onBuy, sceneHost });
     if (portrait) disposers.push(portrait.bindHud(hudObj));
     if (config.featureCounter?.lives) disposers.push(livesPips(hudObj, config.featureCounter.lives));
     labelHud(hudObj.root);
@@ -941,6 +966,7 @@ export function createArtubeGame<T = unknown, V = unknown, P = unknown>(options:
       session,
       gameConfig: session.gameSettings.config,
       transport: network.kind,
+      ...(kit ? { timeline: kit.roundTimeline } : {}),
     });
     loader.setProgress(0.9);
 
@@ -958,8 +984,10 @@ export function createArtubeGame<T = unknown, V = unknown, P = unknown>(options:
       round: null,
       recover,
       afterRound,
+      ...(kit ? { timeline: kit.roundTimeline } : {}),
     };
     machine.bind(ctx);
+    kit?.attach(ctx, machine, phases, { loader: opts.loader });
 
     // ── store → HUD ──────────────────────────────────────────────────────────────
     disposers.push(stores.balance.balance.subscribe((b) => hudObj.setBalance(b)));
@@ -986,6 +1014,7 @@ export function createArtubeGame<T = unknown, V = unknown, P = unknown>(options:
           audit: network.kind === 'mock',
           ...(forcedChannel ? { channel: forcedChannel } : {}),
           ...(typeof opts.menu === 'object' ? opts.menu : {}),
+          ...(kit ? { sections: kit.menu(typeof opts.menu === 'object' ? opts.menu.sections : undefined) } : {}),
         }));
         panelHold = () => mounted.isOpen.value || mounted.pending;
         disposers.unshift(() => {
@@ -1409,7 +1438,7 @@ export function createArtubeGame<T = unknown, V = unknown, P = unknown>(options:
     return requestSpin();
   }
 
-  return {
+  const game: ArtubeGame = {
     start,
     dispose,
     inspect,
@@ -1439,7 +1468,11 @@ export function createArtubeGame<T = unknown, V = unknown, P = unknown>(options:
     get isles() {
       return isles;
     },
+    get testing() {
+      return kit;
+    },
   };
+  return game;
 }
 
 export { isArtubeLaunch };

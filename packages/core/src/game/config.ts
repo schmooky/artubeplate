@@ -7,6 +7,7 @@ import type { SessionResponse } from '../rgs/protocol';
 import type { BarButtonsOptions } from '../hud/bar-buttons';
 import { KIT_RULES_EXTRAS, type RulesExtras } from '../rules';
 import { currencyFor } from '../currency';
+import type { AuditConfig } from '../testing/audit';
 
 /**
  * What a game's rules (and `fromSession`) are handed, so the numbers a TRC reviewer checks come
@@ -125,6 +126,12 @@ export interface GameConfig {
    * Default false: a bonus has no round button and plays out at its own pace.
    */
   bonusSkip?: boolean;
+  /**
+   * What this game declares for the timeline audit (`@artubeplate/core/testing`): the rules it does
+   * not follow, each with the reason (`waive: { 'round.min-duration': 'an instant game' }`), and
+   * limits of its own. A waived rule shows in every report as waived. docs/TESTING.md
+   */
+  audit?: AuditConfig;
   /** Compliance switches applied at boot (e.g. `{ displayRTP: true }`). */
   jurisdiction?: JurisdictionConfig;
   /** HUD chrome overrides (features, speeds, menu rows, readouts, dock). */

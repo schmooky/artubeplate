@@ -1,12 +1,25 @@
-import { test, expect, type Page } from '@playwright/test';
-import { GAME, boot, continueScreen, dialogLog, hudState, recordDialogs, rows, snap, waitIdle, waitingCard } from './helpers';
+import { test, expect, driverFor, type GameDriver } from '@artubeplate/core/testing/playwright';
+import type { Page } from '@playwright/test';
+import { GAME, SHOWCASE, boot, force, hudState, notices, row, waitingCard } from './helpers';
 
-// The showcase on the mock RGS. `window.__GAME__` is the ArtubeGame handle (inspect / requestSpin
-// / requestBuy / network = the MockRgs, scriptable: forceRow, failNext, simulateReconnect…).
+test.use({ artube: { url: SHOWCASE } });
+
+// The showcase on the mock RGS, driven through the kit's test bridge (`game`): its state, its
+// rounds and the mock's script come from there. What these tests say about the kit's own bar
+// (its readouts, the buy sheet, the dialog) is read off its DOM.
+
+/** A card (the free spins card, the total) is up and waits for the player: tap it away. */
+async function continueScreen(game: GameDriver): Promise<void> {
+  for (let i = 0; i < 5 && (await game.state()).waiting === 'player'; i++) {
+    await game.continue();
+    await game.page.waitForTimeout(700);
+  }
+  expect((await game.state()).waiting).not.toBe('player');
+}
 
 
-test('boots on the mock RGS: Artube loader gone, HUD built from the session', async ({ page }) => {
-  await boot(page);
+test('boots on the mock RGS: Artube loader gone, HUD built from the session', async ({ game, page }) => {
+  await boot(game);
   await expect(page.locator('#loader')).toHaveCount(0);
   await expect(page.locator('#BalanceValue')).toHaveText('€1,000.00');
   await expect(page.locator('#BetAmountValue')).toHaveText('€1.00');
@@ -15,12 +28,11 @@ test('boots on the mock RGS: Artube loader gone, HUD built from the session', as
   await page.screenshot({ path: 'test-results/shots/desktop-idle.png' });
 });
 
-test('a paid round: stake by index, the win lands at settle; no in-game history on Artube', async ({ page }) => {
-  await boot(page);
-  const [row] = await rows(page, 'base', 'mult >= 200 && mult <= 900 && !book.includes("featureStart") && !book.includes("respin")');
-  await page.evaluate((r) => (window as any).__GAME__.network.forceRow('base', r), row);
-  await page.locator('#PlaceBetBtn').click();
-  const s = await waitIdle(page);
+test('a paid round: stake by index, the win lands at settle; no in-game history on Artube', async ({ game, page }) => {
+  await boot(game);
+  await force(game, [await row(game, { minX: 2, maxX: 9 })]);
+  expect((await game.spin()).ok).toBe(true);
+  const s = await game.waitIdle();
   expect(s.lastWin).toBeGreaterThan(0);
   expect(s.balance).toBeCloseTo(1000 - 1 + s.lastWin, 2);
   await expect(page.locator('#WinAmountValue')).not.toHaveText('€0.00');
@@ -28,22 +40,21 @@ test('a paid round: stake by index, the win lands at settle; no in-game history 
   await expect(page.locator('#BetHistoryBtn')).toHaveCount(0);
 });
 
-test('bet ladder: ▲ raises the stake that the next spin pays', async ({ page }) => {
-  await boot(page);
+test('bet ladder: ▲ raises the stake that the next spin pays', async ({ game, page }) => {
+  await boot(game);
   await page.locator('#BetAmountIncrease').click();
   await expect(page.locator('#BetAmountValue')).toHaveText('€2.00');
-  const before = (await snap(page)).balance;
-  const [loss] = await rows(page, 'base', 'mult === 0');
-  await page.evaluate((r) => (window as any).__GAME__.network.forceRow('base', r), loss);
-  await page.locator('#PlaceBetBtn').click();
-  const s = await waitIdle(page);
+  const before = (await game.state()).balance;
+  await force(game, [await row(game, 'loss')]);
+  expect((await game.spin()).ok).toBe(true);
+  const s = await game.waitIdle();
   expect(s.balance).toBeCloseTo(before - 2, 2);
 });
 
-test('buy feature: the price charged, the free spins card waits, the bonus plays by itself, the total screen waits, back to idle', async ({ page }) => {
+test('buy feature: the price charged, the free spins card waits, the bonus plays by itself, the total screen waits, back to idle', async ({ game, page }) => {
   // A whole bonus: on a runner that draws in software it alone takes about two minutes.
   test.setTimeout(300_000);
-  await boot(page);
+  await boot(game);
   await page.locator('#FeatureBuyToggle').click();
   await expect(page.locator('#FeatureBuyWindow')).toBeVisible();
   await page.screenshot({ path: 'test-results/shots/desktop-buy-sheet.png' });
@@ -51,31 +62,32 @@ test('buy feature: the price charged, the free spins card waits, the bonus plays
   await expect(page.locator('#FeatureBuyConfirmBody')).toBeVisible();
   await page.locator('#FeatureBuyConfirmButton').click();
   // The scatters, then the free spins card: it waits for the player.
-  await expect.poll(() => waitingCard(page), { timeout: 30_000, intervals: [200] }).toBe(GAME.cards.freeSpins);
+  await expect.poll(() => waitingCard(game), { timeout: 30_000, intervals: [200] }).toBe(GAME.cards.freeSpins);
   await page.waitForTimeout(2500);
-  expect(await waitingCard(page)).toBe(GAME.cards.freeSpins);
+  expect(await waitingCard(game)).toBe(GAME.cards.freeSpins);
+  expect((await game.state()).waiting).toBe('player');
   await page.screenshot({ path: 'test-results/shots/desktop-bonus-rules.png' });
-  await continueScreen(page);
+  await continueScreen(game);
   // The bonus plays by itself: a feature bar with no round button.
   await expect.poll(() => hudState(page), { timeout: 20_000 }).toMatch(/feature/);
   await expect(page.locator('#PlaceBetBtn')).toBeHidden();
   await page.screenshot({ path: 'test-results/shots/desktop-free-spins.png' });
   // The total waits too.
-  await expect.poll(() => waitingCard(page), { timeout: 150_000, intervals: [300] }).toBe(GAME.cards.total);
+  await expect.poll(() => waitingCard(game), { timeout: 150_000, intervals: [300] }).toBe(GAME.cards.total);
   await page.screenshot({ path: 'test-results/shots/desktop-total-win.png' });
-  await continueScreen(page);
-  const s = await waitIdle(page, 30_000);
+  await continueScreen(game);
+  const s = await game.waitIdle(30_000);
   expect(s.balance).toBeCloseTo(1000 - GAME.buy.price + s.lastWin, 2);
   await expect(page.locator('.OpenSlotUiContainer')).toHaveAttribute('data-state', 'idle');
 });
 
-test('free rounds campaign: offer → the rounds play themselves → betIndex null, no charge → summary → normal play', async ({ page }) => {
-  await boot(page, '&frc=3&frcBet=0.5');
+test('free rounds campaign: offer → the rounds play themselves → betIndex null, no charge → summary → normal play', async ({ game, page }) => {
+  await boot(game, { frc: 3, frcBet: 0.5 });
   await expect(page.locator('#DialogWindow')).toBeVisible();
   await expect(page.locator('.Dialog__body')).toContainText('3 free rounds');
   await page.screenshot({ path: 'test-results/shots/desktop-frc-offer.png' });
-  const start = (await snap(page)).balance;
-  await page.locator('.Dialog__action', { hasText: 'Play now' }).click();
+  const start = (await game.state()).balance;
+  expect((await game.answer('Play now')).ok).toBe(true);
   await expect(page.locator('#BetAmountValue')).toHaveText('€0.50');
   // No presses from here: each free round starts by itself and the counter counts them down.
   await expect(page.locator('#FreeRoundsCounterValue')).toHaveText('1', { timeout: 120_000 });
@@ -84,72 +96,74 @@ test('free rounds campaign: offer → the rounds play themselves → betIndex nu
   await page.screenshot({ path: 'test-results/shots/desktop-frc-summary.png' });
   const totalWin = Number((await page.locator('.Dialog__body').innerText()).match(/€([\d.,]+)/)?.[1]?.replace(/,/g, '') ?? '0');
   await page.locator('.Dialog__action').click();
-  const end = await waitIdle(page);
-  expect(end.freeRoundsActive).toBe(false);
+  const end = await game.waitIdle();
+  expect(end.freeRounds.active).toBe(false);
   expect(end.balance).toBeCloseTo(start + totalWin, 2); // nothing was charged: only the wins landed
   await expect(page.locator('#BetAmountValue')).toHaveText('€1.00'); // the player's own bet is back
 });
 
-test('free rounds per session: a reload after accepting carries on, a decline is not offered again', async ({ page }) => {
+test('free rounds per session: a reload after accepting carries on, a decline is not offered again', async ({ game, page }) => {
   // A real launch carries a sessionId, and a reload keeps it. `mock=1` plays it on the mock RGS.
-  await boot(page, '&frc=3&frcBet=0.5&mock=1&sessionId=e2e-frc-accept');
+  await boot(game, { frc: 3, frcBet: 0.5, mock: 1, sessionId: 'e2e-frc-accept' });
   await expect(page.locator('.Dialog__body')).toContainText('3 free rounds');
-  await page.locator('.Dialog__action', { hasText: 'Play now' }).click();
-  await expect.poll(async () => (await snap(page)).freeRoundsActive).toBe(true);
-  await page.reload();
+  expect((await game.answer('Play now')).ok).toBe(true);
+  await game.waitForState((s) => s.freeRounds.active, { what: 'the campaign to start' });
+  await game.reload();
   await expect(page.locator('.Dialog__title')).toHaveText('Free rounds');
   await expect(page.locator('.Dialog__action')).toHaveText(['Continue']); // no second offer
   await page.screenshot({ path: 'test-results/shots/desktop-frc-resume.png' });
-  await page.locator('.Dialog__action').click();
-  await expect.poll(async () => (await snap(page)).freeRoundsActive).toBe(true);
+  expect((await game.answer('Continue')).ok).toBe(true);
+  await game.waitForState((s) => s.freeRounds.active, { what: 'the campaign to go on' });
 
-  await boot(page, '&frc=3&frcBet=0.5&mock=1&sessionId=e2e-frc-decline');
-  await page.locator('.Dialog__action', { hasText: 'Later' }).click();
-  await page.reload();
-  await expect.poll(async () => (await snap(page)).phase).toBe('idle');
+  await boot(game, { frc: 3, frcBet: 0.5, mock: 1, sessionId: 'e2e-frc-decline' });
+  expect((await game.answer('Later')).ok).toBe(true);
+  await game.reload();
   await page.waitForTimeout(1500);
   await expect(page.locator('#DialogWindow')).toBeHidden();
-  expect((await snap(page)).freeRoundsActive).toBe(false);
+  expect((await game.state()).freeRounds.active).toBe(false);
 });
 
-test('errors by errorId: 503 shows insufficient funds and refunds the optimistic debit', async ({ page }) => {
-  await boot(page, '&mockError=503');
-  await page.locator('#PlaceBetBtn').click();
+test('errors by errorId: 503 shows insufficient funds and refunds the optimistic debit', async ({ game, page }) => {
+  await boot(game, { mockError: 503 });
+  await game.click('spin');
   await expect(page.locator('#DialogWindow')).toBeVisible();
-  const s = await waitIdle(page);
+  const s = await game.waitIdle();
   expect(s.balance).toBe(1000);
 });
 
-test('session end: a 501 is terminal (blocking notice with RELOAD, nothing more is sent)', async ({ page }) => {
-  await boot(page, '&mockError=501');
-  await page.locator('#PlaceBetBtn').click();
+test('session end: a 501 is terminal (blocking notice with RELOAD, nothing more is sent)', async ({ game, page }) => {
+  await boot(game, { mockError: 501 });
+  await game.click('spin');
   await expect(page.locator('.Dialog__title')).toHaveText('Session ended');
   await expect(page.locator('#DialogWindow .Dialog__action')).toHaveText('Reload');
 });
 
-test('reconnect: a blocking spinner while down, session re-read when back', async ({ page }) => {
-  await boot(page);
-  await recordDialogs(page);
-  await page.evaluate(() => void (window as any).__GAME__.network.simulateReconnect(1500));
-  await expect.poll(() => dialogLog(page), { timeout: 10_000 }).toEqual(['busy:Reconnecting…']);
+test('reconnect: a blocking spinner while down, session re-read when back', async ({ game, page }) => {
+  await boot(game);
+  const { seq } = await game.state();
+  await game.mock('simulateReconnect', 1500);
+  await expect.poll(() => notices(game, seq), { timeout: 10_000 }).toEqual(['busy:Reconnecting…']);
   await expect(page.locator('#DialogWindow')).toBeHidden({ timeout: 10_000 });
-  expect((await snap(page)).phase).toBe('idle');
+  expect((await game.state()).phase).toBe('idle');
+  // the session was read again when the connection came back
+  expect((await game.timeline({ since: seq })).events.some((e) => e.type === 'response' && e.method === 'session' && e.ok)).toBe(true);
 });
 
-test('platform max win: the win is capped and a blocking modal names the capped amount', async ({ page }) => {
-  await boot(page, '&maxWin=2');
-  const [row] = await rows(page, 'base', 'mult >= 500 && !book.includes("featureStart") && !book.includes("respin")');
-  await page.evaluate((r) => (window as any).__GAME__.network.forceRow('base', r), row);
-  await page.locator('#PlaceBetBtn').click();
+test('platform max win: the win is capped and a blocking modal names the capped amount', async ({ game, page }) => {
+  await boot(game, { maxWin: 2 });
+  await force(game, [await row(game, { minX: 5 })]);
+  expect((await game.spin()).ok).toBe(true);
   await expect(page.locator('.Dialog__title')).toHaveText('Maximum win reached', { timeout: 60_000 });
   await expect(page.locator('.Dialog__body')).toContainText('€2.00');
-  await page.locator('.Dialog__action').click();
-  const s = await waitIdle(page);
+  expect((await game.answer(0)).ok).toBe(true);
+  const s = await game.waitIdle();
   expect(s.lastWin).toBe(2);
+  // the audit saw the notice where the TRC wants it: after the presentation, before the round ends
+  expect((await game.audit()).results.find((r) => r.id === 'maxwin.blocking-notice')).toMatchObject({ status: 'pass', checked: 1 });
 });
 
-test('demo session: currency null → play-money label', async ({ page }) => {
-  await boot(page, '&currency=demo');
+test('demo session: currency null → play-money label', async ({ game, page }) => {
+  await boot(game, { currency: 'demo' });
   await expect(page.locator('#BalanceValue')).toContainText('DEMO');
   await expect(page.locator('#BetAmountValue')).toContainText('DEMO');
   // At the top of the ladder the longest stake (with DEMO) still fits its box, clear of ▲▼.
@@ -171,10 +185,11 @@ test('demo session: currency null → play-money label', async ({ page }) => {
   expect(await page.evaluate(() => getComputedStyle(document.querySelector('#BalanceLabel')!, '::after').content)).toMatch(/^(none|normal)$/);
 });
 
-test('mobile portrait layout', async ({ browser }) => {
+test('mobile portrait layout', async ({ browser, artube }, testInfo) => {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
   const page = await ctx.newPage();
-  await page.goto('/?seed=7&intro=1');
+  const game = driverFor(page, artube, testInfo);
+  await game.open({ intro: 1 }, { ready: false });
   await introReady(page); // the portrait intro: one card at a time
   await page.screenshot({ path: 'test-results/shots/mobile-intro.png' });
   // A tap during the intro's entrance only finishes the entrance (a slow machine is still in it):
@@ -182,13 +197,13 @@ test('mobile portrait layout', async ({ browser }) => {
   await expect
     .poll(
       async () => {
-        const phase = (await snap(page)).phase;
-        if (phase === '') await page.touchscreen.tap(195, 420);
-        return phase;
+        const { ready } = await game.state();
+        if (!ready) await page.touchscreen.tap(195, 420);
+        return ready;
       },
       { timeout: 60_000, intervals: [1500] },
     )
-    .toBe('idle');
+    .toBe(true);
   await expect(page.locator('#PlaceBetBtn')).toBeVisible();
   // The strip's readouts: each label stands centred over its value, BET (wrapped once more) too.
   const offsets = await page.evaluate(() =>
@@ -216,32 +231,34 @@ async function introReady(page: Page): Promise<void> {
   await expect.poll(() => page.evaluate(() => (window as any).__SCENE__?.intro?.promptUp === true), { timeout: 10_000 }).toBe(true);
 }
 
-test('intro: the info screen comes first, the HUD stays inert, a click after the prompt reveals the game', async ({ page }) => {
-  await page.goto('/?seed=7&latency=40&intro=1');
+test('intro: the info screen comes first, the HUD stays inert, a click after the prompt reveals the game', async ({ game, page }) => {
+  await game.open({ intro: 1 }, { ready: false });
   const hud = page.locator('.OpenSlotUiContainer');
   await expect(hud).toHaveJSProperty('inert', true);
   await expect(page.locator('#loader')).toHaveCount(0, { timeout: 20_000 });
   await page.waitForTimeout(300);
   await page.mouse.click(640, 400); // before the prompt is up: ignored
   await page.waitForTimeout(600);
-  expect((await snap(page)).phase).not.toBe('idle');
+  expect((await game.state()).ready).toBe(false);
+  // nothing can be played from behind the intro: the bridge refuses as the bar does
+  expect((await game.act('spin')).ok).toBe(false);
   await expect.poll(() => page.evaluate(() => (window as any).__SCENE__?.intro?.promptUp === true), { timeout: 10_000 }).toBe(true);
   await page.screenshot({ path: 'test-results/shots/desktop-intro.png' });
   await page.mouse.click(640, 400);
-  await expect.poll(async () => (await snap(page)).phase, { timeout: 15_000 }).toBe('idle');
+  await game.waitForState((s) => s.ready, { timeout: 15_000, what: 'the game behind the intro' });
   await expect(hud).toHaveJSProperty('inert', false);
   await expect(page.locator('#PlaceBetBtn')).toBeVisible();
 });
 
-test("intro: \"Don't show this again\" is remembered", async ({ page }) => {
-  await page.goto('/?seed=7&latency=40&intro=1');
+test("intro: \"Don't show this again\" is remembered", async ({ game, page }) => {
+  await game.open({ intro: 1 }, { ready: false });
   await introReady(page);
   // The checkbox sits under the prompt: design (540, 1745) in the 1080×1920 frame of the upright column → screen at 1280×800.
   const s = Math.min(1280 / 1080, 800 / 1920);
   await page.mouse.click(640, (800 - 1920 * s) / 2 + 1745 * s);
   await page.mouse.click(640, 400);
-  await expect.poll(async () => (await snap(page)).phase, { timeout: 15_000 }).toBe('idle');
+  await game.waitForState((s) => s.ready, { timeout: 15_000, what: 'the game behind the intro' });
   await page.goto('/?seed=7&latency=40');
-  await expect.poll(async () => (await snap(page)).phase, { timeout: 15_000 }).toBe('idle'); // no intro, no click
+  await game.waitReady({ intro: false, timeout: 15_000 }); // no intro, no click
 });
 

@@ -90,6 +90,11 @@
       "import": "./dist/testing.js",
       "default": "./dist/testing.js"
     },
+    "./testing/playwright": {
+      "types": "./dist/testing-playwright.d.ts",
+      "import": "./dist/testing-playwright.js",
+      "default": "./dist/testing-playwright.js"
+    },
     "./dev": {
       "types": "./dist/dev.d.ts",
       "import": "./dist/dev.js",
@@ -166,6 +171,7 @@
     "@open-slot-ui/core": ">=0.18.5",
     "@open-slot-ui/dom": ">=0.18.12",
     "@pixi-silk/compiler": ">=0.1.0",
+    "@playwright/test": ">=1.50",
     "@pylinka/core": ">=2.4.0",
     "@pylinka/graph": ">=2.3.0",
     "@schmooky/zvuk": ">=2.0.1",
@@ -182,6 +188,9 @@
       "optional": true
     },
     "@pixi-silk/compiler": {
+      "optional": true
+    },
+    "@playwright/test": {
       "optional": true
     },
     "@pylinka/core": {

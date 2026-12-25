@@ -2,7 +2,10 @@
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     "types": ["node"],
-    "stripInternal": true
+    "stripInternal": true,
+    "paths": {
+      "@artubeplate/core": ["./src/index.ts"]
+    }
   },
   "include": ["src", "tests"]
 }

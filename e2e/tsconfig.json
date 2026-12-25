@@ -1,0 +1,12 @@
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["node"],
+    "typeRoots": ["../packages/core/node_modules/@types"],
+    "noEmit": true,
+    "paths": {
+      "@artubeplate/core/testing/playwright": ["../packages/core/src/testing/playwright/index.ts"]
+    }
+  },
+  "include": ["."]
+}
