@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_RULES, auditTimeline } from '../src/testing/audit';
 import { TimelineRecorder } from '../src/testing/timeline';
+import { HEADLESS_CHECKS, headlessConformance } from '../src/testing/conformance';
 import { TRC, formatTrc, trcKey, trcReport } from '../src/testing/trc';
 
 const read = (file: string): string => readFileSync(join(__dirname, file), 'utf8');
@@ -41,6 +42,18 @@ describe('the manifest', () => {
         if (v.kind === 'static') expect(statics.includes(`'${v.ref}'`), `row ${r.n}: no static check for "${v.ref}"`).toBe(true);
       }
     }
+  });
+
+  it('the headless pack a game runs has a check for every headless row, and no other', () => {
+    const inManifest = new Set(TRC.flatMap((r) => r.verify.filter((v) => v.kind === 'headless').map((v) => v.ref)));
+    expect([...HEADLESS_CHECKS].sort()).toEqual([...inManifest].sort());
+    const pack = headlessConformance({ scenario: () => Promise.reject(new Error('not booted here')) });
+    for (const c of pack.checks) {
+      expect(c.rows.length, c.ref).toBeGreaterThan(0);
+      expect(c.title).toContain(`[TRC ${c.rows.join(', ')}: ${c.ref}]`);
+    }
+    expect(pack.complete()).toBe(false);
+    expect(pack.results()).toEqual({});
   });
 
   it('which rows stay manual: the ones nothing but a person can judge', () => {

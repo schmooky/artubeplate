@@ -109,8 +109,11 @@ export interface Scenario {
   act(action: BridgeAction, args?: Record<string, unknown>): BridgeResult;
   /** Run the clock until `done()`; false when it never was. */
   until(done: () => boolean, maxMs?: number): Promise<boolean>;
-  /** Run the clock until the moment comes; null when the round (or the wait) ended first. */
-  when(moment: Moment, maxMs?: number): Promise<TimelineEvent | null>;
+  /**
+   * Run the clock until the moment comes; null when the round (or the wait) ended first. A screen
+   * that waits for the player on the way is tapped, as `play` taps it (`screens: false` leaves it up).
+   */
+  when(moment: Moment, maxMs?: number, opts?: { screens?: boolean }): Promise<TimelineEvent | null>;
   /** Run the clock until no round is in play. Notices and screens are left alone. */
   idle(maxMs?: number): Promise<BridgeState>;
   advance(ms: number): Promise<void>;
@@ -240,7 +243,7 @@ export async function createScenario<T = unknown, V = unknown, P = unknown>(opti
     return state();
   };
 
-  const when = async (moment: Moment, maxMs = 600_000): Promise<TimelineEvent | null> => {
+  const when = async (moment: Moment, maxMs = 600_000, opts: { screens?: boolean } = {}): Promise<TimelineEvent | null> => {
     const m = matcher(moment);
     let hit: TimelineEvent | null = null;
     let ended = false;
@@ -253,8 +256,18 @@ export async function createScenario<T = unknown, V = unknown, P = unknown>(opti
       if (!hit && m.test(e)) hit = e;
       if (bounded && e.type === 'round:end') ended = true;
     });
-    await until(() => !!hit || ended, maxMs);
+    const limit = recorder.time() + maxMs;
+    const screenDue = (): boolean => opts.screens !== false && [...waitingScreens.values()].some((t) => recorder.time() - t >= screenMs);
+    const taps: Array<ReturnType<typeof setTimeout>> = [];
+    for (;;) {
+      const more = await until(() => !!hit || ended || screenDue() || recorder.time() >= limit, Math.max(1, limit - recorder.time()));
+      if (hit || ended || !more || disposed || recorder.time() >= limit || !screenDue()) break;
+      for (const id of [...waitingScreens.keys()]) waitingScreens.set(id, recorder.time()); // one tap per `screenMs`
+      taps.push(setTimeout(() => {}, screenMs));
+      kit().bridge.act('continue');
+    }
     off();
+    for (const t of taps) clearTimeout(t);
     if (timer !== null) clearTimeout(timer);
     return hit;
   };

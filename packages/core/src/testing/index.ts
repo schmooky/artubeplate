@@ -63,6 +63,7 @@ export * from './cases';
 export * from './clock';
 export * from './scenario';
 export * from './matrix';
+export * from './conformance';
 // The bridge a dev or test build puts on `window.__ARTUBEPLATE__`.
 export {
   BRIDGE_GLOBAL,

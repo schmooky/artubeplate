@@ -30,7 +30,7 @@ import type { RgsTransport } from '../rgs/network';
 import { auditTimeline, type AuditOptions, type AuditReport } from './audit';
 import { caseFacts, findCase, pickCases, type CaseOptions, type CaseScenario, type CaseSelector, type TestCase } from './cases';
 import { instrumentRound, type InstrumentedRound } from './instrument';
-import { TimelineRecorder, type CaseFacts, type InputAction, type Timeline, type TimelineMeta, type TimelineRecorderOptions } from './timeline';
+import { TimelineRecorder, type CaseFacts, type InputAction, type RoundTimeline, type Timeline, type TimelineMeta, type TimelineRecorderOptions } from './timeline';
 
 export const BRIDGE_VERSION = 1;
 /** The bridge's name on `window`. */
@@ -248,6 +248,12 @@ export interface KitGame {
 
 export interface TestKit {
   readonly recorder: TimelineRecorder;
+  /**
+   * What the game's phases and scene are handed as `ctx.timeline`. It writes to the recorder while
+   * this game lives: a phase still running when the game is disposed (a reload in a headless test,
+   * a hot swap in dev) writes nothing into the rounds of the game that replaced it.
+   */
+  readonly roundTimeline: RoundTimeline;
   readonly bridge: TestBridge;
   readonly controls: ControlRegistry;
   /** The timeline so far. */
@@ -903,8 +909,17 @@ export function installTestKit(game: KitGame, options: TestingOptions = {}): Tes
     });
   }
 
+  let live = true;
+  const roundTimeline: RoundTimeline = {
+    mark: (name, data) => void (live && recorder.mark(name, data)),
+    step: (kind, data) => (live ? recorder.step(kind, data) : () => {}),
+    during: (kind, work, data) => (live ? recorder.during(kind, work, data) : typeof work === 'function' ? work() : work),
+    reelStop: (reel) => void (live && recorder.reelStop(reel)),
+  };
+
   return {
     recorder,
+    roundTimeline,
     bridge,
     controls: {
       register(id, control) {
@@ -1007,6 +1022,7 @@ export function installTestKit(game: KitGame, options: TestingOptions = {}): Tes
       disposers.push(off);
     },
     dispose() {
+      live = false;
       if (frameHandle && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(frameHandle);
       for (const d of disposers.splice(0).reverse()) {
         try {

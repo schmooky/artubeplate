@@ -943,7 +943,7 @@ export function createArtubeGame<T = unknown, V = unknown, P = unknown>(options:
       session,
       gameConfig: session.gameSettings.config,
       transport: network.kind,
-      ...(kit ? { timeline: kit.recorder } : {}),
+      ...(kit ? { timeline: kit.roundTimeline } : {}),
     });
     loader.setProgress(0.9);
 
@@ -961,7 +961,7 @@ export function createArtubeGame<T = unknown, V = unknown, P = unknown>(options:
       round: null,
       recover,
       afterRound,
-      ...(kit ? { timeline: kit.recorder } : {}),
+      ...(kit ? { timeline: kit.roundTimeline } : {}),
     };
     machine.bind(ctx);
     kit?.attach(ctx, machine, phases, { loader: opts.loader });
