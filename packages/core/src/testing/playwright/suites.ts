@@ -41,7 +41,7 @@ export interface ConformanceOptions {
   math?: string;
   /** The thumbnails folder, when it is not `<root>/thumbnails`. */
   thumbnails?: string;
-  /** The languages the game claims, when not the kit's 18 (`GameConfig.languages`): the static language check reads the folder for these. */
+  /** The languages the game claims, when not the kit's 27 (`GameConfig.languages`): the static language check reads the folder for these. */
   languages?: readonly string[];
   /** The folder of the game's own texts, when it is not `<root>/src/locales`. */
   locales?: string;

@@ -18,7 +18,7 @@ export interface StaticCheckOptions {
   math?: string;
   /** Where its thumbnails are. Default `<root>/thumbnails`. */
   thumbnails?: string;
-  /** The languages the game claims (`GameConfig.languages`). Default: the kit's 18. */
+  /** The languages the game claims (`GameConfig.languages`). Default: the kit's 27. */
   languages?: readonly string[];
   /** Where its own texts are, a `<code>.json` per language. Default `<root>/src/locales`. */
   locales?: string;

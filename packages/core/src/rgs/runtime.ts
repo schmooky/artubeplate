@@ -105,7 +105,8 @@ export function readRuntime(opts: { param?: ParamSource; overrides?: Partial<Run
   const allowMock = opts.allowMock ?? MOCK_ALLOWED;
   const sessionId = first(param, 'sessionId', 'sessionID', 'session_id', 'session') ?? null;
   const rawLang = first(param, 'lng', 'lang', 'language', 'locale');
-  const language = (rawLang ?? 'en').toLowerCase().split(/[-_]/)[0] || 'en';
+  // `hi-IN`, `hi_IN` and `HI` are all `hi`. The browser's own language is never read.
+  const language = (rawLang ?? 'en').trim().toLowerCase().split(/[-_]/)[0] || 'en';
   const channel = param('channel');
   const cur = param('currency');
   const force = (param('force') ?? '')

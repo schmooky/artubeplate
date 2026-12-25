@@ -116,7 +116,7 @@ export interface GameConfig {
    */
   featureCounter?: { label?: string; lives?: number };
   /**
-   * The languages the game speaks, by code. Default: the 18 the kit ships (`KIT_LANGUAGES`). A
+   * The languages the game speaks, by code. Default: the 27 the kit ships (`KIT_LANGUAGES`). A
    * session in any other language is shown English, the disclaimer included. `['en']` is an
    * English only game. docs/LANGUAGES.md
    */

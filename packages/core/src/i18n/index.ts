@@ -9,7 +9,7 @@
 // What a text is made of, lowest first: the bar library's English, the kit's file for the
 // language, the game's own `messages[language]`. A key the language lacks reads in English.
 //
-// A language is shown only when the game claims it (`GameConfig.languages`, default all 18) and
+// A language is shown only when the game claims it (`GameConfig.languages`, default all 27) and
 // has words for it: Artube's TRC wants the disclaimer translated in each language a game supports
 // (row 48) and English where English is the only one (row 67), so a game never ends its rules in
 // a language the rest of it does not speak. docs/LANGUAGES.md
@@ -24,8 +24,11 @@ export type Messages = Readonly<Record<string, string>>;
 /** The values a text's `{{placeholders}}` take. */
 export type MessageVars = Readonly<Record<string, string | number>>;
 
-/** The languages the kit ships, by ISO 639-1 code: the bar library's own list. */
-export const KIT_LANGUAGES = ['en', 'es', 'pt', 'de', 'fr', 'ru', 'tr', 'zh', 'ja', 'ar', 'pl', 'ko', 'hi', 'id', 'vi', 'fi', 'it', 'nl'] as const;
+/**
+ * The languages the kit ships, by ISO 639-1 code: the bar library's own 18, then eight more of
+ * India (Bengali, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam, Punjabi in Gurmukhi) and Urdu.
+ */
+export const KIT_LANGUAGES = ['en', 'es', 'pt', 'de', 'fr', 'ru', 'tr', 'zh', 'ja', 'ar', 'pl', 'ko', 'hi', 'id', 'vi', 'fi', 'it', 'nl', 'bn', 'ta', 'te', 'mr', 'gu', 'kn', 'ml', 'pa', 'ur'] as const;
 export type KitLanguage = (typeof KIT_LANGUAGES)[number];
 
 type Loaded = { default: Messages };
@@ -48,6 +51,15 @@ const LOADERS: Readonly<Record<string, () => Promise<Loaded>>> = {
   fi: () => import('./fi'),
   it: () => import('./it'),
   nl: () => import('./nl'),
+  bn: () => import('./bn'),
+  ta: () => import('./ta'),
+  te: () => import('./te'),
+  mr: () => import('./mr'),
+  gu: () => import('./gu'),
+  kn: () => import('./kn'),
+  ml: () => import('./ml'),
+  pa: () => import('./pa'),
+  ur: () => import('./ur'),
 };
 
 const loaded = new Map<string, Messages>([['en', EN]]);
@@ -88,7 +100,7 @@ export function fill(template: string, vars?: MessageVars): string {
 
 /**
  * The language a session is shown in: its own when the game claims it (`languages`, default the
- * kit's 18) and either the kit or the game's `messages` has words for it. Otherwise English, the
+ * kit's 27) and either the kit or the game's `messages` has words for it. Otherwise English, the
  * disclaimer included.
  */
 export function shownLanguage(language: string, messages: Record<string, Record<string, string>> = {}, languages?: readonly string[]): string {
@@ -187,7 +199,7 @@ export const ENGLISH: Copy = createCopy('en', [EN]);
 export interface LoadCopyOptions {
   /** The session's language (`?lng=`). */
   language: string;
-  /** The languages the game speaks (`GameConfig.languages`). Default: the kit's 18. */
+  /** The languages the game speaks (`GameConfig.languages`). Default: the kit's 27. */
   languages?: readonly string[];
   /** The game's own texts per language (`GameConfig.messages`). */
   messages?: Record<string, Record<string, string>>;
@@ -265,7 +277,8 @@ export function upper(text: string): string {
 }
 
 /** Scripts whose letters join or stack: spacing them out, as a role's `letterSpacing` does, breaks the words. */
-const JOINED = /[\p{Script=Arabic}\p{Script=Hebrew}\p{Script=Devanagari}\p{Script=Thai}]/u;
+const JOINED =
+  /[\p{Script=Arabic}\p{Script=Hebrew}\p{Script=Thai}\p{Script=Devanagari}\p{Script=Bengali}\p{Script=Gurmukhi}\p{Script=Gujarati}\p{Script=Oriya}\p{Script=Tamil}\p{Script=Telugu}\p{Script=Kannada}\p{Script=Malayalam}\p{Script=Sinhala}]/u;
 
 /** Whether `text` is in a script that must not be letter-spaced. */
 export function joinedScript(text: string): boolean {

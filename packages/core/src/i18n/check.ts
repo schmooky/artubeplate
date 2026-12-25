@@ -7,7 +7,7 @@ import { createCopy, EN, KIT_LANGUAGES, loadKitMessages, primaryLanguage, type M
 import { mathTexts } from './math';
 
 export interface LanguageGapsInput {
-  /** The languages the game claims (`GameConfig.languages`). Default: the kit's 18. */
+  /** The languages the game claims (`GameConfig.languages`). Default: the kit's 27. */
   languages?: readonly string[];
   /** The game's own texts per language, every language it has: `messages` and what `loadMessages` gives. */
   messages?: Record<string, Record<string, string> | undefined>;
