@@ -256,7 +256,7 @@ The recorder keeps 20 000 events and the round in play whole.
 | | `--trc <report.json>`, `--root <dir>` | Show a conformance run's 68 rows. The game folder for the static rows |
 | | `--viewport 390x844`, `--speed 0\|1\|2`, `--headed`, `--gpu software`, `--timeout <s>` | |
 | `artubeplate test cases` | `--math`, `--scenarios`, `--mode`, `--json` | List the rounds the tests play, with no browser |
-| `artubeplate trc check [dir]` | `--math`, `--thumbnails`, `--json` | Rows 5 (thumbnails), 39 (buy options), 68 (RTP) |
+| `artubeplate trc check [dir]` | `--math`, `--thumbnails`, `--languages`, `--locales`, `--json` | Rows 5 (thumbnails), 39 (buy options), 48 and 67 (languages), 68 (RTP) |
 
 ### The bridge
 

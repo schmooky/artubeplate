@@ -23,8 +23,8 @@ describe('artubeplate trc check', () => {
   it('reads the rows that need no browser off the game folder, and exits 1 when one fails', async () => {
     const { code, out } = await run(['trc', 'check', TEMPLATE, '--json']);
     const rows = JSON.parse(out) as Array<{ n: number; ref: string; status: string; note?: string }>;
-    expect(rows.map((r) => r.n)).toEqual([5, 39, 68]);
-    expect(rows.map((r) => r.ref)).toEqual(['thumbnails', 'buy-options', 'math.rtp']);
+    expect(rows.map((r) => r.n)).toEqual([5, 39, 48, 67, 68]);
+    expect(rows.map((r) => r.ref)).toEqual(['thumbnails', 'buy-options', 'languages', 'languages', 'math.rtp']);
     for (const r of rows) expect(['pass', 'fail'], `row ${r.n}`).toContain(r.status);
     expect(code).toBe(rows.some((r) => r.status === 'fail') ? 1 : 0);
     // a failed row says what is wrong
@@ -36,7 +36,7 @@ describe('artubeplate trc check', () => {
     expect(out).toMatch(/^TRC rows read off /);
     expect(out).toMatch(/^ {2}(pass|FAIL) {3}5 {2}Game Thumbnail Assets/m);
     expect(out).toMatch(/^ {2}(pass|FAIL) {2}68 {2}RTP Within Allowed Range/m);
-    expect(out).toContain('The other 65 rows need the game running');
+    expect(out).toContain('The other 63 rows need the game running');
   });
 
   it('an unknown command names the commands there are', async () => {
