@@ -1054,23 +1054,26 @@ export interface RunEnvironment {
   loads: number;
   slowestLoadMs: number | null;
   longestFrameMs: number | null;
+  /** Loads that logged an error, each with the test it happened in. Row 23 fails on any. */
+  loadErrors?: Array<{ test: string; error: string }>;
 }
 
 export function formatEnvironment(env: RunEnvironment): string {
   if (!env.loads) return 'no page of this run loaded the game';
   const lines = [`rendered with: ${env.renderers.join('; ') || 'no WebGL'} (${env.software ? 'SOFTWARE' : 'a real GPU'})`];
   if (env.slowestLoadMs !== null) lines.push(`${env.loads} loads; the slowest was playable ${env.slowestLoadMs} ms after the page opened, the longest gap between frames ${env.longestFrameMs ?? '?'} ms`);
+  for (const e of env.loadErrors ?? []) lines.push(`a load logged an error: ${e.error} (in "${e.test}")`);
   if (env.software) lines.push('warning: a software renderer drew the game, so every load and frame time here is the renderer\'s. Launch the browser with gpuArgs() on a machine with a GPU.');
   return lines.join('\n');
 }
 
 /** Build the 68-row report from what a run left in its output folder. */
 export async function buildTrcReport(dir: string, options: ConformanceOptions = {}): Promise<{ report: TrcReport; audit: AuditReport | null; environment: RunEnvironment }> {
-  const loads: GameLoad[] = [];
+  const loads: Array<GameLoad & { test?: string }> = [];
   const loadsDir = join(dir, 'loads');
   if (existsSync(loadsDir)) {
-    for (const name of readdirSync(loadsDir)) {
-      const load = readJson<GameLoad>(join(loadsDir, name));
+    for (const name of readdirSync(loadsDir).sort()) {
+      const load = readJson<GameLoad & { test?: string }>(join(loadsDir, name));
       if (load) loads.push(load);
     }
   }
@@ -1083,6 +1086,8 @@ export async function buildTrcReport(dir: string, options: ConformanceOptions = 
     slowestLoadMs: timed.length ? Math.max(...timed.map((l) => l.sinceLoadMs!)) : null,
     longestFrameMs: timed.length ? Math.max(...timed.map((l) => l.longestFrameMs ?? 0)) : null,
   };
+  const loadErrors = loads.filter((l) => l.errors?.length).map((l) => ({ test: l.test ?? '?', error: l.errors![0]! }));
+  if (loadErrors.length) environment.loadErrors = loadErrors;
   const checks: Record<string, TrcCheckResult> = {};
   const checksDir = join(dir, 'checks');
   if (existsSync(checksDir)) {
@@ -1090,6 +1095,12 @@ export async function buildTrcReport(dir: string, options: ConformanceOptions = 
       const c = readJson<{ kind: 'browser'; ref: string } & TrcCheckResult>(join(checksDir, name));
       if (c) checks[trcKey(c.kind, c.ref)] = { status: c.status, ...(c.note ? { note: c.note } : {}) };
     }
+  }
+  // Row 23 is every load of the run, not only the one its own check made: an error while any test's
+  // page loaded fails it.
+  if (loadErrors.length) {
+    const first = loadErrors[0]!;
+    checks[trcKey('browser', 'load.clean')] = { status: 'fail', note: `${loadErrors.length} of ${loads.length} loads logged an error: ${first.error} (in "${first.test}")` };
   }
   if (options.headless) {
     const headless = readJson<Record<string, TrcCheckResult>>(resolve(options.headless));

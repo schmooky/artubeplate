@@ -57,6 +57,8 @@ export interface GameLoad {
   renderer: string | null;
   /** That renderer is a software one: every timing of this run is the renderer's, not the game's. */
   software: boolean;
+  /** Console and uncaught errors the page logged while it loaded, unless the open allowed them (`strict: false`). */
+  errors?: string[];
 }
 
 export interface OpenOptions {
@@ -285,7 +287,7 @@ export class GameDriver {
       await sleep(100);
     }
     this.loading = false;
-    await this.noteLoad();
+    await this.noteLoad(opts.strict !== false);
     if (this.options.scenarios?.length) await this.scenarios(this.options.scenarios);
     if (opts.strict !== false) {
       const bad = this.problems.filter((p) => p.duringLoad);
@@ -319,13 +321,14 @@ export class GameDriver {
     return this.rendererName;
   }
 
-  private async noteLoad(): Promise<void> {
+  private async noteLoad(strict: boolean): Promise<void> {
     const waitedMs = this.navigatedAt ? Date.now() - this.navigatedAt : 0;
     this.navigatedAt = 0;
     const timeline = await this.timeline().catch(() => null);
     const ready = timeline?.events.find((e) => e.type === 'boot' && e.stage === 'ready') as Extract<TimelineEvent, { type: 'boot' }> | undefined;
     const renderer = await this.renderer();
-    const load: GameLoad = { waitedMs, sinceLoadMs: ready?.sinceLoadMs ?? null, longestFrameMs: ready?.longestFrameMs ?? null, renderer, software: isSoftwareRenderer(renderer) };
+    const errors = strict ? this.problems.filter((p) => p.duringLoad).map((p) => p.text) : [];
+    const load: GameLoad = { waitedMs, sinceLoadMs: ready?.sinceLoadMs ?? null, longestFrameMs: ready?.longestFrameMs ?? null, renderer, software: isSoftwareRenderer(renderer), ...(errors.length ? { errors } : {}) };
     this.loads.push(load);
     this.options.onLoad?.(load);
   }
