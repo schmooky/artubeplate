@@ -10,7 +10,7 @@ test.describe.configure({ timeout: 300_000 });
 // Autoplay as a player drives it, through the real panel of the showcase's HUD on the mock RGS:
 // every setting (the number of rounds, the loss and single-win limits with their chips, NO LIMIT,
 // MAX WIN and CUSTOM, stop on special feature win), every way to interrupt a run (the autoplay
-// button, the round button, Space, a tap outside the panel, a lost connection) and every way a
+// button, the spin button, Space, a tap outside the panel, a lost connection) and every way a
 // run ends (its count, a limit, a bonus, a balance that cannot pay). The outcomes are forced row
 // by row. The panel is the kit's own, so its chips are found in its DOM; everything else (the
 // rounds, the spins sent, the run's state, the bonus screens) is read through the test bridge.
@@ -237,14 +237,14 @@ test.describe('autoplay: interrupting a run', () => {
     await expect(page.locator('#AutoplayBtn')).not.toHaveClass(/is-counting/);
   });
 
-  test('the round button only hurries the round in play: the run goes on', async ({ game, page }) => {
+  test('the spin button only hurries the round in play: the run goes on', async ({ game, page }) => {
     await boot(game);
     await forceLosses(game, 20);
     await countSpins(game);
     await openPanel(page);
     await tapRounds(page, 100);
     await expect.poll(() => spins(game), { timeout: 30_000, intervals: [50] }).toBeGreaterThanOrEqual(1);
-    // Through a round the round button wears its STOP face (#StopBtn); between rounds of a run
+    // Through a round the spin button wears its STOP face (#StopBtn); between rounds of a run
     // SPIN is disabled. The press waits for a round in play (a slow machine spends longer between
     // rounds), never for the run to end: 100 rounds take minutes.
     await page.locator('#StopBtn').click({ timeout: 30_000 });

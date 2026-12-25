@@ -311,7 +311,6 @@ createSilkMenu(stage, {
   font: '"Cairo", "Noto Sans Arabic", sans-serif',
   theme: {
     color: { panel: 0x10141c, surface: 0x1c2330, accent: 0x00d084, accentText: 0x001a10 },
-    radius: { panel: 18, row: 10 },
     text: { body: 16, uppercase: false },
     space: { sheetWidth: 920, row: 60 },
     motion: { open: 200, slide: 16 },

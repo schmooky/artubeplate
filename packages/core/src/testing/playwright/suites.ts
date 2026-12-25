@@ -170,7 +170,7 @@ const sectionText = (menu: BridgeMenuSection[], ids: RegExp): string =>
 /** The bet, the balance and what a round does to them (TRC: Bet, Spin, Errors). */
 export function moneySuite(options: ConformanceOptions = {}): void {
   test.describe('conformance: money', () => {
-    check(options, 'spin.round', 'the round button starts a round; the bet leaves the balance at once and the win joins it at the end', async ({ game }) => {
+    check(options, 'spin.round', 'the spin button starts a round; the bet leaves the balance at once and the win joins it at the end', async ({ game }) => {
       await game.open();
       await mockOnly(game);
       const start = await game.state();
@@ -426,7 +426,7 @@ export function sessionSuite(options: ConformanceOptions = {}): void {
         const t = await game.timeline({ since: offer.seq });
         const rounds = roundsOf(t);
         expect(rounds.map((r) => r.freeRound)).toEqual([true, true, true]);
-        expect(t.events.filter((e) => e.type === 'input' && e.action === 'spin'), 'presses of the round button').toEqual([]);
+        expect(t.events.filter((e) => e.type === 'input' && e.action === 'spin'), 'presses of the spin button').toEqual([]);
         expect(t.events.filter((e) => e.type === 'counter' && e.target === 'freeRounds').map((e) => (e as { value: number }).value)).toEqual([3, 2, 1, 0]);
         const total = 3 * small.payout * 0.5;
         expect(amountIn(done.notices[done.notices.length - 1]!.message), 'the total the window shows').toBeCloseTo(total, 2);
@@ -499,7 +499,7 @@ export function autoplaySuite(options: ConformanceOptions = {}): void {
       expect((await game.state()).autoplay.active).toBe(true);
       await game.waitForEvent((e) => e.type === 'round:end' && e.round >= 3, { since: seq, what: 'three rounds of the run' });
       const t = await game.timeline({ since: seq });
-      expect(t.events.filter((e) => e.type === 'input' && e.action === 'spin'), 'presses of the round button').toEqual([]);
+      expect(t.events.filter((e) => e.type === 'input' && e.action === 'spin'), 'presses of the spin button').toEqual([]);
       expect(roundsOf(t).every((r) => r.autoplay)).toBe(true);
       await game.stopAutoplay();
       await game.waitIdle();
@@ -530,16 +530,16 @@ export function autoplaySuite(options: ConformanceOptions = {}): void {
       await game.waitIdle();
     });
 
-    check(options, 'autoplay.stop', 'stop ends the run: the round in play finishes and no other starts; the round button only hurries the round', async ({ game }) => {
+    check(options, 'autoplay.stop', 'stop ends the run: the round in play finishes and no other starts; the spin button only hurries the round', async ({ game }) => {
       await game.open();
       await mockOnly(game);
       await forceRounds(game, 'no-win', 30);
       const { seq } = await game.state();
       taken(await game.autoplay(100), 'autoplay');
       await game.waitForEvent({ type: 'hud:spin', face: 'stoppable' }, { since: seq, what: 'a round of the run that can be stopped' });
-      // the round button during a run: the round is hurried, the run goes on
+      // the spin button during a run: the round is hurried, the run goes on
       await game.stop();
-      expect((await game.state()).autoplay.active, 'the run after a press of the round button').toBe(true);
+      expect((await game.state()).autoplay.active, 'the run after a press of the spin button').toBe(true);
       await game.waitForEvent((e) => e.type === 'round:start' && e.round >= 3, { since: seq, what: 'the run to go on' });
       taken(await game.stopAutoplay(), 'stop');
       await game.waitIdle();
@@ -912,7 +912,7 @@ export function responsiveSuite(options: ConformanceOptions = {}): void {
         const spin = await game.control('spin');
         const size = game.page.viewportSize()!;
         if (spin?.rect && spin.visible) {
-          expect(spin.rect.x >= 0 && spin.rect.y >= 0 && spin.rect.x + spin.rect.width <= size.width + 1 && spin.rect.y + spin.rect.height <= size.height + 1, 'the round button is on the screen').toBe(true);
+          expect(spin.rect.x >= 0 && spin.rect.y >= 0 && spin.rect.x + spin.rect.width <= size.width + 1 && spin.rect.y + spin.rect.height <= size.height + 1, 'the spin button is on the screen').toBe(true);
           const at = await game.state();
           await game.page.touchscreen.tap(spin.rect.x + spin.rect.width / 2, spin.rect.y + spin.rect.height / 2);
           await game.waitForEvent({ type: 'round:start' }, { since: at.seq, what: 'a round started by a tap', timeout: 5000 });

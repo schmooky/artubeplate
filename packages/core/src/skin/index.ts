@@ -3,8 +3,8 @@
 // attributes the binding maintains). The core always mounts it; there is no skin to choose.
 //
 // Desktop: an 840px plate along the bottom with the ☰ toggle, BALANCE / WIN, and a boxed action
-// panel (BET with its ladder bar, ▲▼, the 112px round SPIN, autoplay); the 84px BUY BONUS
-// coin sits off its left end. During free spins the action box gives way to TOTAL WIN | FREE
+// panel (BET with its ladder bar, ▲▼, the 112px square SPIN, autoplay); the 84px BUY BONUS
+// button sits off its left end. During free spins the action box gives way to TOTAL WIN | FREE
 // SPINS. The BONUS BUY sheet lays 240px white cards over the dimmed game with full-width BUY
 // BONUS / ACTIVATE bars; the ☰ menu and the autoplay panel are near-black. Touch: SPIN between −
 // and + over a readout strip, ☰ and autoplay in the corners, the menu as a grid of tiles. A phone
@@ -41,7 +41,7 @@ ${ROOT} {
   --hs-edge: var(--ohm-rule, #000000);
   --hs-divider: rgba(173, 181, 189, 0.25);
   --hs-yellow: var(--ohm-accent, #ffc529);
-  /* The buy colour (theme.color.featureBuy / featureBuyText): the coin, and the accents while a
+  /* The buy colour (theme.color.featureBuy / featureBuyText): the buy button, and the accents while a
      lucky bet or a bought feature is on. open-slot-ui's own default (orange, white type) unless
      the game's theme sets them. */
   --hs-buy: var(--ohm-feature-buy, var(--hs-orange));
@@ -140,7 +140,7 @@ ${ROOT} .UiRibbonUserPanel__container {
   align-items: center;
   justify-content: space-between;
   background: var(--hs-plate);
-  border-radius: 2px;
+  border-radius: 0;
   box-shadow: 0 3px 5px 3px rgba(0, 0, 0, 0.3);
   pointer-events: auto;
 }
@@ -169,13 +169,13 @@ ${ROOT} .DataPanelItem__value[data-charcount="18"], ${ROOT} .DataPanelItem__valu
 ${ROOT} #BetAmountStaticItem { display: none; }
 ${ROOT} .FreeRoundsCounter .DataPanelItem__value, ${ROOT} .FreeRoundsWin .DataPanelItem__value { color: var(--hs-yellow); }
 
-/* free spins: the round button and the coin step aside, TOTAL WIN | FREE SPINS take a box of their own
+/* free spins: the spin button and the buy button step aside, TOTAL WIN | FREE SPINS take a box of their own
    and the stake shows among the readouts */
 ${ROOT} .FeaturePanel { display: none; }
 ${ROOT}[data-state^="feature"] .FeaturePanel {
   display: flex; align-items: center; justify-content: space-between; align-self: stretch;
   overflow: hidden;
-  background: var(--hs-surface); border: 3px solid var(--hs-edge); border-radius: 3px;
+  background: var(--hs-surface); border: 3px solid var(--hs-edge); border-radius: 0;
 }
 ${ROOT} .FeaturePanel > .divider--vertical { margin: 0; }
 /* The divider stands only between two visible halves. With one half hidden (the counter leaves
@@ -192,7 +192,7 @@ ${ROOT} .FeatureTotalWin, ${ROOT} .FeatureCounter { flex-direction: column; just
 ${ROOT} .LivesPips { display: none; gap: 5px; align-items: center; justify-content: center; height: 20px; }
 ${ROOT} .FeatureCounter.has-lives #FeatureCounterValue { display: none; }
 ${ROOT} .FeatureCounter.has-lives .LivesPips { display: flex; }
-${ROOT} .LivesPips i { width: 12px; height: 12px; border-radius: 50%; background: var(--hs-yellow); box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.55); transition: transform 0.2s, background-color 0.2s; }
+${ROOT} .LivesPips i { width: 12px; height: 12px; border-radius: 0; background: var(--hs-yellow); box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.55); transition: transform 0.2s, background-color 0.2s; }
 ${ROOT} .LivesPips i.is-spent { background: #3b3b3b; transform: scale(0.78); }
 ${ROOT}[data-state^="feature"] .ActionPanel, ${ROOT}[data-state^="feature"] .ToggleButton__container--feature-buy { display: none; }
 ${ROOT}[data-state^="feature"] .UiRibbonUserPanel__container { height: 70px; padding: 4px; }
@@ -204,14 +204,14 @@ ${ROOT}[data-state^="feature"] #BetAmountStaticItem.is-visible { display: flex; 
    block there, so pin it), clear of the bottom strip's readout sizes. */
 ${ROOT}[data-openui-free-rounds="true"] .FreeRoundsPanel.is-visible {
   align-self: stretch; align-items: center; gap: 0; padding: 0; overflow: hidden;
-  background: var(--hs-surface); border: 3px solid var(--hs-edge); border-radius: 3px;
+  background: var(--hs-surface); border: 3px solid var(--hs-edge); border-radius: 0;
 }
 ${ROOT} .FreeRoundsPanel > .divider--vertical { margin: 0; }
 ${ROOT} .FreeRoundsPanel .DataPanelItem { align-items: center; min-width: 96px; padding: 0 14px; }
 ${ROOT}[data-channel="mobile"][data-openui-free-rounds="true"] .FreeRoundsPanel.is-visible {
   position: absolute; left: 50%; right: auto; top: 22px; transform: translateX(-50%);
   width: auto; height: 56px; min-height: 0; align-items: stretch;
-  background: rgba(13, 13, 13, 0.75); border: 1px solid rgba(173, 181, 189, 0.15); border-radius: 4px;
+  background: rgba(13, 13, 13, 0.75); border: 1px solid rgba(173, 181, 189, 0.15); border-radius: 0;
 }
 ${ROOT}[data-channel="mobile"] .FreeRoundsPanel .DataPanelItem { flex: none; justify-content: center; min-width: 0; padding: 6px 14px; }
 ${ROOT}[data-channel="mobile"] .FreeRoundsPanel .DataPanelItem__label { font-size: 10px; line-height: 12.5px; }
@@ -231,7 +231,7 @@ ${ROOT} .ActionPanel {
   margin-left: auto;
   background: var(--hs-surface);
   border: 3px solid var(--hs-edge);
-  border-radius: 3px;
+  border-radius: 0;
 }
 ${ROOT} .ActionPanel > .divider--vertical { display: none; }
 ${ROOT} .BetAmountWidget { display: none; }
@@ -258,16 +258,16 @@ ${ROOT} .BetAmountProgressbar { position: absolute; left: 0; right: 0; bottom: 0
 ${ROOT} .BetAmountProgressbar__inner { display: block; height: 100%; background: #fff; transition: width var(--hs-motion) linear; }
 ${ROOT} .ActionPanel__container--game-actions { display: flex; align-items: center; height: 100%; }
 ${ROOT} .BetAmountChangersWidget { display: flex; flex-direction: column; justify-content: center; height: 100%; border-left: 1px solid rgba(0, 0, 0, 0.6); }
-${ROOT} .BetAmountChangersWidget button { width: 49px; height: 32px; display: grid; place-items: center; font-size: 22px; border-radius: 4px; color: var(--hs-text); transition: background var(--hs-motion); }
+${ROOT} .BetAmountChangersWidget button { width: 49px; height: 32px; display: grid; place-items: center; font-size: 22px; border-radius: 0; color: var(--hs-text); transition: background var(--hs-motion); }
 ${ROOT} .BetAmountChangersWidget button:hover:not(:disabled) { background: rgba(255, 255, 255, 0.07); }
 
-/* the round button */
+/* the spin button */
 ${ROOT} .CircleButton--place-bet, ${ROOT} .CircleButton--stop-round, ${ROOT} .CircleButton--start-autoplay, ${ROOT} .CircleButton--stop-autoplay {
   position: relative;
   width: 112px;
   height: 112px;
   margin: -21px 0;
-  border-radius: 50%;
+  border-radius: 0;
   place-items: center;
   color: var(--hs-text);
   background: var(--hs-surface);
@@ -300,15 +300,15 @@ ${ROOT}[data-state="autoplay"] #StopAutoplayBtn .AutoplayCounter, ${ROOT}[data-s
   min-width: 0; padding: 0; box-sizing: border-box; align-items: center;
 }
 ${ROOT} .ActionPanel__container--autoplay { display: flex; align-items: center; height: 100%; }
-${ROOT} #AutoplayBtn { width: 60px; height: 60px; display: grid; place-items: center; font-size: 34px; border-radius: 50%; color: var(--hs-text); transition: color var(--hs-motion); }
+${ROOT} #AutoplayBtn { width: 60px; height: 60px; display: grid; place-items: center; font-size: 34px; border-radius: 0; color: var(--hs-text); transition: color var(--hs-motion); }
 ${ROOT} #AutoplayBtn:hover:not(:disabled) { color: var(--hs-yellow); }
 ${ROOT} .MainPanel.autoplay-menu-active #AutoplayBtn .icon-autoplay2 { --ap-icon: ${ICONS['menu-close']}; font-size: 20px; }
 
 /* a lucky bet / ante is on (the binding marks the wrapper .bet-modifier-active), as in the
-   reference: the round button and the autoplay start fill with the buy colour, so do the ladder
+   reference: the spin button and the autoplay start fill with the buy colour, so do the ladder
    bar and the stake among the readouts, and a plaque in that colour reads "<NAME> ACTIVATED"
    along the plate's top edge for five seconds (on a phone it drops in from the top of the screen
-   and goes back up). The coin turns DISABLE in the same colour. */
+   and goes back up). The buy button turns DISABLE in the same colour. */
 ${ROOT} .UiUserPanelWrapper.bet-modifier-active .BetAmountProgressbar__inner { background: var(--hs-buy); }
 ${ROOT} .UiUserPanelWrapper.bet-modifier-active #BetAmountStaticValue { color: var(--hs-buy); }
 ${ROOT} .UiUserPanelWrapper.bet-modifier-active .CircleButton--place-bet,
@@ -317,7 +317,7 @@ ${ROOT} .UiUserPanelWrapper.bet-modifier-active .CircleButton--place-bet:hover:n
 ${ROOT} #FeatureBuyActiveModifierNotice.is-visible {
   display: flex; align-items: center; justify-content: center;
   position: absolute; left: 0; right: 0; bottom: 100%; height: 20px;
-  padding: 0 10px; border-radius: 2px 2px 0 0;
+  padding: 0 10px; border-radius: 0;
   background: var(--hs-buy); color: var(--hs-buy-ink);
   font-size: 12px; font-weight: 700; line-height: 20px; text-transform: uppercase; white-space: nowrap;
   pointer-events: none;
@@ -331,19 +331,18 @@ ${ROOT} #FeatureBuyActiveModifierNotice.is-visible {
   100% { opacity: 0; transform: translateY(-60px); }
 }
 
-/* the BUY BONUS coin hangs off the left of the plate */
+/* the BUY BONUS button hangs off the left of the plate */
 ${ROOT} .ToggleButton__container--feature-buy { position: absolute; right: 100%; top: 45px; margin-right: 16.8px; transform: translateY(-50%); }
 ${ROOT} #FeatureBuyToggle.is-visible {
   display: grid; place-items: center;
   width: 84px; height: 84px;
   padding: 12px;
-  border-radius: 50%;
+  border-radius: 0;
   text-align: center;
   font-size: 13px; font-weight: 700; line-height: 1.1; text-transform: uppercase;
   color: var(--hs-buy-ink);
   background: var(--hs-buy);
-  box-shadow: inset 0 0 0 3px var(--hs-buy), inset 0 0 0 5.5px var(--hs-buy-ink), 0 2px 6px rgba(0, 0, 0, 0.4);
-  transform: rotate(-45deg);
+  box-shadow: inset 0 0 0 3px var(--hs-buy), inset 0 0 0 5.5px var(--hs-buy-ink);
   pointer-events: auto;
   transition: filter var(--hs-motion);
 }
@@ -366,7 +365,7 @@ ${ROOT} #MainMenu.is-visible {
   position: absolute; left: -4.8px; bottom: 80px;
   width: 224px;
   background: var(--hs-panel);
-  border-radius: 3px 3px 0 0;
+  border-radius: 0;
   pointer-events: auto;
 }
 ${ROOT} .MainMenuItem {
@@ -392,7 +391,7 @@ ${ROOT} .Accordion__panel { display: none; padding: 0 12px 14px 40px; }
 ${ROOT} .Accordion.is-open .Accordion__panel { display: block; }
 ${ROOT} .Accordion__container { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 34px; }
 ${ROOT} .Accordion__subtitle { flex: 1 1 auto; min-width: 0; font-size: 12px; font-weight: 700; letter-spacing: 0; color: var(--hs-muted); text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-/* With the menu open the plate keeps its readouts, the round button and the coin: BALANCE, BET
+/* With the menu open the plate keeps its readouts, the spin button and the buy button: BALANCE, BET
    and SPIN stay in reach while the menu column stands over the game (QA asked for exactly that).
    open-slot-ui's behaviour sheet, mounted after this one, hides them (visibility + pointer-events)
    under .main-menu-active at a lower weight, so they are restated here. The column ends at the
@@ -410,11 +409,11 @@ ${ROOT}:not([data-channel="mobile"]) .MainPanel.main-menu-active #FeedbackMsg { 
 ${ROOT} .Toggle, ${ROOT} .Toggle--md { position: relative; display: flex; align-items: center; flex: none; width: 44px; height: 24px; }
 ${ROOT} .Toggle--input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
 ${ROOT} .Toggle--label {
-  position: relative; display: block; width: 44px; height: 24px; border-radius: 24px;
+  position: relative; display: block; width: 44px; height: 24px; border-radius: 0;
   background: var(--hs-pill); cursor: pointer; font-size: 0; color: transparent;
   transition: background var(--hs-motion);
 }
-${ROOT} .Toggle--label::before { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: left var(--hs-motion), background var(--hs-motion); }
+${ROOT} .Toggle--label::before { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 0; background: #fff; transition: left var(--hs-motion), background var(--hs-motion); }
 ${ROOT} .Toggle--input:checked + .Toggle--label { background: var(--hs-yellow-2); }
 ${ROOT} .Toggle--input:checked + .Toggle--label::before { left: calc(100% - 21px); background: var(--hs-surface); }
 /* open-slot-ui's behaviour sheet (mounted after this one) puts a floor under the switch for a skin
@@ -447,7 +446,7 @@ ${ROOT} .AutoplayMenu__container--super-title { display: flex; justify-content: 
 ${ROOT} .AutoplayMenu__super-title { display: flex; align-items: center; max-width: 50%; height: 36px; margin-top: 8px; font-size: 16px; font-weight: 400; line-height: 16px; text-transform: uppercase; }
 ${ROOT} .ToggleButton--advanced-autoplay-menu {
   display: inline-flex; align-items: center; gap: 4px; flex: none;
-  margin-right: -16px; padding: 10px 8px; border-radius: 0 0 0 20px;
+  margin-right: -16px; padding: 10px 8px; border-radius: 0;
   background: var(--hs-yellow); color: #000;
   font-size: 16px; font-weight: 500; line-height: 24px; text-transform: uppercase;
 }
@@ -460,7 +459,7 @@ ${ROOT} .TabGroup__list { display: flex; flex-wrap: wrap; gap: 6px; }
 ${ROOT} .TabRoundedButton, ${ROOT} .TabComboInput {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
   flex: 1 1 auto; min-width: calc(25% - 6px); height: 38px; padding: 10px 8px;
-  border-radius: 100px;
+  border-radius: 0;
   background: var(--hs-pill); color: var(--hs-text);
   font-size: 14px; font-weight: 700; line-height: 18px;
   cursor: pointer;
@@ -475,7 +474,7 @@ ${ROOT} .TabComboInput { position: relative; overflow: hidden; }
 ${ROOT} .TabComboInput > span { text-transform: uppercase; }
 ${ROOT} .TabComboInput input {
   position: absolute; inset: 0; width: 100%; height: 100%;
-  border: 0; border-radius: inherit; padding: 0 12px; margin: 0;
+  border: 0; border-radius: 0; padding: 0 12px; margin: 0;
   background: transparent; color: var(--hs-ink); caret-color: var(--hs-ink);
   font: inherit; font-weight: 700; text-align: center;
   opacity: 0; cursor: pointer; outline: none;
@@ -498,7 +497,7 @@ ${ROOT} .TabGroup__list__autoplaycost { width: 100%; margin-top: 8px; font-size:
 ${ROOT} .Modal.is-visible { display: block; position: fixed; inset: 0; z-index: 40; pointer-events: auto; }
 ${ROOT} .Modal.is-visible::before { content: ""; position: absolute; inset: 0; background: var(--hs-veil); }
 /* GAME INFO and HISTORY take the screen: the game behind goes grey and blurred under a neutral
-   dark veil (no tint), and the bar, the coin and the notices step out while a window is open,
+   dark veil (no tint), and the bar, the buy button and the notices step out while a window is open,
    so nothing but the window and its close button is on screen. */
 ${ROOT} #GameInfoWindow.is-visible, ${ROOT} #BetHistoryWindow.is-visible { z-index: 45; }
 ${ROOT} #GameInfoWindow.is-visible::before, ${ROOT} #BetHistoryWindow.is-visible::before { background: rgba(14, 14, 16, 0.8); backdrop-filter: blur(18px) grayscale(1) brightness(0.55); -webkit-backdrop-filter: blur(18px) grayscale(1) brightness(0.55); }
@@ -517,9 +516,9 @@ ${ROOT} .Modal__container {
   user-select: text;
 }
 ${ROOT} .Modal__close-button { position: absolute; top: 0; right: 0; z-index: 3; width: 80px; height: 80px; cursor: pointer; color: var(--hs-muted); transition: color var(--hs-motion); }
-${ROOT} .Modal__close-button::before { content: ""; position: absolute; inset: 20px; border: 2px solid currentColor; border-radius: 50%; }
-${ROOT} .Modal__close-button span { position: absolute; left: 28px; top: 38.5px; width: 24px; height: 3px; border-radius: 5px; background: currentColor; transform: rotate(45deg); }
-${ROOT} .Modal__close-button span::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: currentColor; transform: rotate(90deg); }
+${ROOT} .Modal__close-button::before { content: ""; position: absolute; inset: 20px; border: 2px solid currentColor; border-radius: 0; }
+${ROOT} .Modal__close-button span { position: absolute; left: 28px; top: 38.5px; width: 24px; height: 3px; border-radius: 0; background: currentColor; transform: rotate(45deg); }
+${ROOT} .Modal__close-button span::before { content: ""; position: absolute; inset: 0; border-radius: 0; background: currentColor; transform: rotate(90deg); }
 ${ROOT} .Modal__close-button:hover { color: #fff; }
 ${ROOT} .GameInfo__inner, ${ROOT} .BetHistory__inner, ${ROOT} .FeatureBuy__inner { display: flex; flex-direction: column; min-height: 0; flex: 1; }
 ${ROOT} .Modal__title, ${ROOT} .BetHistory__title { text-align: center; font-size: 24px; font-weight: 700; line-height: 30px; text-transform: uppercase; }
@@ -634,7 +633,7 @@ ${RB} .ohm-media > img { animation: hs-rules-tilt 5s ease-in-out infinite; }
 }
 ${ROOT}[data-motion="reduced"] #GameInfoWindow .ohm-body > *, ${ROOT}[data-motion="reduced"] #GameInfoWindow .ohm-symimg, ${ROOT}[data-motion="reduced"] #GameInfoWindow .ohm-fcard img, ${ROOT}[data-motion="reduced"] #GameInfoWindow .ohm-linegrid i.on, ${ROOT}[data-motion="reduced"] #GameInfoWindow .ohm-media > img { animation: none; }
 ${ROOT} .BetHistoryNavBar__navlist { display: flex; gap: 8px; padding: 14px 0; flex-wrap: wrap; justify-content: center; }
-${ROOT} .BetHistoryNavBar__button { display: flex; flex-direction: column; align-items: center; padding: 8px 14px; border-radius: 100px; background: var(--hs-pill); font-size: 12px; font-weight: 700; text-transform: uppercase; }
+${ROOT} .BetHistoryNavBar__button { display: flex; flex-direction: column; align-items: center; padding: 8px 14px; border-radius: 0; background: var(--hs-pill); font-size: 12px; font-weight: 700; text-transform: uppercase; }
 ${ROOT} .BetHistoryNavBar__subtitle { font-weight: 400; color: #ddd; }
 ${ROOT} .BetHistory__table-container { overflow-y: auto; padding: 0 18px 16px 26px; }
 ${ROOT} .BetHistory__table { width: 100%; border-collapse: collapse; font-size: 15px; font-variant-numeric: tabular-nums; }
@@ -658,7 +657,7 @@ ${ROOT} .FeatureBuyAmountHolder {
   min-height: 130px;
   margin-bottom: 30px;
   padding: 20px 10px;
-  border-radius: 5px;
+  border-radius: 0;
   background: rgba(255, 255, 255, 0.95);
   box-shadow: 0 14px 28px rgba(0, 0, 0, 0.55), 0 10px 10px rgba(0, 0, 0, 0.5);
   color: #2d2d2d;
@@ -668,26 +667,26 @@ ${ROOT} .FeatureBuyAmountValueContainer__info { display: flex; flex-direction: c
 ${ROOT} .FeatureBuyAmount__label { font-size: 16px; font-weight: 700; line-height: 16px; text-transform: uppercase; }
 ${ROOT} .FeatureBuyAmount__value { font-size: 24px; font-weight: 700; line-height: 24px; font-variant-numeric: tabular-nums; }
 ${ROOT} .FeatureBuyAmountChangers { display: flex; flex-direction: row-reverse; gap: 8px; }
-${ROOT} .FeatureBuyAmountChanger { width: 52px; height: 38px; display: grid; place-items: center; border-radius: 5px; background: #2d2d2d; color: var(--hs-text); font-size: 18px; }
+${ROOT} .FeatureBuyAmountChanger { width: 52px; height: 38px; display: grid; place-items: center; border-radius: 0; background: #2d2d2d; color: var(--hs-text); font-size: 18px; }
 ${ROOT} .FeatureBuyAmountChanger:hover:not(:disabled) { background: #444; }
 ${ROOT} .FeatureBuy__items-container { display: flex; justify-content: center; flex: none; width: 100%; }
 ${ROOT} .FeatureBuyItemList { display: flex; flex-wrap: wrap; justify-content: center; gap: 19.2px; }
 ${ROOT} .FeatureBuyItem { display: flex; width: 240px; }
-${ROOT} .FeatureBuyGridCard { position: relative; display: flex; flex: 1; margin-bottom: 12px; border-radius: 5px; overflow: hidden; box-shadow: 0 14px 15px rgba(0, 0, 0, 0.35), 0 10px 10px rgba(0, 0, 0, 0.52); }
-${ROOT} .FeatureBuyGridCard__inner { position: relative; display: flex; flex-direction: column; justify-content: space-between; flex: 1; padding: 16px 0 59.2px; border-radius: 5px; background: var(--hs-card); color: var(--hs-card-ink); text-align: center; }
+${ROOT} .FeatureBuyGridCard { position: relative; display: flex; flex: 1; margin-bottom: 12px; border-radius: 0; overflow: hidden; box-shadow: 0 14px 15px rgba(0, 0, 0, 0.35), 0 10px 10px rgba(0, 0, 0, 0.52); }
+${ROOT} .FeatureBuyGridCard__inner { position: relative; display: flex; flex-direction: column; justify-content: space-between; flex: 1; padding: 16px 0 59.2px; border-radius: 0; background: var(--hs-card); color: var(--hs-card-ink); text-align: center; }
 ${ROOT} .FeatureBuyGridCard__content { display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 8px; flex: 1; padding: 0 12px 2px; }
 ${ROOT} .FeatureBuyGridCard__cta-container { position: absolute; left: 0; right: 0; bottom: 0; }
 ${ROOT} .FeatureBuyGridCard__title { order: 1; font-size: 16px; font-weight: 700; line-height: 16px; }
 ${ROOT} .FeatureBuyGridCard__description { order: 2; font-size: 14px; line-height: 17.5px; color: rgba(0, 0, 0, 0.85); }
 ${ROOT} .FeatureBuyGridCard__img-container { order: 3; }
 ${ROOT} .FeatureBuyGridCard__img-wrapper { display: grid; place-items: center; height: 80px; }
-${ROOT} .FeatureBuyGridCard__image { display: block; height: 80px; width: auto; max-width: 200px; border-radius: 6px; object-fit: cover; }
+${ROOT} .FeatureBuyGridCard__image { display: block; height: 80px; width: auto; max-width: 200px; border-radius: 0; object-fit: cover; }
 ${ROOT} .FeatureBuyGridCard__description--volatility { order: 4; font-size: 11px; font-style: italic; line-height: 14px; color: #000; }
 ${ROOT} .FeatureBuyGridCard__description--value { order: 5; font-size: 22px; font-weight: 700; line-height: 27px; color: #000; font-variant-numeric: tabular-nums; }
 ${ROOT} .FeatureBuyGridCard__button {
   display: flex; align-items: center; justify-content: center;
   width: 100%; height: 55px; flex: none;
-  border-radius: 0 0 5px 5px;
+  border-radius: 0;
   background: var(--hs-green); color: #fff;
   font-size: 24px; font-weight: 700; line-height: 24px; text-transform: uppercase;
   transition: filter var(--hs-motion);
@@ -696,11 +695,11 @@ ${ROOT} .FeatureBuyGridCard[data-grid-card-type="grid-card-feature-spins"] .Feat
 ${ROOT} .FeatureBuyGridCard__button:hover:not(:disabled) { filter: brightness(1.08); }
 
 /* the confirm step: a white box, BACK | OK along the bottom */
-${ROOT} .FeatureBuyConfirmBox { width: 320px; max-width: calc(100% - 24px); margin-top: 24px; border-radius: 5px; box-shadow: 0 14px 28px rgba(0, 0, 0, 0.55), 0 10px 10px rgba(0, 0, 0, 0.52); }
-${ROOT} .FeatureBuyConfirmBox__inner { display: flex; flex-direction: column; align-items: stretch; padding: 16px 16px 0; border-radius: 5px; background: #f8f9fa; color: #000; text-align: center; overflow: hidden; }
+${ROOT} .FeatureBuyConfirmBox { width: 320px; max-width: calc(100% - 24px); margin-top: 24px; border-radius: 0; box-shadow: 0 14px 28px rgba(0, 0, 0, 0.55), 0 10px 10px rgba(0, 0, 0, 0.52); }
+${ROOT} .FeatureBuyConfirmBox__inner { display: flex; flex-direction: column; align-items: stretch; padding: 16px 16px 0; border-radius: 0; background: #f8f9fa; color: #000; text-align: center; overflow: hidden; }
 ${ROOT} .FeatureBuyConfirmBox__title { margin-bottom: 16.5px; font-size: 16px; font-weight: 700; line-height: 16px; }
 ${ROOT} .FeatureBuyConfirmBox__img-container, ${ROOT} .FeatureBuyConfirmBox__img-wrapper { width: 100%; }
-${ROOT} .FeatureBuyConfirmBox__image { display: block; width: auto; max-width: 100%; height: 150px; margin: 0 auto; object-fit: contain; border-radius: 6px; }
+${ROOT} .FeatureBuyConfirmBox__image { display: block; width: auto; max-width: 100%; height: 150px; margin: 0 auto; object-fit: contain; border-radius: 0; }
 ${ROOT} .FeatureBuyConfirmBox__content-wrapper { display: flex; flex-direction: column; align-items: center; gap: 4px; margin-top: 15.5px; padding: 0 4px 8px 0; }
 ${ROOT} .FeatureBuyConfirmAmount__value { font-size: 22px; font-weight: 700; line-height: 28px; font-variant-numeric: tabular-nums; }
 ${ROOT} .FeatureBuyConfirmAmount__value:empty { display: none; }
@@ -718,8 +717,8 @@ ${ROOT} .FeatureBuyConfirmBox__button--dismiss:hover, ${ROOT} .FeatureBuyConfirm
 /* ── notices: the same white box, full-width buttons along the bottom ──────── */
 ${ROOT} #DialogWindow.is-visible { display: flex; align-items: center; justify-content: center; position: fixed; inset: 0; z-index: 60; padding: 16px; pointer-events: auto; }
 ${ROOT} #DialogWindow .Overlay { position: absolute; inset: 0; background: var(--hs-veil); }
-${ROOT} .Dialog { position: relative; width: min(360px, 100%); border-radius: 5px; box-shadow: 0 14px 28px rgba(0, 0, 0, 0.55), 0 10px 10px rgba(0, 0, 0, 0.52); }
-${ROOT} .Dialog__wrapper { display: flex; flex-direction: column; gap: 12px; padding: 20px 16px 0; border-radius: 5px; background: #f8f9fa; color: #000; text-align: center; overflow: hidden; }
+${ROOT} .Dialog { position: relative; width: min(360px, 100%); border-radius: 0; box-shadow: 0 14px 28px rgba(0, 0, 0, 0.55), 0 10px 10px rgba(0, 0, 0, 0.52); }
+${ROOT} .Dialog__wrapper { display: flex; flex-direction: column; gap: 12px; padding: 20px 16px 0; border-radius: 0; background: #f8f9fa; color: #000; text-align: center; overflow: hidden; }
 ${ROOT} .Dialog__title { font-size: 18px; font-weight: 700; line-height: 22px; text-transform: uppercase; }
 ${ROOT} .Dialog__body-inner p { margin: 0; font-size: 15px; line-height: 20px; -webkit-user-select: text; user-select: text; }
 ${ROOT} .Dialog__button-group { display: flex; margin: 8px -16px 0; }
@@ -743,7 +742,7 @@ ${ROOT} #DialogWindow.is-busy .Dialog__body-inner p { font-size: 15px; font-weig
 
 /* toasts */
 ${ROOT} .NotificationHolder { position: fixed; top: 44px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; gap: 8px; z-index: 70; }
-${ROOT} .Notification { padding: 10px 16px; border-radius: 3px; background: var(--hs-panel); font-size: 14px; font-weight: 700; text-transform: uppercase; box-shadow: 0 3px 5px rgba(0, 0, 0, 0.35); }
+${ROOT} .Notification { padding: 10px 16px; border-radius: 0; background: var(--hs-panel); font-size: 14px; font-weight: 700; text-transform: uppercase; box-shadow: 0 3px 5px rgba(0, 0, 0, 0.35); }
 
 /* ── the compliance line at the top ────────────────────────────────────────── */
 ${ROOT} #CoreOverlay.is-visible { display: block; position: absolute; top: 0; left: 0; right: 0; pointer-events: none; }
@@ -795,7 +794,7 @@ ${ROOT}[data-channel="mobile"][data-state^="feature"] .UiRibbonUserPanel__contai
 ${ROOT}[data-channel="mobile"][data-state^="feature"] .FeaturePanel {
   position: absolute; left: 50%; top: 52px; transform: translateX(-50%);
   height: 48px; align-items: stretch;
-  background: rgba(13, 13, 13, 0.75); border: 1px solid rgba(173, 181, 189, 0.15); border-radius: 4px;
+  background: rgba(13, 13, 13, 0.75); border: 1px solid rgba(173, 181, 189, 0.15); border-radius: 0;
 }
 ${ROOT}[data-channel="mobile"] .FeatureTotalWin, ${ROOT}[data-channel="mobile"] .FeatureCounter { padding: 8px; align-items: center; }
 ${ROOT}[data-channel="mobile"] .FeaturePanel .DataPanelItem__label { font-size: 10px; line-height: 12.5px; }
@@ -803,11 +802,11 @@ ${ROOT}[data-channel="mobile"] .FeaturePanel .DataPanelItem__value { font-size: 
 ${ROOT}[data-channel="mobile"] .FeatureCounter .DataPanelItem__value { color: #ffeab4; }
 ${ROOT}[data-channel="mobile"] .LivesPips { height: 15px; gap: 4px; }
 ${ROOT}[data-channel="mobile"] .LivesPips i { width: 9px; height: 9px; }
-/* the round buttons: ☰ and autoplay in the corners over the strip */
+/* the corner buttons: ☰ and autoplay in the corners over the strip */
 ${ROOT}[data-channel="mobile"] .ToggleButton__container--main-menu { position: absolute; left: 8px; top: -52px; width: 44px; height: 44px; z-index: 2; }
 ${ROOT}[data-channel="mobile"] #MainMenuToggle, ${ROOT}[data-channel="mobile"] #AutoplayBtn {
   width: 44px; height: 44px; margin: 0;
-  border-radius: 50%;
+  border-radius: 0;
   background: var(--hs-soft);
   border: 1px solid rgba(173, 181, 189, 0.15);
   color: var(--hs-text);
@@ -843,7 +842,7 @@ ${ROOT}[data-channel="mobile"] .CircleButton--place-bet .icon-spin { font-size: 
 ${ROOT}[data-channel="mobile"] { --hg-btn-font-size: 3.1rem; }
 ${ROOT}[data-channel="mobile"] .CircleButton--start-autoplay { font-size: 107px; }
 /* An upright screen narrower than a phone (a folding phone's cover screen, a narrow split view):
-   SPIN gives up the width − and + need beside it to stay clear of the coin and ☰ on the left and of
+   SPIN gives up the width − and + need beside it to stay clear of the buy button and ☰ on the left and of
    the autoplay button on the right (the row is − SPIN + with their 6px clearances, 100px more than
    SPIN). From 329px of width up it is the 107px it always was; its glyphs follow its size. */
 ${ROOT}[data-channel="mobile"][data-orientation="portrait"] { --hs-spin: clamp(64px, calc(100vw - 222px), 107px); --hg-btn-font-size: min(3.1rem, calc(var(--hs-spin) * 0.4636)); }
@@ -851,13 +850,13 @@ ${ROOT}[data-channel="mobile"][data-orientation="portrait"] .CircleButton--place
 ${ROOT}[data-channel="mobile"][data-orientation="portrait"] .CircleButton--start-autoplay, ${ROOT}[data-channel="mobile"][data-orientation="portrait"] .CircleButton--stop-autoplay { width: var(--hs-spin); height: var(--hs-spin); }
 ${ROOT}[data-channel="mobile"][data-orientation="portrait"] .CircleButton--place-bet .icon-spin { font-size: min(93px, calc(var(--hs-spin) * 0.87)); }
 ${ROOT}[data-channel="mobile"][data-orientation="portrait"] .CircleButton--start-autoplay { font-size: var(--hs-spin); }
-/* the coin over the ☰ */
+/* the buy button over the ☰ */
 ${ROOT}[data-channel="mobile"] .ToggleButton__container--feature-buy { right: auto; left: 8px; top: auto; bottom: 92px; margin: 0; transform: translateY(-8px); }
 ${ROOT}[data-channel="mobile"] #FeatureBuyToggle.is-visible {
   width: 52px; height: 52px; padding: 4px;
   /* the label's floor is open-slot-ui's (≥ 0.16.1): readable, and --ohm-buy-label tunes it */
   font-size: var(--ohm-buy-label, 10px); line-height: 1.1;
-  box-shadow: inset 0 0 0 2px var(--hs-buy), inset 0 0 0 3.5px var(--hs-buy-ink), 0 2px 5px rgba(0, 0, 0, 0.4);
+  box-shadow: inset 0 0 0 2px var(--hs-buy), inset 0 0 0 3.5px var(--hs-buy-ink);
 }
 ${ROOT}[data-channel="mobile"] #FeedbackMsg.is-visible { top: -26px; font-size: 14px; }
 ${ROOT}[data-channel="mobile"] #FeatureBuyActiveModifierNotice.is-visible {
@@ -892,7 +891,7 @@ ${ROOT}[data-channel="mobile"] .Accordion__panel { padding: 0 10px 10px; }
 @media (max-width: 359px) { ${ROOT}[data-channel="mobile"] .Accordion__panel { padding: 0 4px 10px; } }
 ${ROOT}[data-channel="mobile"] .MainPanel.main-menu-active .ActionPanel,
 ${ROOT}[data-channel="mobile"] .MainPanel.main-menu-active .DataPanel__container { visibility: hidden; }
-/* autoplay: a full-screen sheet; the round buttons stay on top of it */
+/* autoplay: a full-screen sheet; the corner buttons stay on top of it */
 ${ROOT}[data-channel="mobile"] .AutoplayMenuPanel { position: fixed; inset: 0; z-index: 1; pointer-events: none; }
 ${ROOT}[data-channel="mobile"] #AutoplayNav.is-visible {
   position: absolute; inset: 0; width: auto; max-height: none; overflow: visible;
@@ -900,9 +899,9 @@ ${ROOT}[data-channel="mobile"] #AutoplayNav.is-visible {
   padding: 32px 0;
   background: rgba(0, 0, 0, 0.8);
 }
-/* The sheet's content scrolls in the room above the HUD (its 180px: the bar and the buy coin
+/* The sheet's content scrolls in the room above the HUD (its 180px: the bar and the buy button
    standing on it, plus the safe area), so the ADVANCED sections stay reachable on any phone, held
-   either way, and never slide under the round buttons. */
+   either way, and never slide under the corner buttons. */
 ${ROOT}[data-channel="mobile"] #AutoplayNav.is-visible .AutoplayMenu__inner {
   flex: 0 1 auto; min-height: 0;
   max-height: calc(100% - 148px - env(safe-area-inset-bottom, 0px));
@@ -910,7 +909,7 @@ ${ROOT}[data-channel="mobile"] #AutoplayNav.is-visible .AutoplayMenu__inner {
 }
 ${ROOT}[data-channel="mobile"] .AutoplayMenu__container--super-title { height: 36px; padding: 0 12px; overflow: visible; }
 ${ROOT}[data-channel="mobile"] .AutoplayMenu__super-title { height: 28px; }
-${ROOT}[data-channel="mobile"] .ToggleButton--advanced-autoplay-menu { margin-right: 0; padding: 6px 8px; border-radius: 12px; font-size: 15px; line-height: 22.5px; }
+${ROOT}[data-channel="mobile"] .ToggleButton--advanced-autoplay-menu { margin-right: 0; padding: 6px 8px; border-radius: 0; font-size: 15px; line-height: 22.5px; }
 ${ROOT}[data-channel="mobile"] .AutoplayMenu__container--basic, ${ROOT}[data-channel="mobile"] #AdvancedAutoplaySections.is-visible { padding: 0 12px; }
 ${ROOT}[data-channel="mobile"] .ToggleButton--advanced-autoplay-menu [class^="icon-"] { transform: rotate(180deg); }
 ${ROOT}[data-channel="mobile"] .ActionPanel, ${ROOT}[data-channel="mobile"] .DataPanel { z-index: 2; }
@@ -987,7 +986,7 @@ ${ROOT}[data-channel="mobile"]:has(#FeatureBuyWindow.is-visible) .DataPanel__con
    measures its play area from the bar's top edge) and everything else is pinned to the screen
    outside it: SPIN with − above and + below as a column at the right edge, centred in the height
    above the strip, the autoplay button on SPIN's inner side; ☰ above the strip at the bottom-left,
-   the coin above it. The middle of the screen is the game's. The safe-area insets keep the edge
+   the buy button above it. The middle of the screen is the game's. The safe-area insets keep the edge
    controls off a notch and the home indicator. These come after the upright rules, at the same
    weight plus the orientation, so they win where they overlap. */
 ${ROOT}[data-channel="mobile"][data-orientation="landscape"] .UiRibbonUserPanel__container { height: calc(40px + env(safe-area-inset-bottom)); }
@@ -1008,7 +1007,7 @@ ${ROOT}[data-channel="mobile"][data-orientation="landscape"] .ActionPanel__conta
 ${ROOT}[data-channel="mobile"][data-orientation="landscape"] #BetAmountDecrease, ${ROOT}[data-channel="mobile"][data-orientation="landscape"] #BetAmountIncrease { left: auto; }
 /* autoplay beside SPIN, on its inner side, on SPIN's centre line */
 ${ROOT}[data-channel="mobile"][data-orientation="landscape"] .ActionPanel__container--autoplay { right: 100%; top: 50%; margin: -22px 8px 0 0; }
-/* ☰ above the strip at the bottom-left; the coin 8px above the ☰ (not lapping it, as upright) */
+/* ☰ above the strip at the bottom-left; the buy button 8px above the ☰ (not lapping it, as upright) */
 ${ROOT}[data-channel="mobile"][data-orientation="landscape"] .ToggleButton__container--main-menu { left: calc(8px + env(safe-area-inset-left)); }
 ${ROOT}[data-channel="mobile"][data-orientation="landscape"] .ToggleButton__container--feature-buy { left: calc(8px + env(safe-area-inset-left)); bottom: calc(100px + env(safe-area-inset-bottom)); transform: none; }
 /* free spins (TOTAL WIN | FREE SPINS) and a free-rounds campaign take SPIN's place: the box at
@@ -1029,7 +1028,7 @@ ${ROOT}[data-channel="mobile"][data-orientation="landscape"] .CoreOverlay__inner
 ${ROOT}[data-channel="mobile"][data-orientation="landscape"] #MainMenu.is-visible { top: 0; max-height: none; align-items: flex-start; padding: 8px 0 calc(100px + env(safe-area-inset-bottom)); }
 ${ROOT}[data-channel="mobile"][data-orientation="landscape"] #MainMenu ul { margin-top: auto; padding: 0 calc(10px + env(safe-area-inset-right)) 0 calc(10px + env(safe-area-inset-left)); }
 ${ROOT}[data-channel="mobile"][data-orientation="landscape"] .MainMenuItem { width: calc(33.333% - 4px); min-height: 56px; }
-/* the autoplay sheet: its column runs between the coin and ☰ on the left (60px of control plus a
+/* the autoplay sheet: its column runs between the buy button and ☰ on the left (60px of control plus a
    gap) and the SPIN lane with its ✕ on the right (8 + 107 + 8 + 44 and a gap), and scrolls when
    ADVANCED does not fit the height */
 ${ROOT}[data-channel="mobile"][data-orientation="landscape"] #AutoplayNav.is-visible {
@@ -1081,7 +1080,7 @@ ${ROOT}[data-channel="mobile"][data-orientation="landscape"] .FeatureBuyGridCard
 /* GAME INFO / HISTORY sit over the whole HUD on a phone (the library lifts them), so their column
    needs only the strip's height under it, not the upright bar's */
 ${ROOT}[data-channel="mobile"][data-orientation="landscape"] #GameInfoWindow .Modal__container, ${ROOT}[data-channel="mobile"][data-orientation="landscape"] #BetHistoryWindow .Modal__container { padding-bottom: calc(48px + env(safe-area-inset-bottom)); }
-/* under 360px of height (a 640×295 phone) the round button gives up 11px so the column clears
+/* under 360px of height (a 640×295 phone) the spin button gives up 11px so the column clears
    the strip with room; its glyphs follow */
 @media (max-height: 359px) {
   ${ROOT}[data-channel="mobile"][data-orientation="landscape"] { --hg-btn-font-size: 2.8rem; }
@@ -1096,8 +1095,8 @@ ${ROOT}[data-channel="mobile"][data-orientation="landscape"] #GameInfoWindow .Mo
 /* Under 260px of height (a phone held sideways in a browser whose bars take a third of it, a short
    window) the − SPIN + column (196px) does not fit above the strip. − and + stand beside SPIN
    instead, one over the other on its inner side, with the autoplay button beside them on SPIN's
-   centre line; the coin moves next to ☰ in the bottom-left corner, out of the middle of the left
-   edge, where a game keeps its logo. The autoplay sheet keeps clear of the wider lane, and the coin
+   centre line; the buy button moves next to ☰ in the bottom-left corner, out of the middle of the left
+   edge, where a game keeps its logo. The autoplay sheet keeps clear of the wider lane, and the buy button
    steps out while the sheet is open: beside ☰ it would sit on the sheet's rows. The ☰ menu's two
    rows of tiles scroll above its ✕. */
 @media (max-height: 259px) {
@@ -1132,8 +1131,8 @@ ${ROOT}[data-channel="mobile"][data-orientation="landscape"] #GameInfoWindow .Mo
 @media (max-height: 209px) { ${ROOT}[data-channel="mobile"][data-orientation="landscape"] .FeatureBuyGridCard__description--volatility { display: none; } }
 @media (max-height: 192px) { ${ROOT}[data-channel="mobile"][data-orientation="landscape"] .FeatureBuyGridCard__description { display: none; } }
 
-/* ── a round, autoplay or free rounds in play: the HUD disables the buy coin and the autoplay
-   button (and refuses their presses); they dim as the library dims the coin. ─────────────── */
+/* ── a round, autoplay or free rounds in play: the HUD disables the buy button and the autoplay
+   button (and refuses their presses); they dim as the library dims the buy button. ─────────────── */
 ${ROOT} #AutoplayBtn.is-disabled { opacity: 0.6; }
 
 /* ── the floor: a window too small for the HUD and a board (under 280px wide, under 160px tall, or
@@ -1175,7 +1174,7 @@ ${ROOT} .BarToggle--sound[aria-pressed="false"] { color: var(--hs-muted); }
 ${ROOT} .BarToggle--turbo[aria-pressed="true"], ${ROOT}:not([data-channel="mobile"]) .BarToggle--turbo[aria-pressed="true"]:hover:not(:disabled) { background: var(--hs-yellow); color: var(--hs-ink); }
 ${ROOT}[data-state^="feature"] .BarToggles { margin: -4px 0; }
 /* a phone: two 44px squares, the touch target ☰ and the autoplay button have, in a row at the
-   right, over the + button and the autoplay button (the corner opposite the coin): 6px clear of
+   right, over the + button and the autoplay button (the corner opposite the buy button): 6px clear of
    + under them, and of SPIN beside them down to a 320px screen. They stay through a bonus, and
    step out under a sheet that covers the bar. */
 ${ROOT}[data-channel="mobile"] .BarToggles {
@@ -1191,7 +1190,7 @@ ${ROOT}[data-channel="mobile"] .BarToggle--turbo[aria-pressed="true"] { color: v
 ${ROOT}[data-channel="mobile"] .MainPanel.main-menu-active .BarToggles,
 ${ROOT}[data-channel="mobile"] .MainPanel.autoplay-menu-active .BarToggles,
 ${ROOT}[data-channel="mobile"]:has(#FeatureBuyWindow.is-visible) .BarToggles { visibility: hidden; }
-/* sideways: beside ☰ and level with it, over the strip at the bottom-left, clear of the coin */
+/* sideways: beside ☰ and level with it, over the strip at the bottom-left, clear of the buy button */
 ${ROOT}[data-channel="mobile"][data-orientation="landscape"] .BarToggles { right: auto; left: calc(60px + env(safe-area-inset-left)); top: -52px; }
 @media (max-height: 259px) {
   ${ROOT}[data-channel="mobile"][data-orientation="landscape"] .BarToggles { left: calc(120px + env(safe-area-inset-left)); }
@@ -1218,7 +1217,7 @@ ${ROOT}[data-channel="mobile"] #AutoplayBtn.is-counting .AutoplayBtnCounter { fo
 /* ── right to left ─────────────────────────────────────────────────────────────
    Arabic, Hebrew, Persian, Urdu. Flex rows mirror by themselves: the readouts, the action box and
    its BET, arrows, SPIN and autoplay. These rules move what is placed by hand. On a phone held
-   sideways the SPIN lane, the menu button and the coin keep their places: the lane sits under the
+   sideways the SPIN lane, the menu button and the buy button keep their places: the lane sits under the
    right thumb in every language, and only the strip of readouts mirrors. */
 ${RTL_DESK} #MainMenuToggle { margin-left: 0; margin-right: 1px; }
 ${RTL_DESK} .DataPanel__container { padding-left: 0; padding-right: 8px; }
@@ -1227,7 +1226,7 @@ ${RTL_DESK} .BetAmountChangersWidget { border-left: 0; border-right: 1px solid r
 ${RTL_DESK} .ToggleButton__container--feature-buy { right: auto; left: 100%; margin-right: 0; margin-left: 16.8px; }
 ${RTL_DESK} #MainMenu.is-visible { left: auto; right: -4.8px; }
 ${RTL_DESK} #AutoplayNav.is-visible { right: auto; left: 0; }
-${RTL_DESK} .ToggleButton--advanced-autoplay-menu { margin-right: 0; margin-left: -16px; border-radius: 0 0 20px 0; }
+${RTL_DESK} .ToggleButton--advanced-autoplay-menu { margin-right: 0; margin-left: -16px; border-radius: 0; }
 ${RTL_DESK} .Modal__close-button { right: auto; left: 0; }
 ${RTL} .Toggle--label::before { left: calc(100% - 21px); }
 ${RTL} .Toggle--input:checked + .Toggle--label::before { left: 3px; }
@@ -1236,7 +1235,7 @@ ${RTL} .inline-padding { padding: 0 0 0 6px; }
 ${RTL} .divider-vertical { border-left: 0; border-right: 1px solid rgba(255, 255, 255, 0.6); padding-left: 0; padding-right: 6px; }
 ${RTL_PHONE} #BalanceItem { padding-left: 0; padding-right: 8px; }
 ${RTL_PHONE} .Modal__close-button { right: auto; left: 8px; }
-/* upright: the menu button and the coin over it at the right corner, autoplay at the left; minus
+/* upright: the menu button and the buy button over it at the right corner, autoplay at the left; minus
    now stands right of SPIN and plus left of it, so their clearance swaps sides */
 ${RTL_UPRIGHT} .ToggleButton__container--main-menu { left: auto; right: 8px; }
 ${RTL_UPRIGHT} .ToggleButton__container--feature-buy { left: auto; right: 8px; }

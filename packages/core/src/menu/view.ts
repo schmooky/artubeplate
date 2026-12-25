@@ -286,7 +286,7 @@ export function createMenuView(options: MenuViewOptions): MenuViewLike {
       if (thumbLength !== mark.length) {
         thumbLength = mark.length;
         thumb.clear();
-        thumb.pill(0, 2, 3, Math.max(4, mark.length - 4)).fill({ color: scene.theme.color.textDim, alpha: 0.5 });
+        thumb.rect(0, 2, 3, Math.max(4, mark.length - 4)).fill({ color: scene.theme.color.textDim, alpha: 0.5 });
       }
     }
     cull();

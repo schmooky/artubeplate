@@ -98,7 +98,7 @@ function paintGrid(g: SilkGraphics, x: number, y: number, reels: number, rows: n
   for (let reel = 0; reel < reels; reel++) {
     for (let row = 0; row < rows; row++) {
       const on = lit(reel, row);
-      g.roundRect(x + reel * (CELL + CELL_GAP), y + row * (CELL + CELL_GAP), CELL, CELL, 1.5).fill({ color: on ? theme.color.accent : theme.color.textDim, alpha: on ? 1 : 0.28 });
+      g.rect(x + reel * (CELL + CELL_GAP), y + row * (CELL + CELL_GAP), CELL, CELL).fill({ color: on ? theme.color.accent : theme.color.textDim, alpha: on ? 1 : 0.28 });
     }
   }
 }
@@ -163,9 +163,9 @@ function meterBlock(id: string, value: number, max: number): MenuBlock {
     paint: (g, ctx) => {
       const theme = ctx.theme as MenuTheme;
       const t = max > 0 ? Math.max(0, Math.min(1, value / max)) : 0;
-      g.pill(ctx.x, ctx.y + 2, ctx.width, 6).fill({ color: theme.color.track, alpha: 1 });
+      g.rect(ctx.x, ctx.y + 2, ctx.width, 6).fill({ color: theme.color.track, alpha: 1 });
       const w = ctx.width * t;
-      if (w > 1) g.pill(ctx.dir === 'rtl' ? ctx.x + ctx.width - w : ctx.x, ctx.y + 2, w, 6).fill({ color: theme.color.accent, alpha: 1 });
+      if (w > 1) g.rect(ctx.dir === 'rtl' ? ctx.x + ctx.width - w : ctx.x, ctx.y + 2, w, 6).fill({ color: theme.color.accent, alpha: 1 });
     },
   };
 }

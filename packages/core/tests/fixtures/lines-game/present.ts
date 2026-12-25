@@ -247,7 +247,7 @@ export function makePresentPhases(deps: PresentDeps): Phase<SpinModel, Scene, un
         }),
         { label: 'bonus rules', waits: auto ? 'timer' : 'player' },
       );
-      // 3. Into the bonus. It plays by itself: the bar has no round button in a feature state.
+      // 3. Into the bonus. It plays by itself: the bar has no spin button in a feature state.
       ctx.hud.setTotalWin(total * bet);
       ctx.hud.setFreeSpins(remaining);
       ctx.hud.setHudState('featurePlay');

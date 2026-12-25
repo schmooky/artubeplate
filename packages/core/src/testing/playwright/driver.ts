@@ -2,7 +2,7 @@
 //
 // It talks to the game through the test bridge on `window.__ARTUBEPLATE__` (../kit), never through
 // selectors or pixel positions, so a game with a bar of its own is driven by the same code. Where
-// a real press matters (the round button, the menu button, a screen that waits for a tap) it asks
+// a real press matters (the spin button, the menu button, a screen that waits for a tap) it asks
 // the bridge where the control is and clicks there with the real mouse.
 
 import type { Page } from '@playwright/test';
@@ -512,22 +512,22 @@ export class GameDriver {
     }
   }
 
-  /** Start a round: a real click on the round button where the game shows one, else through the bridge. */
+  /** Start a round: a real click on the spin button where the game shows one, else through the bridge. */
   async spin(): Promise<BridgeResult> {
     const c = await this.control('spin');
     if (!c?.rect || !c.visible || !c.enabled) return this.act('spin');
     const { seq } = await this.state();
     await this.click('spin');
-    return (await this.after(seq, (e) => e.type === 'round:start')) ? { ok: true } : { ok: false, reason: 'the click on the round button started no round' };
+    return (await this.after(seq, (e) => e.type === 'round:start')) ? { ok: true } : { ok: false, reason: 'the click on the spin button started no round' };
   }
 
-  /** Stop the reels with the round button (a slam). */
+  /** Stop the reels with the spin button (a slam). */
   async stop(): Promise<BridgeResult> {
     const c = (await this.control('stop')) ?? (await this.control('spin'));
     if (!c?.rect || !c.visible || !c.enabled) return this.act('stop');
     const { seq } = await this.state();
     await this.click(c.id, 'stop', false);
-    return (await this.after(seq, (e) => e.type === 'turbo' && e.what === 'skip')) ? { ok: true } : { ok: false, reason: 'the click on the round button stopped nothing' };
+    return (await this.after(seq, (e) => e.type === 'turbo' && e.what === 'skip')) ? { ok: true } : { ok: false, reason: 'the click on the spin button stopped nothing' };
   }
 
   /** Skip what is playing, as a tap on the game does. */

@@ -24,7 +24,7 @@ export interface AutoplayLoopOptions {
   idle: () => boolean;
   /** The session is over: no more rounds of any kind. */
   terminal: () => boolean;
-  /** The round button is held down (hold to spin): rounds go on without a run. */
+  /** The spin button is held down (hold to spin): rounds go on without a run. */
   holding: () => boolean;
   /** Tell the player the balance cannot pay the next round (the HUD's insufficient-funds message). */
   noFunds: () => void;

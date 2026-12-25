@@ -10,7 +10,7 @@ import { spineButtonSkin } from '../src/spine/hud-skin';
 // what the runtime did (the animations it started, the pose and the slots after an update), which
 // is where a wrong idea of `play`, `queue`, `stop` or `finished` would show.
 
-/** A round button: a body that scales, an icon slot with two attachments, a second skin. */
+/** A spin button: a body that scales, an icon slot with two attachments, a second skin. */
 const SKELETON = {
   skeleton: { hash: 'spine-button-test', spine: '4.2.22', x: -50, y: -50, width: 100, height: 100 },
   bones: [{ name: 'root' }, { name: 'body', parent: 'root' }],

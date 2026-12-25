@@ -248,7 +248,7 @@ export class HudBlock extends Container {
   private readonly offs: Array<() => void> = [];
   private readonly button: Pressable;
   /** The default face: the stock look, made fresh. */
-  private readonly fallback = (): BlockFace => (this.spec.face ? this.spec.face() : discFace(this.size, () => null));
+  private readonly fallback = (): BlockFace => (this.spec.face ? this.spec.face() : plateFace(this.size, () => null));
   private closedAt = -Infinity;
   private downClosed = false;
 
@@ -425,8 +425,8 @@ const countText = (n: number): string => (Number.isFinite(n) ? String(n) : '∞'
 const twinIn = (hud: BlockHud, sel: string): HTMLElement | null => hud.root?.querySelector<HTMLElement>(sel) ?? null;
 
 /**
- * The round button, as the stock one behaves. `play` spins; `stop` slam-stops the round in play;
- * `auto` stops an autoplay run (when the round button is its stop); `start` starts the run picked
+ * The spin button, as the stock one behaves. `play` spins; `stop` slam-stops the round in play;
+ * `auto` stops an autoplay run (when the spin button is its stop); `start` starts the run picked
  * in the open autoplay sheet. While autoplay runs with the autoplay button as its stop, it only
  * skips the round in play. `value` is the free spins left, or the autoplay rounds left in `auto`.
  */
@@ -483,7 +483,7 @@ export function betUpSpec(hud: BlockHud): BlockSpec {
     read: () => ({ enabled: ui.betPlus.interactable }),
     press: () => ui.betPlus.activate(),
     size: { width: 64, height: 64 },
-    face: () => discFace({ width: 64, height: 64 }, () => 'plus'),
+    face: () => plateFace({ width: 64, height: 64 }, () => 'plus'),
   };
 }
 
@@ -498,7 +498,7 @@ export function betDownSpec(hud: BlockHud): BlockSpec {
     read: () => ({ enabled: ui.betMinus.interactable }),
     press: () => ui.betMinus.activate(),
     size: { width: 64, height: 64 },
-    face: () => discFace({ width: 64, height: 64 }, () => 'minus'),
+    face: () => plateFace({ width: 64, height: 64 }, () => 'minus'),
   };
 }
 
@@ -609,12 +609,12 @@ export function menuSpec(hud: BlockHud): BlockSpec {
     press: (tap) => void (tap.closedPanel || ui.mainMenuPanel.toggle()),
     panel: ui.mainMenuPanel,
     size: { width: 64, height: 64 },
-    face: () => discFace({ width: 64, height: 64 }, (v) => (v.active ? 'menu-close' : 'menu')),
+    face: () => plateFace({ width: 64, height: 64 }, (v) => (v.active ? 'menu-close' : 'menu')),
   };
 }
 
 /**
- * The buy button: opens the stock buy sheet (it presses the hidden stock coin, which owns the
+ * The buy button: opens the stock buy sheet (it presses the hidden stock buy button, which owns the
  * sheet), or turns a bet modifier off while one is on (`mode: 'disable'`). `value` is its word,
  * translated (BUY BONUS, DISABLE). Off while a round, a run or free rounds go. Not shown where
  * the game has no buy feature, unless `action` gives it another job.
@@ -946,21 +946,20 @@ const INK = 0xfafafa;
 const SURFACE = 0x262626;
 const BUY = 0xff5e00;
 
-/** The disc every stock button sits on: a soft shadow, the surface, a dark rim, the hover light, the focus ring. */
-export function paintDisc(g: SilkGraphics, v: Readonly<BlockView>, r: number, fill = SURFACE): void {
+/** The square plate every stock button sits on: the surface, a hard dark rim, the hover light, the focus frame. `r` is half its side. */
+export function paintPlate(g: SilkGraphics, v: Readonly<BlockView>, r: number, fill = SURFACE): void {
   const off = v.state === 'disabled';
-  g.circle(0, 3, r).fill({ color: 0x000000, alpha: off ? 0.15 : 0.35, blur: 5 });
-  g.circle(0, 0, r).fill({ color: fill, alpha: off ? 0.55 : 0.94 });
-  g.circle(0, 0, r).stroke({ width: Math.max(2, r * 0.05), color: 0x000000, alpha: 0.9, alignment: 'inside' });
-  if (v.state === 'hover') g.circle(0, 0, r).fill({ color: 0xffffff, alpha: 0.08 });
-  if (v.focused) g.circle(0, 0, r + 4).stroke({ width: 3, color: ACCENT });
+  g.rect(-r, -r, r * 2, r * 2).fill({ color: fill, alpha: off ? 0.55 : 0.94 });
+  g.rect(-r, -r, r * 2, r * 2).stroke({ width: Math.max(2, r * 0.05), color: 0x000000, alpha: 0.9, alignment: 'inside' });
+  if (v.state === 'hover') g.rect(-r, -r, r * 2, r * 2).fill({ color: 0xffffff, alpha: 0.08 });
+  if (v.focused) g.rect(-r - 4, -r - 4, (r + 4) * 2, (r + 4) * 2).stroke({ width: 3, color: ACCENT });
 }
 
 /** The glyph's colour: white, the accent while on, faint while disabled. */
 const inkOf = (v: Readonly<BlockView>): { color: number; alpha: number } => (v.state === 'disabled' ? { color: INK, alpha: 0.4 } : { color: v.active ? ACCENT : INK, alpha: 1 });
 
-/** A disc with a glyph from the HUD's icon set, or the view's value written on it. */
-function discFace(size: BlockSize, glyph: (v: Readonly<BlockView>) => string | null, scale = 1.1): BlockSkin {
+/** A square plate with a glyph from the HUD's icon set, or the view's value written on it. */
+function plateFace(size: BlockSize, glyph: (v: Readonly<BlockView>) => string | null, scale = 1.1): BlockSkin {
   const view = new Container();
   const g = new SilkGraphics();
   const r = Math.min(size.width, size.height) / 2;
@@ -971,7 +970,7 @@ function discFace(size: BlockSize, glyph: (v: Readonly<BlockView>) => string | n
     size,
     update(v) {
       g.clear();
-      paintDisc(g, v, r);
+      paintPlate(g, v, r);
       const c = inkOf(v);
       text.visible = !!v.value;
       if (v.value) {
@@ -1003,7 +1002,7 @@ function autoplayFace(size: BlockSize): BlockSkin {
     size,
     update(v) {
       g.clear();
-      paintDisc(g, v, r);
+      paintPlate(g, v, r);
       const c = inkOf(v);
       text.visible = !!v.value;
       if (v.value) {
@@ -1058,7 +1057,7 @@ function soundFace(size: BlockSize): BlockSkin {
   };
 }
 
-/** The round button: ↻ to play, ■ to stop, the rounds left over ■ in autoplay, ▶ to start a run. */
+/** The spin button: ↻ to play, ■ to stop, the rounds left over ■ in autoplay, ▶ to start a run. */
 function spinFace(size: BlockSize): BlockSkin {
   const view = new Container();
   const g = new SilkGraphics();
@@ -1070,7 +1069,7 @@ function spinFace(size: BlockSize): BlockSkin {
     size,
     update(v) {
       g.clear();
-      paintDisc(g, v, r);
+      paintPlate(g, v, r);
       const c = inkOf({ ...v, active: false });
       text.visible = !!v.value;
       if (v.mode === 'stop') drawIcon(g, 'stop', 0, 0, r * 1.2, c.color, c.alpha);
@@ -1100,7 +1099,7 @@ function turboFace(size: BlockSize): BlockSkin {
     size,
     update(v) {
       g.clear();
-      paintDisc(g, v, r);
+      paintPlate(g, v, r);
       const c = inkOf(v);
       const k = (r * 1.05) / 24;
       g.save();
@@ -1109,13 +1108,13 @@ function turboFace(size: BlockSize): BlockSkin {
       g.svgPath('M13.5 1.5L4 13.6h6.6L9.4 22.5l9.6-12.4h-6.6z').fill({ color: c.color, alpha: c.alpha });
       g.restore();
       const n = Number(v.value) || 0;
-      for (let i = 0; i < n; i++) g.circle((i - (n - 1) / 2) * r * 0.22, r * 0.62, r * 0.07).fill({ color: ACCENT, alpha: c.alpha });
+      for (let i = 0; i < n; i++) g.rect((i - (n - 1) / 2) * r * 0.22 - r * 0.07, r * 0.55, r * 0.14, r * 0.14).fill({ color: ACCENT, alpha: c.alpha });
     },
     destroy: () => view.destroy({ children: true }),
   };
 }
 
-/** The buy coin: the buy colour, its word (BUY BONUS, DISABLE) on two lines. */
+/** The buy button: the buy colour, its word (BUY BONUS, DISABLE) on two lines. */
 function buyFace(size: BlockSize): BlockSkin {
   const view = new Container();
   const g = new SilkGraphics();
@@ -1127,7 +1126,7 @@ function buyFace(size: BlockSize): BlockSkin {
     size,
     update(v) {
       g.clear();
-      paintDisc(g, v, r, BUY);
+      paintPlate(g, v, r, BUY);
       const words = v.value.trim().split(/\s+/);
       text.text = words.length > 1 ? `${words[0]}\n${words.slice(1).join(' ')}` : v.value;
       text.alpha = v.state === 'disabled' ? 0.5 : 1;

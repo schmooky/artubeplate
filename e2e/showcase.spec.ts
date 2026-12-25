@@ -68,7 +68,7 @@ test('buy feature: the price charged, the free spins card waits, the bonus plays
   expect((await game.state()).waiting).toBe('player');
   await page.screenshot({ path: 'test-results/shots/desktop-bonus-rules.png' });
   await continueScreen(game);
-  // The bonus plays by itself: a feature bar with no round button.
+  // The bonus plays by itself: a feature bar with no spin button.
   await expect.poll(() => hudState(page), { timeout: 20_000 }).toMatch(/feature/);
   await expect(page.locator('#PlaceBetBtn')).toBeHidden();
   await page.screenshot({ path: 'test-results/shots/desktop-free-spins.png' });

@@ -533,7 +533,7 @@ for screens of your own.
 `bonus` section of the math's config, else `texts.freeSpins`, else lines derived from sticky
 wilds, wild multipliers and retriggers.
 
-While a bonus plays, the HUD shows the feature bar (TOTAL WIN | FREE SPINS, no round button) and
+While a bonus plays, the HUD shows the feature bar (TOTAL WIN | FREE SPINS, no spin button) and
 the core ignores skips (Space, STOP, a tap) unless the game config sets `bonusSkip: true`. Set the
 HUD state to `hidden` while a bonus screen is up: the bar steps out of the way.
 

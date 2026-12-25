@@ -122,8 +122,8 @@ export interface GameConfig {
   /** A round never settles faster than this (ms): a compliance floor some markets set. */
   minRoundMs?: number;
   /**
-   * Let the player skip inside a bonus (Space, the round button's STOP, a tap on the game).
-   * Default false: a bonus has no round button and plays out at its own pace.
+   * Let the player skip inside a bonus (Space, the spin button's STOP, a tap on the game).
+   * Default false: a bonus has no spin button and plays out at its own pace.
    */
   bonusSkip?: boolean;
   /**

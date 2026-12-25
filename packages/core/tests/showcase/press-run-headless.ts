@@ -111,7 +111,7 @@ export function pressRun(options: PressRunOptions = {}): { game: ScenarioOptions
       newSpin() {},
       onSpinStart() {},
       onSpinAbort() {},
-      // The round button, the spacebar, in the feature a tap: a card that waits takes it.
+      // The spin button, the spacebar, in the feature a tap: a card that waits takes it.
       slamStop(): void {
         standIn.slams++;
         tap();

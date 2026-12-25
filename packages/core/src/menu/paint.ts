@@ -161,27 +161,28 @@ const iconOf = (box: ControlBox, state: ControlState): MenuIcon | undefined => {
 
 export function paintToggle(g: SilkGraphics, rect: MenuRect, t: number, rtl: boolean, theme: MenuTheme, alpha = 1): void {
   const c = theme.color;
-  g.pill(rect.x, rect.y, rect.w, rect.h).fill({ color: mixColor(c.track, c.accent, t), alpha });
+  g.rect(rect.x, rect.y, rect.w, rect.h).fill({ color: mixColor(c.track, c.accent, t), alpha });
   const inset = 3;
   const r = rect.h / 2 - inset;
   const from = rect.x + inset + r;
   const to = rect.x + rect.w - inset - r;
   // On is towards the end of the row: the right in a left-to-right menu, the left in an Arabic one.
   const k = rtl ? 1 - t : t;
-  g.circle(from + (to - from) * k, rect.y + rect.h / 2, r).fill({ color: mixColor(c.knob, c.knobOn, t), alpha });
+  // A square knob in a square track.
+  g.rect(from + (to - from) * k - r, rect.y + rect.h / 2 - r, r * 2, r * 2).fill({ color: mixColor(c.knob, c.knobOn, t), alpha });
 }
 
 export function paintSlider(g: SilkGraphics, track: MenuRect, t: number, rtl: boolean, theme: MenuTheme, state: PartState, alpha = 1): void {
   const c = theme.color;
   const cy = track.y + track.h / 2;
-  g.pill(track.x, track.y, track.w, track.h).fill({ color: c.track, alpha });
+  g.rect(track.x, track.y, track.w, track.h).fill({ color: c.track, alpha });
   const at = track.x + track.w * (rtl ? 1 - t : t);
   const fillX = rtl ? at : track.x;
   const fillW = rtl ? track.x + track.w - at : at - track.x;
-  if (fillW > 0.5) g.pill(fillX, track.y, fillW, track.h).fill({ color: c.accent, alpha });
+  if (fillW > 0.5) g.rect(fillX, track.y, fillW, track.h).fill({ color: c.accent, alpha });
   const r = theme.control.thumb / 2;
-  if (state.press || state.hover) g.circle(at, cy, r + 6).fill({ color: c.accent, alpha: 0.22 * alpha });
-  g.circle(at, cy, r).fill({ color: c.knob, alpha });
+  if (state.press || state.hover) g.rect(at - r - 6, cy - r - 6, (r + 6) * 2, (r + 6) * 2).fill({ color: c.accent, alpha: 0.22 * alpha });
+  g.rect(at - r, cy - r, r * 2, r * 2).fill({ color: c.knob, alpha });
 }
 
 /** Paint one control row in its current state. */
@@ -245,12 +246,12 @@ export function paintControl(g: SilkGraphics, box: ControlBox, state: ControlSta
         controlText(g, option.label, on ? c.accentText : c.text, fade);
       } else {
         if (hot) g.roundRect(option.x - 8, option.y, option.w + 16, option.h, theme.radius.row).fill({ color: 0xffffff, alpha: state.press === i ? theme.alpha.press : theme.alpha.hover });
-        // A radio mark at the row's start: a ring, filled when chosen.
+        // A radio mark at the row's start: a square frame, filled when chosen.
         const r = 9;
         const cx = box.rtl ? option.x + option.w - r - 1 : option.x + r + 1;
         const cy = option.y + option.h / 2;
-        g.circle(cx, cy, r).stroke({ width: 2, color: on ? c.accent : c.textDim, alpha: fade });
-        if (on) g.circle(cx, cy, r - 4.5).fill({ color: c.accent, alpha: fade });
+        g.rect(cx - r, cy - r, r * 2, r * 2).stroke({ width: 2, color: on ? c.accent : c.textDim, alpha: fade });
+        if (on) g.rect(cx - r + 4.5, cy - r + 4.5, (r - 4.5) * 2, (r - 4.5) * 2).fill({ color: c.accent, alpha: fade });
         controlText(g, option.label, c.text, fade);
       }
     });
@@ -299,16 +300,16 @@ export function paintChrome(g: SilkGraphics, input: ChromeInput, state: ChromeSt
 
   if (input.title) paintText(g, input.title.text, frame.title.x, frame.title.y + (frame.title.h - input.title.spec.lineHeight) / 2, frame.title.w, 'center', input.title.spec, c.text, 1);
 
-  // The close button: a ring with a cross, as the HTML windows have it.
+  // The close button: a square frame with a cross, as the HTML windows have it.
   const close = frame.close;
   if (!skin.close?.(g, close, state.close, theme)) {
     const cx = close.x + close.w / 2;
     const cy = close.y + close.h / 2;
     const r = Math.min(close.w, close.h) / 2 - 6;
-    if (state.close.press || state.close.hover) g.circle(cx, cy, r).fill({ color: 0xffffff, alpha: state.close.press ? theme.alpha.press * 1.6 : theme.alpha.hover * 1.6 });
-    g.circle(cx, cy, r).stroke({ width: 1.8, color: c.text, alpha: 0.9 });
+    if (state.close.press || state.close.hover) g.rect(cx - r, cy - r, r * 2, r * 2).fill({ color: 0xffffff, alpha: state.close.press ? theme.alpha.press * 1.6 : theme.alpha.hover * 1.6 });
+    g.rect(cx - r, cy - r, r * 2, r * 2).stroke({ width: 1.8, color: c.text, alpha: 0.9 });
     drawMenuIcon(g, 'close', cx, cy, r * 1.25, c.text, 1);
-    if (state.close.focus) g.circle(cx, cy, r + 4).stroke({ width: 2, color: c.focus, alpha: 1 });
+    if (state.close.focus) g.rect(cx - r - 4, cy - r - 4, (r + 4) * 2, (r + 4) * 2).stroke({ width: 2, color: c.focus, alpha: 1 });
   }
 
   const head = frame.header;
@@ -334,7 +335,7 @@ export function paintChrome(g: SilkGraphics, input: ChromeInput, state: ChromeSt
         else if (part.hover || part.press) g.roundRect(tab.x, tab.y, tab.w, tab.h, theme.radius.row).fill({ color: 0xffffff, alpha: part.press ? theme.alpha.press : theme.alpha.hover });
         if (active) {
           const barX = frame.dir === 'rtl' ? tab.x + tab.w - 3 : tab.x;
-          g.roundRect(barX, tab.y + 10, 3, tab.h - 20, 1.5).fill({ color: c.accent, alpha: 1 });
+          g.rect(barX, tab.y + 10, 3, tab.h - 20).fill({ color: c.accent, alpha: 1 });
         }
       } else {
         if (!active && (part.hover || part.press)) g.rect(tab.x, tab.y, tab.w, tab.h - 1).fill({ color: 0xffffff, alpha: part.press ? theme.alpha.press : theme.alpha.hover });

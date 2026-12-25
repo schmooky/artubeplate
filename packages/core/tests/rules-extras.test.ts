@@ -41,7 +41,7 @@ const ALL: RulesExtras = { ...KIT_RULES_EXTRAS, autoplay: { counts: [10, 25], lo
 describe('the Controls of the rules describe what is switched on (TRC row 45)', () => {
   it('describes the kit defaults when no extras are given: hold to spin, the speeds, autoplay, the bar buttons', () => {
     const c = controls();
-    expect(c.SPIN).toContain('Hold the round button down');
+    expect(c.SPIN).toContain('Hold the spin button down');
     expect(c.TURBO).toContain('SUPER TURBO');
     expect(c.TURBO).toContain('bolt button on the bar');
     expect(c.TURBO).toContain('one switch for the base game and one for the bonus');
@@ -56,7 +56,7 @@ describe('the Controls of the rules describe what is switched on (TRC row 45)', 
     expect(c.MENU).not.toContain('HOME');
   });
 
-  it('the slam stop: said only where the round button stops the reels', () => {
+  it('the slam stop: said only where the spin button stops the reels', () => {
     expect(controls().SPIN).toContain('it reads STOP');
     const off = controls({ slamStop: false });
     expect(off.SPIN).not.toMatch(/STOP|land them/);
@@ -64,8 +64,8 @@ describe('the Controls of the rules describe what is switched on (TRC row 45)', 
     expect(off.AUTOPLAY).not.toContain('hurries');
   });
 
-  it('hold to spin: said only when the round button does it', () => {
-    expect(said({ holdToSpin: true })).toContain('Hold the round button down');
+  it('hold to spin: said only when the spin button does it', () => {
+    expect(said({ holdToSpin: true })).toContain('Hold the spin button down');
     expect(said({ holdToSpin: false })).not.toMatch(/hold/i);
   });
 
@@ -122,7 +122,7 @@ describe('the Controls of the rules describe what is switched on (TRC row 45)', 
     expect(Object.values(c).join(' ')).not.toMatch(/autoplay/i);
   });
 
-  it('the buy menu: only for a game that has something to buy, and only when the coin is on', () => {
+  it('the buy menu: only for a game that has something to buy, and only when the buy button is on', () => {
     expect(controls({}, [BASE])['BUY BONUS']).toBeUndefined();
     expect(controls({ buyMenu: false })['BUY BONUS']).toBeUndefined();
     expect(said({ buyMenu: false })).not.toContain('coin');
@@ -290,7 +290,7 @@ describe('the extras are read off the HUD the game mounts', () => {
       const text = rulesOn('mobile');
       expect(text).not.toMatch(/spacebar/i);
       // What is left reads whole, and the rest of the Controls is there.
-      expect(text).toContain('Press the round button to play a round.');
+      expect(text).toContain('Press the spin button to play a round.');
       expect(text).toContain('SOUND and MUSIC switches; TURBO and SUPER TURBO, each with its own switch for the base game and for the bonus; INFO, these rules.');
       for (const term of ['SPIN', 'BET', 'AUTOPLAY', 'SOUND', 'TURBO', 'MENU', 'BALANCE, WIN']) expect(text).toContain(`"term":"${term}"`);
     });

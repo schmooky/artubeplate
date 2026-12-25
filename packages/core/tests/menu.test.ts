@@ -25,7 +25,7 @@ describe('the ☰ menu gets the HUD\'s SPACEBAR TO SPIN row', () => {
   });
 });
 
-describe('operator free rounds take the round button\'s place (the HUD\'s takeover)', () => {
+describe('operator free rounds take the spin button\'s place (the HUD\'s takeover)', () => {
   const session = {
     balance: 100,
     round: null,

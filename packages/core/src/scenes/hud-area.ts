@@ -61,8 +61,8 @@ export interface HudKeepOutOptions extends HudPlayAreaOptions {
   margin?: number;
 }
 
-/** A control's box on screen, or null when it is not laid out. A turned control (the coin stands
- *  at -45°) has a bounding box bigger than itself: its own size about the same centre is used. */
+/** A control's box on screen, or null when it is not laid out. A turned control (a studio's own
+ *  skin may turn one) has a bounding box bigger than itself: its own size about the same centre is used. */
 function controlBox(el: Element): ViewportRect | null {
   const b = el.getBoundingClientRect();
   if (!(b.width > 0) || !(b.height > 0)) return null;
@@ -76,7 +76,7 @@ function controlBox(el: Element): ViewportRect | null {
 /**
  * The HUD's controls that stand over the play area, as boxes in the host's CSS pixels, each grown
  * by `margin`. On a phone held sideways that is the SPIN lane at the right edge (− SPIN + and the
- * autoplay button, or the free-spins box in their place) and ☰ with the coin and the bar's SOUND
+ * autoplay button, or the free-spins box in their place) and ☰ with the buy button and the bar's SOUND
  * and TURBO buttons at the left; on an
  * upright phone and on a desktop the controls sit in the bar under the play area and the list is
  * empty. A control the HUD only hides for a moment (a bonus screen fades the bar out) still
@@ -224,7 +224,7 @@ export interface SlideClearOptions {
 
 /**
  * How a board the HUD squeezes keeps clear of the keep-out boxes by moving across, so that it takes
- * the free middle between the controls at the left (☰, the coin) and the SPIN lane at the right
+ * the free middle between the controls at the left (☰, the buy button) and the SPIN lane at the right
  * instead of shrinking about the screen's centre. `box` is the board at its pinned place and size,
  * `room` the span it may use across (only its `x` and `width` count), all in the keep-out boxes'
  * units. A box that overlaps no keep-out box by more than `slack` stays as it is. Otherwise it
@@ -332,7 +332,7 @@ export type HudPlayArea = SmartViewport & { dispose(): void };
  * bar changes size: the bar settles a moment after the HUD mounts (the skin and the fonts land)
  * and changes with the HUD's state, and the area follows without a timer. `host` may be a getter
  * for a host that does not exist yet (a field initializer); it is watched once it does. When the
- * HUD's controls over the area change (`measureHudKeepOut`: the coin turns up after the HUD
+ * HUD's controls over the area change (`measureHudKeepOut`: the buy button turns up after the HUD
  * mounts, a feature swaps SPIN for its box) its containers and subscribers are laid out again,
  * even if the area's size stayed the same.
  */

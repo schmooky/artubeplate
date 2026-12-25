@@ -266,7 +266,7 @@ describe('autoplay (TRC 7 to 10)', () => {
     expect(s.audit().ok).toBe(true);
   });
 
-  it('a press of the round button during a run hurries that round and no more: the run goes on, a round a spin', async () => {
+  it('a press of the spin button during a run hurries that round and no more: the run goes on, a round a spin', async () => {
     s = await boot();
     for (let i = 0; i < 10; i++) s.rgs.forceRow('base', 0);
     s.act('setTurbo', { level: 1 });

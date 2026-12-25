@@ -96,7 +96,7 @@ describe('the skin in right to left', () => {
     expect(rules.length).toBeGreaterThan(10);
     for (const rule of rules) expect(rule.startsWith('.OpenSlotUiContainer[dir="rtl"]')).toBe(true);
   });
-  it('hangs the coin off the right of the plate on a desktop', () => {
+  it('hangs the buy button off the right of the plate on a desktop', () => {
     expect(block).toMatch(/:not\(\[data-channel="mobile"\]\) \.ToggleButton__container--feature-buy \{ right: auto; left: 100%;/);
   });
   it('keeps the SPIN lane in its own order on a phone held sideways', () => {

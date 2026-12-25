@@ -162,7 +162,7 @@ const frames = (page: Page): Promise<Frame[]> => page.evaluate(() => (window as 
 /** The highest amount the win bar showed since `record`. */
 const peak = (page: Page): Promise<number> => page.evaluate(() => (window as any).__peak);
 
-/** Press the round button and wait for the round to be under way. */
+/** Press the spin button and wait for the round to be under way. */
 async function spin(page: Page): Promise<void> {
   await page.locator('#PlaceBetBtn').click();
   await until(page, (i) => i.phase !== 'idle');
@@ -306,7 +306,7 @@ test.describe('free spins', () => {
     expect(card.freeSpins).toEqual({ played: 0, total: free.totalSpins, left: free.totalSpins });
     expect(card.board.flat().filter((s) => s === 'S').length, 'the scatters that started it are on the board').toBe(free.count);
     expect(card.balance, 'only the stake has moved').toBeCloseTo(before.balance - before.bet, 2);
-    // The bar is the feature's: no round button, the spins left on the counter.
+    // The bar is the feature's: no spin button, the spins left on the counter.
     await expect(page.locator('.OpenSlotUiContainer')).toHaveAttribute('data-state', /^featurePlay/);
     await expect(page.locator('#PlaceBetBtn')).toBeHidden();
     await dismiss(page);
@@ -454,7 +454,7 @@ test.describe('the scatter tease', () => {
 
 test.describe('skips', () => {
   // Normal speed: there is time to press in the middle of each part.
-  test('the round button during the first spin: the reels land at once, on the same board', async ({ page }) => {
+  test('the spin button during the first spin: the reels land at once, on the same board', async ({ page }) => {
     await open(page, { speed: 'normal' });
     const round = await arm(page, 'tease'); // the longest spin there is: its last reels would tease
     const before = await view(page);
@@ -491,7 +491,7 @@ test.describe('skips', () => {
     expect(text(end.board)).toBe(text(round.model.base.finalBoard));
   });
 
-  test('a press on the round button during the win count: the count lands, same win', async ({ page }) => {
+  test('a press on the spin button during the win count: the count lands, same win', async ({ page }) => {
     await open(page, { speed: 'normal' });
     const round = await arm(page, 'chain3');
     const before = await view(page);

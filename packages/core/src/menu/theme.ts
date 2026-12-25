@@ -53,7 +53,7 @@ export interface MenuTheme {
     body: number;
   };
   radius: {
-    /** Corners of the panel as a sheet or a side panel. Full screen has none. */
+    /** Corners of the panel, of a row's hover and of a button. All 0 by default: square. */
     panel: number;
     row: number;
     button: number;
@@ -154,7 +154,7 @@ export const DEFAULT_MENU_THEME: MenuTheme = {
     knobOn: 0x262626,
   },
   alpha: { scrim: 0.8, panel: 0.96, divider: 0.25, hover: 0.05, press: 0.1, disabled: 0.45, body: 0.86 },
-  radius: { panel: 10, row: 6, button: 8 },
+  radius: { panel: 0, row: 0, button: 0 },
   text: {
     body: 15.5,
     small: 13,

@@ -65,7 +65,7 @@ export interface InstrumentedRound {
   notices(): OpenNotice[];
   /** The last state the bar was put in. */
   hudState(): HudStateName | null;
-  /** The round button's face. */
+  /** The spin button's face. */
   spinFace(): 'idle' | 'busy' | 'stoppable';
   /** A round is in play (the machine has left idle). */
   inRound(): boolean;

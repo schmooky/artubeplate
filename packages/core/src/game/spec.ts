@@ -250,12 +250,12 @@ export function buildSpec({ session, config, language, lobbyUrl, cards, channel,
       // Artube's TRC checklist: "selecting the number of spins starts an autoplay sequence",
       // and in a round "spin may only fast-forward the current animation, and autoplay may
       // only stop the current autoplay session": the autoplay button counts the run down and
-      // stops it, the round button (and the spacebar) only slam.
+      // stops it, the spin button (and the spacebar) only slam.
       startOnSelect: true,
       stopControl: 'autoplay-button',
     },
     ...(base ? { rtp: base.rtp } : {}),
-    // The round button held down keeps spinning (the HUD fires holdSpinStarted/Stopped; the core runs the rounds).
+    // The spin button held down keeps spinning (the HUD fires holdSpinStarted/Stopped; the core runs the rounds).
     spin: { press: 'hold-to-spin' },
     game: { name: config.title, version: config.version ?? '1.0.0' },
     // The HUD's own defaults (the reference layout): the ☰ menu (sound, music, turbo, super turbo,
@@ -293,7 +293,7 @@ export function buildSpec({ session, config, language, lobbyUrl, cards, channel,
     ...(config.jurisdiction ? { jurisdiction: config.jurisdiction } : {}),
     ...config.spec,
     // The buy colours are open-slot-ui's own unless the game's theme sets featureBuy /
-    // featureBuyText (the coin, and the accents while a lucky bet or a bought feature is on).
+    // featureBuyText (the buy button, and the accents while a lucky bet or a bought feature is on).
     ...(config.spec?.theme ? { theme: config.spec.theme } : {}),
   };
   // The rules, written last: they describe the HUD as it is mounted, so they read the finished

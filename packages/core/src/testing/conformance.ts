@@ -69,7 +69,7 @@ const amountIn = (text: string | undefined): number => {
   const digits = (text ?? '').replace(/[^0-9.,-]/g, '').replace(/,/g, '');
   return digits ? Number.parseFloat(digits) : Number.NaN;
 };
-/** The reels spin and the answer is in: the round button would stop them. */
+/** The reels spin and the answer is in: the spin button would stop them. */
 const SPINNING: Moment = { event: 'hud:spin', where: (e) => e.type === 'hud:spin' && e.face === 'stoppable' };
 /** A free spin starts (`ctx.turbo.spin()`). */
 const FREE_SPIN: Moment = { event: 'turbo', where: (e) => e.type === 'turbo' && e.what === 'spin' };

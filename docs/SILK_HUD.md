@@ -168,11 +168,11 @@ An Arabic, Hebrew, Persian or Urdu session mirrors the bar. The core reads the s
 (`?lng=`) and sets `dir="rtl"` on the bar's root; a language change follows. Then:
 
 - The HTML bar mirrors. Its flex rows run from the right: the menu button and BALANCE on the right,
-  the action box with SPIN on the left. The skin moves what is placed by hand: the coin hangs off
+  the action box with SPIN on the left. The skin moves what is placed by hand: the buy button hangs off
   the right of the plate, a window closes from the left, a switch is on at the left.
-- On a phone held upright the menu button and the coin swap corners with autoplay, and minus and
+- On a phone held upright the menu button and the buy button swap corners with autoplay, and minus and
   plus swap sides of SPIN.
-- On a phone held sideways the SPIN lane, the menu button and the coin keep their places: the lane
+- On a phone held sideways the SPIN lane, the menu button and the buy button keep their places: the lane
   sits under the right thumb in every language. Only the strip of readouts mirrors.
 - The Silk HUD paints the mirrored bar. Boxes follow the HTML layout. Each text line goes to the
   shaper in the order it is written, with its box's direction, so Arabic and Hebrew words and a

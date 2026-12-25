@@ -323,7 +323,7 @@ describe('HudBlock', () => {
     ui.spin.state.set('stop');
     expect(spin.press()).toBe(true);
     expect(calls).toEqual(['emit skipRequested']);
-    // With the round button as the run's stop, it shows the rounds left and stops the run.
+    // With the spin button as the run's stop, it shows the rounds left and stops the run.
     ui.autoplay.stopControl = 'round-button';
     ui.autoplay.count.set(7);
     expect(spin.view).toMatchObject({ mode: 'auto', value: '7' });

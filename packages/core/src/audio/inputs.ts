@@ -6,7 +6,7 @@ import type { AudioPort } from '../engine/fsm';
 
 /** Cue name per HUD input. Any omitted → that input stays silent. */
 export interface InputSoundMap {
-  /** The round button (and each autoplay re-spin). */
+  /** The spin button (and each autoplay re-spin). */
   spin?: string;
   /** Bet ▲ / ▼ (the fallback for a direction without its own cue). */
   bet?: string;

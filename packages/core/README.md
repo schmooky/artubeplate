@@ -116,7 +116,7 @@ screen uses this.
 | `autoplay` | `{ lossLimits, winLimits, requireLimits, stopOnAnyWin }` in × bet. |
 | `turboSpeeds`, `autoplayGapMs`, `minRoundMs` | Feel and compliance timing. |
 | `barButtons` | The bar's own SOUND and TURBO buttons, beside ☰ in both HUDs (Artube's TRC asks for both in the interface as well as in the settings). On by default; `{ sound: false }` or `{ turbo: false }` removes one, `false` both, for a studio that places its own. The rules stop describing a button that is removed. |
-| `bonusSkip` | Let the player skip inside a bonus (Space, the round button's STOP, a tap on the game). Default `false`: a bonus has no round button and plays out at its own pace. The bonus starts at `ctx.turbo.feature(true)`, before its first screen hides the bar. |
+| `bonusSkip` | Let the player skip inside a bonus (Space, the spin button's STOP, a tap on the game). Default `false`: a bonus has no spin button and plays out at its own pace. The bonus starts at `ctx.turbo.feature(true)`, before its first screen hides the bar. |
 | `featureCounter` | The counter beside TOTAL WIN in a feature: `{ label: 'Respins', lives: 3 }` for a Hold & Win shows RESPINS with three pips, lit up to `hud.setFreeSpins(n)`. Default: FREE SPINS and a number. |
 | `jurisdiction`, `hud`, `spec`, `messages` | Passed to open-slot-ui. |
 | `fromSession(session, kit)` | Derive any of the above from the session (for example from the math's `settings.config`). Merged over the static config; `kit` is the same `RulesKit`. |
@@ -127,7 +127,7 @@ Every game on the core gets these without a line of its own:
 
 - **Launch.** `sessionId`, `gameId` (the hub's `game`; `<publicGameId>-stage` on Stage) and `lng` are read from the URL. A deployed build never falls back to the mock RGS: opened without a session it says "No game session". The mock is not even in that build: `createArtubeGame` loads it with a dynamic import that only `vite dev` and demo builds keep, so MockRgs, the math loader and fzstd stay out of the bundle you upload (tests/treeshake.test.ts checks it).
 - **Money rules.** The stake is sent as a bet index. An unaffordable spin is blocked before any request, with "Insufficient funds", but only after the wallet's balance is read again (a deposit made in the lobby counts). Autoplay stops when the balance cannot pay the next round (a boosted mode's price included, see `nextRoundPrice`) and says why, once. A refused spin refunds its optimistic debit; one refused for funds shows the wallet's balance.
-- **Autoplay.** A tap on a number of rounds starts the run, with the limits set above it. The run ends at its count; once its net loss reaches the loss limit (in bets); on a single win of the single-win limit or more; on any win when STOP ON ANY WIN is on; at `ctx.turbo.feature(true)` when STOP ON SPECIAL FEATURE WIN is on; when the next round costs more than the balance ("Insufficient funds"); on a notice, and when the session ends. The autoplay button ends it at any moment; the round button and the spacebar only fast-forward the round in play. Without STOP ON SPECIAL FEATURE WIN the bonus plays by itself and the run goes on after it. `tests/autoplay.test.ts` drives each of these on the mock RGS.
+- **Autoplay.** A tap on a number of rounds starts the run, with the limits set above it. The run ends at its count; once its net loss reaches the loss limit (in bets); on a single win of the single-win limit or more; on any win when STOP ON ANY WIN is on; at `ctx.turbo.feature(true)` when STOP ON SPECIAL FEATURE WIN is on; when the next round costs more than the balance ("Insufficient funds"); on a notice, and when the session ends. The autoplay button ends it at any moment; the spin button and the spacebar only fast-forward the round in play. Without STOP ON SPECIAL FEATURE WIN the bonus plays by itself and the run goes on after it. `tests/autoplay.test.ts` drives each of these on the mock RGS.
 - **Money on screen.** BALANCE, WIN and TOTAL WIN, and every amount a game formats with `ctx.hud.format` (a win on the canvas, a paytable), read at the currency's minimal unit, rounded down: never more than the player has. 1449.987 KRW reads ₩1,449, 12.3459 KWD reads KD12.345. The core keeps money exact and never rounds it to the nearest unit (`exactMoney`; `roundMoney` is not for amounts on screen): a wallet can hold more decimals than its currency shows. The bar drops by the stake at the press (99,998.6455 KWD minus a 0.4 bet reads 99,998.245, never .246), keeps that while the win plays, never above the server's balance, and then shows the server's. A losing round does not move it again.
 - **The wallet between rounds.** Besides `NotifyBalanceChanged`, the core reads `balance` when the game comes back into view and every 30 s while it sits idle, so a top-up or a withdrawal elsewhere shows without a reload. A notification the client cannot read is ignored, never shown as 0.
 - **Connecting.** The hub connection is a WebSocket opened directly, with no negotiate request. Artube's hub runs on more than one server with no sticky routing: a negotiated connection id lived on the server that answered the negotiate, and the next request often reached another one ("No Connection with that ID: Status code '404'", 5 of 8 connects on DEV). `artube: { negotiate: true }` brings SignalR's negotiated transports back for a host that routes a connection to one server. A first connection that fails is tried 5 times over about 4 s behind the loader (no spinner over it), then the dialog says "No connection" with RELOAD. A session the hub refuses is not retried.
@@ -154,7 +154,7 @@ Every game on the core gets these without a line of its own:
   - Every new session opens with the offer, before any "Your last round". It shows the count, the bet and the expiry (read as UTC).
   - A campaign started in an earlier session is offered again with the rounds left and the win so far.
   - After "Play now", the rounds play by themselves at the campaign's bet with the bet locked. Auto-play waits for an open notice to close instead of stopping.
-  - While they play, TOTAL WIN | FREE ROUNDS stand in the round button's place and the stake shows among the readouts (the HUD's `hud.freeRounds: 'takeover'`, on by default; a game may set `'inline'`).
+  - While they play, TOTAL WIN | FREE ROUNDS stand in the spin button's place and the stake shows among the readouts (the HUD's `hud.freeRounds: 'takeover'`, on by default; a game may set `'inline'`).
   - The player's choice is kept per session. A reload after accepting shows the rounds left with one "Continue" and carries on. "Later" is not asked again in the same session.
   - A reconnect re-activates the campaign silently (Artube's activation is per connection).
   - The summary shows the total.
@@ -164,10 +164,10 @@ Every game on the core gets these without a line of its own:
   - Sound, music, the mute, TURBO / SUPER TURBO and spacebar survive a reload, per game (`mountDomHud(spec, { persist })`).
   - Turbo switched mid-round counts from the next round, and in a bonus from the next bonus spin (`ctx.turbo.spin()`).
   - Phones held sideways: the autoplay sheet scrolls as a whole, and BONUS BUY sets the BET box beside a row of compact cards that scrolls sideways. The cards are as tall as the room above the strip at every height, and the picture gives way, so every card shows its name, words, price and button (sized from the room, never from `vh`, which in Safari is the screen with its toolbars hidden).
-  - Any window: under 260px of height (a phone held sideways in a browser whose bars take a third of the screen) − and + stand beside SPIN and the coin beside ☰; BONUS BUY's cards drop their picture under 260px and the confirm step's picture shrinks under 290px; on an upright screen narrower than 329px SPIN shrinks with the width. Under 280px of width, 160px of height or 460×260 the screen asks to be turned or made bigger. At the sizes above those the HUD looks as it did.
-  - During a round, autoplay or free rounds the bet, the buy coin and the autoplay button are disabled, while SPIN (slam-stop) and STOP stay live.
+  - Any window: under 260px of height (a phone held sideways in a browser whose bars take a third of the screen) − and + stand beside SPIN and the buy button beside ☰; BONUS BUY's cards drop their picture under 260px and the confirm step's picture shrinks under 290px; on an upright screen narrower than 329px SPIN shrinks with the width. Under 280px of width, 160px of height or 460×260 the screen asks to be turned or made bigger. At the sizes above those the HUD looks as it did.
+  - During a round, autoplay or free rounds the bet, the buy button and the autoplay button are disabled, while SPIN (slam-stop) and STOP stay live.
   - SOUND and TURBO buttons on the bar (`barButtons`, the core's own: open-slot-ui's bar has neither). SOUND mutes and unmutes and is the menu's SOUND switch; TURBO steps off, TURBO, SUPER TURBO, off, is lit while a speed is on, and moves the menu's switches (never two speeds on together). Both are saved with the other settings, and neither shows where a jurisdiction bans turbo or the HUD has no speeds.
-  - Autoplay: tapping a number of rounds starts the run, with the limits set above it; the CUSTOM limit fields take a number only. Through the run the autoplay button wears a stop square over the count, is named "Stop autoplay, N left" for a screen reader, and is the only stop; the round button and the spacebar only fast-forward the round in play (open-slot-ui's `autoplay.startOnSelect` and `autoplay.stopControl: 'autoplay-button'`, ≥ 0.18.4).
+  - Autoplay: tapping a number of rounds starts the run, with the limits set above it; the CUSTOM limit fields take a number only. Through the run the autoplay button wears a stop square over the count, is named "Stop autoplay, N left" for a screen reader, and is the only stop; the spin button and the spacebar only fast-forward the round in play (open-slot-ui's `autoplay.startOnSelect` and `autoplay.stopControl: 'autoplay-button'`, ≥ 0.18.4).
   - Opening TURBO / SUPER TURBO in the menu shows their switches without turning them on (`hud.speedRow: 'expand'`), and a tap on the game closes the ☰ menu and the autoplay panel (`hud.closeOnOutsideTap`). A game may set either back through `hud`.
 - **Phones.** No pinch-zoom (iOS ignores `user-scalable=no`): the HUD refuses it, and the core the page. Panning still works.
 
@@ -179,7 +179,7 @@ What stays the game's: rules it writes itself and anything they must add (`extra
 
 ```ts
 game.inspect();          // { phase, balance, bet, betIndex, lastWin, currency, spinning, freeRounds, … }
-game.requestSpin();      // spin as the round button does (idle only)
+game.requestSpin();      // spin as the spin button does (idle only)
 game.requestBuy('buyfs');
 game.network;            // the transport; the MockRgs instance in local dev
 game.hud;                // the mounted open-slot-ui DomHud
@@ -193,14 +193,14 @@ game.dispose();
 ### Styling
 
 The HUD is open-slot-ui's DOM HUD in one built-in look, the classic slot bar: the dark plate
-with BALANCE / WIN, the boxed BET / SPIN / autoplay panel and the BUY BONUS coin (open-slot-ui's buy colour unless the game's theme sets `featureBuy`) on
+with BALANCE / WIN, the boxed BET / SPIN / autoplay panel and the BUY BONUS button (open-slot-ui's buy colour unless the game's theme sets `featureBuy`) on
 desktop; SPIN between − and + over a readout strip on phones; white bonus cards, the black ☰
 menu, and TOTAL WIN | FREE SPINS during free spins. It mounts automatically and there is nothing
 to pick. The stylesheet (`artubeplateSkinCss`) and its SVG glyphs are drawn in this package, so
 the HUD ships no third-party CSS, fonts or images. `hudOptions` passes through to `mountDomHud`.
 
 On a phone held sideways the HUD's controls stand over the play area: the SPIN lane at the right
-edge, ☰ and the coin at the left. `measureHudKeepOut(host)` (from `@artubeplate/core/scenes`)
+edge, ☰ and the buy button at the left. `measureHudKeepOut(host)` (from `@artubeplate/core/scenes`)
 gives their boxes, `inCanvasUnits` turns them into a canvas's design units, and `clearOfHud` moves a
 logo out of them (`pinClearOfHud` does the same to a pin). `slideClearOf` moves a board the SPIN lane
 laps across into the free middle beside the lane, and shrinks it only as far as sliding does not
@@ -261,7 +261,7 @@ master (headroom −3 dB → limiter at −1 dBFS)
   music, never crossfaded).
 - The HUD's SOUND / MUSIC rows and mute drive the groups (the HUD saves them); `inputSounds` clicks
   the HUD's buttons (`betUp` / `betDown` tell the bet's direction, `skip` sounds once for every
-  slam, by the round button, the spacebar or a tap); `bgm` and the `ambience` beds start on the
+  slam, by the spin button, the spacebar or a tap); `bgm` and the `ambience` beds start on the
   first tap.
 
 With the asset pipeline, `soundsFromManifest(assets)` writes `sounds` for you from

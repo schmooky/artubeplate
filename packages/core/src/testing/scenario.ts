@@ -153,7 +153,7 @@ export function roundProblems(round: RoundView | null, state: Pick<BridgeState, 
     if (round.totalWin !== undefined && Math.abs(state.lastWin - round.totalWin) > EPS) problems.push(`the last win reads ${state.lastWin}; the round won ${round.totalWin}`);
     if (expectedWin !== null && round.totalWin !== undefined && !round.maxWinReached && Math.abs(round.totalWin - expectedWin) > 1e-4) problems.push(`the round won ${round.totalWin}; the math says ${expectedWin}`);
   }
-  if (state.spin !== 'idle' && round.end !== null) problems.push(`the round button is "${state.spin}" after the round`);
+  if (state.spin !== 'idle' && round.end !== null) problems.push(`the spin button is "${state.spin}" after the round`);
   if (audit && !audit.ok) for (const r of audit.results) if (r.status === 'fail') problems.push(`audit ${r.id}: ${r.findings[0]?.message ?? r.title}`);
   return problems;
 }

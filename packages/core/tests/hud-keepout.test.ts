@@ -32,12 +32,12 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe('the HUD controls over the play area', () => {
   it('lists the controls that reach into the area, grown by the margin; the bar under it lists none', () => {
-    // A phone held sideways, 640x220: the 40px strip, the SPIN column at the right, the coin at the left.
+    // A phone held sideways, 640x220: the 40px strip, the SPIN column at the right, the buy button at the left.
     stubHud(640, 220, box(0, 180, 640, 40), {
       PlaceBetBtn: box(525, 42, 107, 107),
       AutoplayBtn: box(473, 73, 44, 44),
       MainMenuToggle: box(8, 128, 44, 44),
-      // the coin stands at -45°: its bounding box is wider than the disc
+      // a control turned 45° (a studio's skin may turn one): its bounding box is wider than the control
       FeatureBuyToggle: { ...box(-2.8, 57.2, 73.5, 73.5), offsetWidth: 52, offsetHeight: 52 },
     });
     const keep = measureHudKeepOut(host(640, 220));
@@ -102,7 +102,7 @@ describe('keeping a piece clear of the HUD', () => {
     expect(shrinkClearOf(board, [{ x: 880, y: 100, width: 150, height: 300 }], 500, 250, 11)).toBeCloseTo(380 / 400);
   });
 
-  it('moves it the shortest way out: a logo over the coin goes up', () => {
+  it('moves it the shortest way out: a logo over the buy button goes up', () => {
     const logo = { x: 10, y: 200, width: 200, height: 100 };
     const coin = { x: 0, y: 280, width: 70, height: 70 };
     expect(clearOfHud(logo, [coin], room, { ways: ['up', 'right'] })).toEqual({ x: 110, y: 230, scale: 1 });
@@ -128,7 +128,7 @@ describe('keeping a piece clear of the HUD', () => {
     const board = { x: 205, y: 0, width: 600, height: 600 };
     // lapping the board's edge by 5 units, clear of the HUD: it stays
     expect(clearOfHud(logo, [], room, { avoid: [board] })).toEqual({ x: 110, y: 250, scale: 1 });
-    // under the coin, the board to its right and little room above: not onto the board, but smaller
+    // under the buy button, the board to its right and little room above: not onto the board, but smaller
     const coin = { x: 0, y: 280, width: 70, height: 70 };
     const r = clearOfHud({ x: 10, y: 200, width: 150, height: 100 }, [coin], { x: 0, y: 190, width: 1000, height: 410 }, { ways: ['up', 'right'], avoid: [board] });
     expect(r).toEqual({ x: 85, y: 235, scale: 0.9 });
@@ -166,16 +166,16 @@ describe('sliding a squeezed board into the free middle', () => {
     expect(slideClearOf(board, [lane], wide, top)).toEqual({ dx: -50, scale: 1 });
   });
 
-  it('fills the span between the coin at the left and the lane when it is wider than that', () => {
+  it('fills the span between the buy button at the left and the lane when it is wider than that', () => {
     const coin = { x: 0, y: 300, width: 120, height: 120 };
     const r = slideClearOf(board, [coin, lane], wide, top);
     expect(r.scale).toBeCloseTo(730 / 800);
-    // 730 wide from the coin's edge: its left edge, scaled about the anchor, was at 135
+    // 730 wide from the buy button's edge: its left edge, scaled about the anchor, was at 135
     expect(r.dx).toBeCloseTo(-15);
   });
 
   it('shrinks only as far as a shorter band that passes over a control below', () => {
-    // Beside the coin there is no room (550 units); 350 units down its band no longer reaches it.
+    // Beside the buy button there is no room (550 units); 350 units down its band no longer reaches it.
     const coin = { x: 0, y: 400, width: 300, height: 120 };
     const r = slideClearOf(board, [coin, lane], wide, top);
     expect(r.scale).toBeCloseTo(0.875);

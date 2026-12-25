@@ -86,7 +86,7 @@ export interface BridgeState {
   inRound: boolean;
   /** The bar's state (`idle`, `spin`, `featurePlay`, `hidden`…), once a round has set one. */
   hud: string | null;
-  /** The round button's face. */
+  /** The spin button's face. */
   spin: 'idle' | 'busy' | 'stoppable';
   balance: number;
   bet: number;
@@ -636,13 +636,13 @@ export function installTestKit(game: KitGame, options: TestingOptions = {}): Tes
           if (phase() !== 'idle') return no(`a round is in play (${phase()})`);
           const before = recorder.rounds;
           ui.spin.activate();
-          return recorder.rounds > before ? yes : no('the round button did not take the spin (locked, a notice is up, or the session is over)');
+          return recorder.rounds > before ? yes : no('the spin button did not take the spin (locked, a notice is up, or the session is over)');
         }
         case 'stop': {
           if (phase() === 'idle') return no('no round is in play');
           const before = skips;
           ui.spin.activate();
-          return skips > before ? yes : no('the round button did not stop the round (it is not in its stop state, or a bonus does not allow it)');
+          return skips > before ? yes : no('the spin button did not stop the round (it is not in its stop state, or a bonus does not allow it)');
         }
         case 'skip': {
           const before = skips;

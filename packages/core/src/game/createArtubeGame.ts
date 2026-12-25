@@ -230,7 +230,7 @@ export interface ArtubeGame {
   dispose(): void;
   /** Current phase + store values (for harnesses and tests: no screenshots needed). */
   inspect(): GameSnapshot;
-  /** Spin exactly as the round button does (only from idle). */
+  /** Spin exactly as the spin button does (only from idle). */
   requestSpin(): boolean;
   /** Play a mode once (a bought feature) exactly as the buy sheet does. */
   requestBuy(modeId: string): boolean;
@@ -519,7 +519,7 @@ export function createArtubeGame<T = unknown, V = unknown, P = unknown>(options:
   };
 
   /**
-   * Round controls: bet steppers, the buy coin and the autoplay button are off while a round
+   * Round controls: bet steppers, the buy button and the autoplay button are off while a round
    * runs, autoplay is on, or free rounds play. SPIN stays live (mid-round it is the slam-stop), and
    * so does STOP of a running autoplay (the HUD never locks that). An open buy or autoplay sheet
    * closes. The HUD root says so too (`data-round-busy`), for a game's own styling.
@@ -1063,10 +1063,10 @@ export function createArtubeGame<T = unknown, V = unknown, P = unknown>(options:
       if (slamCue) audio?.play(slamCue, { bus: 'ui' });
       view_()?.slamStop?.();
     };
-    // In the STOP state the round button emits spinRequested again: mid-round that IS the slam.
+    // In the STOP state the spin button emits spinRequested again: mid-round that IS the slam.
     disposers.push(hudObj.on('spinRequested', () => (machine.current === 'idle' ? void beginSpin() : slam())));
     disposers.push(hudObj.on('skipRequested', slam));
-    // The bonus bar has no round button: where the game allows skipping, a tap on the game skips.
+    // The bonus bar has no spin button: where the game allows skipping, a tap on the game skips.
     if (config.bonusSkip) {
       const tapToSkip = (e: PointerEvent): void => {
         if (!inBonus()) return;
@@ -1123,7 +1123,7 @@ export function createArtubeGame<T = unknown, V = unknown, P = unknown>(options:
     // root, which would draw the HUD's DEMO pill as well.
     disposers.push(hudObj.on('autoplayStarted', syncControls), hudObj.on('autoplayStopped', syncControls));
 
-    // ── hold to spin: the round button held down plays rounds until it is let go, at the
+    // ── hold to spin: the spin button held down plays rounds until it is let go, at the
     //    autoplay pace (the HUD arms the press, `spin.press` in the spec) ──
     let holding = false;
     disposers.push(
@@ -1379,7 +1379,7 @@ export function createArtubeGame<T = unknown, V = unknown, P = unknown>(options:
     revealHud();
     await machine.transition('idle');
     syncControls();
-    // Desktop only: the touch bar keeps the space over the round button clear.
+    // Desktop only: the touch bar keeps the space over the spin button clear.
     const greet = (): void => {
       if (greeting && !terminal && hudObj.root.dataset.channel !== 'mobile') hudObj.showFeedback('press_play', { ms: 0 });
     };

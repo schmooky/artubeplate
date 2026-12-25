@@ -486,7 +486,7 @@ const spinNeverTwice: AuditRule = {
 
 const roundButton: AuditRule = {
   id: 'hud.round-button',
-  title: 'The round button waits for the server before it can stop the reels, and the bar is back at idle when the round ends.',
+  title: 'The spin button waits for the server before it can stop the reels, and the bar is back at idle when the round ends.',
   source: 'engine/hud-port.ts (`spinBusy`: "no slam yet"); TRC Spin: Spin, slam-stop',
   check({ rounds }) {
     const findings: AuditFinding[] = [];
@@ -496,11 +496,11 @@ const roundButton: AuditRule = {
       checked++;
       const response = r.events.find(isSpinResponse);
       const early = r.events.find((e) => e.type === 'hud:spin' && e.face === 'stoppable' && (!response || e.seq < response.seq));
-      if (early) findings.push({ round: r.n, t: early.t, message: 'the round button could stop the reels before the server had answered' });
+      if (early) findings.push({ round: r.n, t: early.t, message: 'the spin button could stop the reels before the server had answered' });
       if (r.end === null) continue;
       const faces = r.events.filter((e): e is TimelineEventOf<'hud:spin'> => e.type === 'hud:spin');
       const states = r.events.filter((e): e is TimelineEventOf<'hud:state'> => e.type === 'hud:state');
-      if (faces.length && faces[faces.length - 1]!.face !== 'idle') findings.push({ round: r.n, t: r.end, message: `the round ended with the round button "${faces[faces.length - 1]!.face}"` });
+      if (faces.length && faces[faces.length - 1]!.face !== 'idle') findings.push({ round: r.n, t: r.end, message: `the round ended with the spin button "${faces[faces.length - 1]!.face}"` });
       if (states.length && states[states.length - 1]!.state !== 'idle') findings.push({ round: r.n, t: r.end, message: `the round ended with the bar in "${states[states.length - 1]!.state}"` });
     }
     return { checked, findings };

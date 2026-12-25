@@ -260,9 +260,9 @@ export interface AutoplayRules {
  * the kit's defaults ({@link KIT_RULES_EXTRAS}).
  */
 export interface RulesExtras {
-  /** The round button stops the reels at once while they spin (off where a jurisdiction bans it). */
+  /** The spin button stops the reels at once while they spin (off where a jurisdiction bans it). */
   slamStop?: boolean;
-  /** The round button held down keeps spinning (the kit's default, `spin.press: 'hold-to-spin'`). */
+  /** The spin button held down keeps spinning (the kit's default, `spin.press: 'hold-to-spin'`). */
   holdToSpin?: boolean;
   /** The speeds the HUD has, by name and in order: `['Turbo', 'Super turbo']`. Empty: no turbo. */
   speeds?: string[];
@@ -270,7 +270,7 @@ export interface RulesExtras {
   bonusSpeed?: boolean;
   /** Autoplay and what its panel offers, or `false` where there is none. */
   autoplay?: AutoplayRules | false;
-  /** The coin and its buy menu. Mentioned only for a game with a buy feature or a boost. */
+  /** The buy button and its buy menu. Mentioned only for a game with a buy feature or a boost. */
   buyMenu?: boolean;
   /** SPACEBAR TO SPIN, the desktop option. */
   spacebar?: boolean;
@@ -439,7 +439,7 @@ export function buildSlotRules({ slot: given, modes, names, title, featureRules,
     kind: 'steps',
     id: 'r-how',
     ordered: true,
-    items: ['Choose your bet with the bet buttons: ▲ / ▼ next to the bet on a computer, − / + beside the round button on a phone.', `Press the round button${x.spacebar ? ' (or the spacebar on a computer)' : ''} to play a round.`, 'Winning combinations are highlighted and paid automatically.'],
+    items: ['Choose your bet with the bet buttons: ▲ / ▼ next to the bet on a computer, − / + beside the spin button on a phone.', `Press the spin button${x.spacebar ? ' (or the spacebar on a computer)' : ''} to play a round.`, 'Winning combinations are highlighted and paid automatically.'],
   });
 
   if (slot) {
@@ -639,11 +639,11 @@ export function buildSlotRules({ slot: given, modes, names, title, featureRules,
   controls.push({
     term: 'SPIN',
     text:
-      'The round button plays a round at the current bet.' +
+      'The spin button plays a round at the current bet.' +
       (x.slamStop ? ' While the reels spin it reads STOP: press it to land them at once. The outcome does not change.' : '') +
-      (x.holdToSpin ? ' Hold the round button down to play round after round; let go and play stops after the round in play.' : ''),
+      (x.holdToSpin ? ' Hold the spin button down to play round after round; let go and play stops after the round in play.' : ''),
   });
-  controls.push({ term: 'BET', text: 'Raise or lower the bet with the arrows beside the bet on a computer, or with the minus and plus beside the round button on a phone. The bet is locked while a round plays.' });
+  controls.push({ term: 'BET', text: 'Raise or lower the bet with the arrows beside the bet on a computer, or with the minus and plus beside the spin button on a phone. The bet is locked while a round plays.' });
   if (x.autoplay) {
     const a = x.autoplay;
     // The panel's chips are multiples of the bet ("20×"), and so is the number typed into CUSTOM.
@@ -661,10 +661,10 @@ export function buildSlotRules({ slot: given, modes, names, title, featureRules,
         (a.advanced === false ? '' : ` ADVANCED adds the stops: ${stops.join('; ')}.`) +
         (a.advanced !== false && a.requireLimits ? ' A loss limit and a single win limit must be set before a run can start.' : '') +
         ' A run also ends when the balance cannot pay the next round. Through a run the autoplay button shows a stop square with the rounds left: press it to end the run.' +
-        (x.slamStop ? ' The round button only hurries the round in play.' : ''),
+        (x.slamStop ? ' The spin button only hurries the round in play.' : ''),
     });
   }
-  if (buyMenu.length) controls.push({ term: 'BUY BONUS', text: `The coin opens the buy menu: ${buyMenu.join('; ')}. A confirmation is asked before a purchase.` });
+  if (buyMenu.length) controls.push({ term: 'BUY BONUS', text: `The BUY BONUS button opens the buy menu: ${buyMenu.join('; ')}. A confirmation is asked before a purchase.` });
   if (x.sound || x.soundButton) {
     controls.push({
       term: 'SOUND',
@@ -693,7 +693,7 @@ export function buildSlotRules({ slot: given, modes, names, title, featureRules,
     ...(x.lobby ? ['HOME, back to the lobby'] : []),
   ];
   controls.push({ term: 'MENU', text: `${menu.join('; ')}.`.replace(/^./, (c) => c.toUpperCase()) });
-  if (x.spacebar) controls.push({ term: 'SPACEBAR', text: `On a computer, with SPACEBAR TO SPIN on, the spacebar plays a round${x.slamStop ? ' and stops the reels' : ''}, like the round button.` });
+  if (x.spacebar) controls.push({ term: 'SPACEBAR', text: `On a computer, with SPACEBAR TO SPIN on, the spacebar plays a round${x.slamStop ? ' and stops the reels' : ''}, like the spin button.` });
   if (x.bonusSkip) controls.push({ term: 'SKIP', text: `In a bonus${x.spacebar ? ', the spacebar or' : ','} a tap on the game hurries the animation in play. The outcome does not change.` });
   if (x.fullscreen) controls.push({ term: 'FULLSCREEN', text: 'The fullscreen switch shows the game on the whole screen; press it again to go back.' });
   if (x.gamification) {
