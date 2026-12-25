@@ -321,8 +321,9 @@ const STOCK: Array<{ id: string; selector: string; control?: string }> = [
   { id: 'bet+', selector: '#BetAmountIncrease', control: 'betPlus' },
   { id: 'bet-', selector: '#BetAmountDecrease', control: 'betMinus' },
   { id: 'buy', selector: '#FeatureBuyToggle', control: 'bonusButton' },
-  { id: 'sound', selector: '#SoundBtn, #SoundToggleBtn, #MuteBtn' },
-  { id: 'turbo', selector: '#TurboBtn, #SpeedBtn, #TurboToggleBtn' },
+  // `Bar…`: the kit's own sound and speed buttons on the bar (../hud/bar-buttons).
+  { id: 'sound', selector: '#BarSoundBtn, #SoundBtn, #SoundToggleBtn, #MuteBtn' },
+  { id: 'turbo', selector: '#BarTurboBtn, #TurboBtn, #SpeedBtn, #TurboToggleBtn' },
   { id: 'balance', selector: '#BalanceValue' },
   { id: 'bet', selector: '#BetAmountValue' },
   { id: 'win', selector: '#WinAmountValue' },

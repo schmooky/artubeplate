@@ -975,6 +975,12 @@ export function responsiveSuite(options: ConformanceOptions = {}): void {
             { tag: 'big', what: 'during a big win', at: (e) => e.type === 'step' && e.kind === 'bigwin' && e.edge === 'start' },
             { tag: 'bonus', what: 'during free spins', at: (e) => e.type === 'turbo' && e.what === 'spin' },
           ];
+          // A portrait only game does not lay out sideways: on a phone held sideways it shows its
+          // turn prompt and waits under it (docs/PORTRAIT.md). There the prompt must come up, and
+          // the round is played out once the phone is upright again.
+          const hasPrompt = await game.page.evaluate(() => !!document.querySelector('.ap-portrait__turn'));
+          const promptUp = (): Promise<boolean> => game.page.evaluate(() => !!document.querySelector('[data-turn="true"]'));
+          let prompts = 0;
           const done: string[] = [];
           for (const m of moments) {
             const c = await pick(game, m.tag);
@@ -986,6 +992,12 @@ export function responsiveSuite(options: ConformanceOptions = {}): void {
             if (hit) {
               await turn();
               done.push(m.what);
+              if (hasPrompt && turned) {
+                await expect.poll(promptUp, { timeout: 5000, message: `the turn prompt of a portrait only game, after a turn ${m.what}` }).toBe(true);
+                prompts++;
+                await turn();
+                await expect.poll(promptUp, { timeout: 5000, message: `the turn prompt is gone once the phone is upright again, after a turn ${m.what}` }).toBe(false);
+              }
             }
             const { round } = await game.finishRound({ timeout: 300_000 });
             expect(round.totalWin, `the win of the round turned ${m.what}`).toBeCloseTo(c.payout * before.bet, 6);
@@ -993,7 +1005,7 @@ export function responsiveSuite(options: ConformanceOptions = {}): void {
             await fits(`after a turn ${m.what}`);
           }
           expect(game.errors().filter((p) => p.kind === 'pageerror'), 'uncaught errors').toEqual([]);
-          return `turned ${done.join(', ')}`;
+          return `turned ${done.join(', ')}${prompts ? `; a portrait only game: its turn prompt came up ${prompts} time${prompts === 1 ? '' : 's'} and each round went on upright` : ''}`;
         } finally {
           await close();
         }

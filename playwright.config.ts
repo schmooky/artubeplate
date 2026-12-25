@@ -28,8 +28,10 @@ export default defineConfig({
     command: `pnpm --filter artubeplate-showcase exec vite --port ${PORT} --strictPort`,
     url: `http://localhost:${PORT}`,
     // With E2E_PORT the server must be this run's own: a server someone else left on that port is
-    // another checkout, and the tests would run against it.
-    reuseExistingServer: !process.env.E2E_PORT,
+    // another checkout, and the tests would run against it. E2E_REUSE=1 says the server on that
+    // port is this checkout's (the one you have the game open on): Vite allows one dev server a
+    // folder, so a second one cannot start next to it.
+    reuseExistingServer: !process.env.E2E_PORT || process.env.E2E_REUSE === '1',
     timeout: 60_000,
   },
 });
