@@ -5,7 +5,7 @@
 //   upright (the default: a portrait game)      wide (`orientation: 'any'` on a wide screen)
 //
 //     masthead      when there is room            masthead │ top row  │
-//     top row       name or counter · steps                │  board   │
+//     top row       name or counter, steps                 │  board   │
 //     board                                       counter  │  (win)   │
 //     (win)         appears on a win
 //
@@ -38,7 +38,7 @@ export const BED = 14;
 const TOP = 60;
 
 /** The win box: how tall it is, and how far it reaches over the board's bottom edge. */
-export const WIN = { h: 96, over: 20, overWide: 44 } as const;
+export const WIN = { h: 84, over: 20, overWide: 40 } as const;
 
 const UPRIGHT = {
   /** The design's width: the board plus a margin each side. */

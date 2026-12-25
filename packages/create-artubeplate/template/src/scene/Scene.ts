@@ -2,7 +2,7 @@
 // It draws nothing itself and knows nothing about a round; the phases in ../phases drive the parts.
 //
 //   backdrop                 one flat tone, behind everything (the director's persistent layer)
-//   view (the design)        masthead · name or free spins counter · multiplier steps · board · win box
+//   view (the design)        masthead, name or free spins counter, multiplier steps, board, win box
 //   shows                    the cards (free spins, total, big win) on the kit's announcer stage
 //
 // View hooks the core calls: `onSpinStart` (the reels start before the server answers),
@@ -144,7 +144,6 @@ export class Scene implements ViewHooks {
     this.pace.reset();
     this.cascade = 0;
     this.trail.reset();
-    this.winBox.detail('');
   }
 
   /** The base game or the free spins: the trail's values, the accent, the backdrop. */

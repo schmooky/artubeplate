@@ -94,7 +94,7 @@ export function waysGame(options: WaysGameOptions = {}): { game: ScenarioOptions
         middleOf: () => ({ x: 0, y: 0 }),
       },
       trail: { light: () => Promise.resolve() },
-      winBox: { detail() {}, set() {}, clear() {}, countTo: () => seconds(0.3) },
+      winBox: { set() {}, clear() {}, countTo: () => seconds(0.3) },
       winTarget: () => ({ x: 0, y: 0 }),
       spins,
       shows: {

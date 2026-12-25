@@ -26,10 +26,8 @@ export const SYMBOL = {
 
 /** One cascade step (phases/cascade.ts, phases/wins.ts). */
 export const CASCADE = {
-  /** After the pulses: how long the lit win and its amount stay, plus more for each further win (up to `maxExtra`). */
+  /** After the pulses: how long the lit win and its amount stay. */
   hold: 0.34,
-  holdPerWin: 0.22,
-  maxExtra: 3,
   /** The least a paying step stays on screen in real time, whatever the turbo level. */
   floor: 0.28,
   /** Between the fall and the next evaluation. */

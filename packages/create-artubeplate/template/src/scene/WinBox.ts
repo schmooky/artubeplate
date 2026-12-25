@@ -1,15 +1,14 @@
 // The win box: what the round has won so far. It is not on screen until the round wins. Then it
 // comes up over the board's bottom edge, each win falls into it (the stamp over the winning
-// symbols, see Stamp.ts) and it counts up to the new total. Under the amount it says the win in
-// view in words ("§ × 5 · 12 WAYS · 2.40"). The amounts are the book's and the platform's: this
-// only shows them.
+// symbols, see Stamp.ts) and it counts up to the new total. An amount and nothing else. The
+// amounts are the book's and the platform's: this only shows them.
 
 import { Container } from 'pixi.js';
 import { SilkGraphics } from 'pixi-silk';
 import { tweens, type Timeline } from '@artubeplate/core/motion';
 import type { Box } from '../layout';
 import type { Pace } from '../pace';
-import { FONT, INK } from '../theme';
+import { INK } from '../theme';
 import { HUD } from '../timing';
 import type { Mode } from './Trail';
 import { type } from './type';
@@ -21,7 +20,6 @@ const PAD = 72;
 export class WinBox extends Container {
   private readonly plate = new SilkGraphics();
   private readonly amount = type('', 64, INK.olive, { tabularNumbers: true });
-  private readonly note = type('', 24, INK.olive, { fontWeight: FONT.weight.medium, letterSpacing: 1 });
   /** The value on show, and the tween's own number (one object for the game's life). */
   private readonly counter = { value: 0 };
   private shown = '';
@@ -33,7 +31,7 @@ export class WinBox extends Container {
 
   constructor(private readonly pace: Pace) {
     super({ label: 'win-box' });
-    this.addChild(this.plate, this.amount, this.note);
+    this.addChild(this.plate, this.amount);
     this.visible = false;
   }
 
@@ -52,7 +50,6 @@ export class WinBox extends Container {
     this.box = box;
     this.position.set(box.x + box.w / 2, box.y + box.h / 2);
     this.amount.maxWidth = box.w - PAD - 40;
-    this.note.maxWidth = box.w - PAD - 40;
     this.fit();
   }
 
@@ -62,7 +59,6 @@ export class WinBox extends Container {
     this.run = null;
     this.counter.value = 0;
     this.write('');
-    this.note.text = '';
     this.visible = false;
     this.scale.set(1);
   }
@@ -110,13 +106,6 @@ export class WinBox extends Container {
     this.fit();
   }
 
-  /** The line under the amount: the win in view, in words. */
-  detail(text: string): void {
-    if (this.note.text === text) return;
-    this.note.text = text;
-    this.fit();
-  }
-
   /** A number that counts writes its text only when the text changes. */
   private write(text: string): void {
     if (text === this.shown) return;
@@ -124,15 +113,11 @@ export class WinBox extends Container {
     this.amount.text = text;
   }
 
-  /** Size the plate to what is on it (or to `upTo`, the amount it is about to show) and place the two lines. */
+  /** Size the plate to the amount on it (or to `upTo`, the amount it is about to show). */
   private fit(upTo?: string): void {
-    const noted = this.note.text !== '';
-    this.amount.position.set(0, noted ? -14 : 0);
-    this.note.position.set(0, 30);
-    this.note.visible = noted;
     // Tabular digits: a string of the same length is as wide. About 0.6 em a character at this weight.
     const digits = Math.max(this.shown.length, upTo?.length ?? 0);
-    const want = Math.max(MIN, digits * this.amount.fontSize * 0.6 + PAD, noted ? this.note.width + PAD : 0);
+    const want = Math.max(MIN, digits * this.amount.fontSize * 0.6 + PAD);
     const w = Math.min(Math.max(MIN, this.box.w), Math.ceil(want / 8) * 8);
     if (w === this.plateW) return;
     this.plateW = w;
@@ -145,6 +130,6 @@ export class WinBox extends Container {
     if (!w || !h) return;
     const free = this.mode === 'free';
     this.plate.clear().rect(-w / 2, -h / 2, w, h).fill(free ? INK.fuchsia : INK.lime).rect(-w / 2, -h / 2, w, h).stroke({ width: 5, color: INK.ground, alignment: 'inside' });
-    this.amount.fill = this.note.fill = free ? INK.ground : INK.olive;
+    this.amount.fill = free ? INK.ground : INK.olive;
   }
 }
