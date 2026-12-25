@@ -143,6 +143,7 @@ async function record(page: Page): Promise<void> {
     cancelAnimationFrame(w.__recorder);
     w.__frames = [];
     w.__peak = 0;
+    w.__seq = w.__GAME__.testing.timeline().events.at(-1)?.seq ?? 0;
     let last = '';
     const tick = (): void => {
       const i = w.__GAME__.inspect();
@@ -452,8 +453,53 @@ test.describe('the scatter tease', () => {
   });
 });
 
+/** The steps played since `record()`, in order: how long each took, and whether a press landed in it. */
+async function stepsPlayed(page: Page): Promise<Array<{ kind: string; ms: number; pressed: boolean }>> {
+  return page.evaluate(() => {
+    const w = window as any;
+    const open = new Map<number, { kind: string; t: number; pressed: boolean }>();
+    const out: Array<{ kind: string; ms: number; pressed: boolean }> = [];
+    for (const e of w.__GAME__.testing.timeline().events) {
+      if (e.seq <= w.__seq) continue;
+      if (e.type === 'turbo' && e.what === 'skip') for (const s of open.values()) s.pressed = true;
+      if (e.type !== 'step') continue;
+      if (e.edge === 'start') open.set(e.id, { kind: e.kind, t: e.t, pressed: false });
+      else if (open.has(e.id)) {
+        const s = open.get(e.id)!;
+        open.delete(e.id);
+        out.push({ kind: s.kind, ms: e.t - s.t, pressed: s.pressed });
+      }
+    }
+    return out;
+  });
+}
+
+// A win show at normal speed takes about 1.6 s; hurried it is over in about 0.1 s.
+const OWN_PACE_MS = 1000;
+
 test.describe('skips', () => {
   // Normal speed: there is time to press in the middle of each part.
+  test('one press ends one step: the reels land at once, and every win after them takes its time', async ({ page }) => {
+    await open(page, { speed: 'normal' });
+    const round = await arm(page, 'chain3');
+    const before = await view(page);
+    await record(page);
+    await spin(page);
+    await until(page, (i) => i.phase === 'present' && i.moving);
+    await page.locator('#StopBtn').click();
+    await playOut(page);
+    const steps = await stepsPlayed(page);
+    expect(steps.find((s) => s.kind === 'reels'), 'the press landed in the reels').toMatchObject({ pressed: true });
+    const wins = steps.filter((s) => s.kind === 'wins');
+    expect(wins.length).toBeGreaterThanOrEqual(3);
+    for (const win of wins) {
+      expect(win.pressed).toBe(false);
+      expect(win.ms, 'a win after the press plays at its own pace').toBeGreaterThan(OWN_PACE_MS);
+    }
+    const end = await paid(page, round, before);
+    expect(text(end.board)).toBe(text(round.model.base.finalBoard));
+  });
+
   test('the spin button during the first spin: the reels land at once, on the same board', async ({ page }) => {
     await open(page, { speed: 'normal' });
     const round = await arm(page, 'tease'); // the longest spin there is: its last reels would tease
@@ -505,6 +551,10 @@ test.describe('skips', () => {
     const all = await frames(page);
     expect(all.find((f) => f.slammed)).toMatchObject({ cascade: 1, moving: false });
     expect(cascadesShown(all).map((f) => f.cascade)).toEqual(round.model.base.cascades.map((c) => c.index));
+    // The press ended the first win's show and nothing after it.
+    const wins = (await stepsPlayed(page)).filter((s) => s.kind === 'wins');
+    expect(wins[0]).toMatchObject({ pressed: true });
+    for (const win of wins.slice(1)) expect(win.ms, 'the next win plays at its own pace').toBeGreaterThan(OWN_PACE_MS);
     const end = await paid(page, round, before);
     expect(text(end.board)).toBe(text(round.model.base.finalBoard));
   });
@@ -528,7 +578,7 @@ test.describe('skips', () => {
     await paid(page, round, before, before.bet * GAME.buy.price);
   });
 
-  test('a tap on the game in the free spins hurries that spin only', async ({ page }) => {
+  test('a tap on the game in the free spins ends the step in play, and the next spin starts clean', async ({ page }) => {
     await open(page, { speed: 'normal' });
     const round = await arm(page, 'fsSmall', 'buyfs');
     const free = round.model.free!;

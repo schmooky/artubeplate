@@ -4,7 +4,7 @@
 import type { Spin } from '../game/model';
 import { CASCADE } from '../timing';
 import { playCascade } from './cascade';
-import { step, type Ctx } from './types';
+import type { Ctx } from './types';
 
 /**
  * `need`: the scatters that start (or add) free spins here; with one fewer down, the reels still
@@ -13,7 +13,7 @@ import { step, type Ctx } from './types';
  */
 export async function playSpin(ctx: Ctx, spin: Spin, need: number): Promise<void> {
   const scene = ctx.view;
-  await step(ctx, 'reels', scene.board.land(spin.board, spin.frames, need));
+  await ctx.step('reels', () => scene.board.land(spin.board, spin.frames, need));
   if (!spin.cascades.length) {
     await scene.pace.wait(CASCADE.dry);
     return;

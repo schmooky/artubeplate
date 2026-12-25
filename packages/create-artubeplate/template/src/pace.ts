@@ -3,10 +3,10 @@
 // `wait` (a pause on the same clock), so three things hold everywhere:
 //
 //   turbo   the kit's turbo level scales every duration (`ctx.turbo.speed`: 1, 0.4, 0.12)
-//   a slam  ends what is playing at its last frame, and the rest of the spin runs HURRY times
-//           faster; the result is the same, only shown sooner
-//   a spin  starts clean: `reset()` clears the slam (in free spins too, where the core keeps its
-//           own flag up until the bonus ends)
+//   a slam  ends what is playing at its last frame, and what is left of the step in play runs
+//           HURRY times faster; the result is the same, only shown sooner
+//   a step  ends the slam: the next step of the round (`ctx.step` in src/phases) plays at its
+//           own pace. One press, one step. The kit keeps the flag (`ctx.turbo.skipped`)
 //
 // Nothing here uses a timer of its own: the waits are calls on the tweener's clock, which the
 // stage's ticker drives, so a hidden tab or a paused game holds them like any animation.
@@ -20,20 +20,19 @@ interface Wait {
 }
 
 export class Pace {
-  private slammed = false;
   private readonly live = new Set<Timeline>();
   private readonly waits = new Set<Wait>();
 
   constructor(private readonly turbo: TurboState) {}
 
-  /** A slam landed in this spin. */
+  /** A slam landed in the step in play. */
   get skipped(): boolean {
-    return this.slammed;
+    return this.turbo.skipped;
   }
 
   /** How many times faster than authored the game plays now. */
   get rate(): number {
-    return (this.slammed ? HURRY : 1) / Math.max(0.02, this.turbo.speed);
+    return (this.turbo.skipped ? HURRY : 1) / Math.max(0.02, this.turbo.speed);
   }
 
   /** The same as a duration multiplier, for the kit's pieces that take one (below 1 is faster). */
@@ -79,7 +78,7 @@ export class Pace {
    * read at any speed (a win and its amount). A slam still ends it.
    */
   beat(seconds: number, floor: number): Promise<void> {
-    return this.hold(this.slammed ? seconds / this.rate : Math.max(floor, seconds / this.rate));
+    return this.hold(this.turbo.skipped ? seconds / this.rate : Math.max(floor, seconds / this.rate));
   }
 
   private hold(seconds: number): Promise<void> {
@@ -105,15 +104,9 @@ export class Pace {
     });
   }
 
-  /** A slam: everything in flight lands on its last frame, and the spin hurries from here. */
+  /** A slam: everything in flight lands on its last frame. The kit has raised `turbo.skipped`, so the step in play hurries from here. */
   skip(): void {
-    this.slammed = true;
     for (const tl of [...this.live]) tl.progress(1);
     for (const wait of [...this.waits]) wait.end();
-  }
-
-  /** A new spin: the slam of the last one is over. */
-  reset(): void {
-    this.slammed = false;
   }
 }

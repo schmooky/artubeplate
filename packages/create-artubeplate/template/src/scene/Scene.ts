@@ -45,6 +45,8 @@ export class Scene implements ViewHooks {
   readonly facts: Facts;
   /** What the round's phases report for `inspect()`: the cascade on show (0: none). */
   cascade = 0;
+  /** Presses the board took in the spin in play (a card takes its own). */
+  private presses = 0;
   mode: Mode = 'base';
 
   private readonly app: Application;
@@ -120,6 +122,7 @@ export class Scene implements ViewHooks {
       this.shows.skip();
       return;
     }
+    this.presses++;
     this.pace.skip();
     this.board.hurry();
   }
@@ -139,9 +142,9 @@ export class Scene implements ViewHooks {
   }
 
   // ── what the phases call ───────────────────────────────────────────────────
-  /** A spin begins (the round's, or a free spin): the slam of the last one is over, the trail is back at its first step. */
+  /** A spin begins (the round's, or a free spin): the trail is back at its first step. */
   newSpin(): void {
-    this.pace.reset();
+    this.presses = 0;
     this.cascade = 0;
     this.trail.reset();
   }
@@ -175,7 +178,8 @@ export class Scene implements ViewHooks {
       overlayWaiting: this.shows.waiting,
       rest: this.board.atRest,
       tease: this.board.anticipating,
-      slammed: this.pace.skipped,
+      slammed: this.presses > 0,
+      hurried: this.pace.skipped,
       moving: this.board.moving,
       board: this.board.grid,
       winBox: this.winBox.value,

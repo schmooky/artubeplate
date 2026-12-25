@@ -71,7 +71,7 @@ plugin serves it to the mock and validates it on start.
 | `src/theme.ts` | Every colour, stroke width and font, and each symbol's character and block. Swap the font here. |
 | `src/timing.ts` | Every duration, delay and ease. |
 | `src/layout.ts` | Where each part sits, upright and wide: one pure function, `arrange()`. |
-| `src/pace.ts` | The game's speed: turbo, and the skip that ends whatever is playing. |
+| `src/pace.ts` | The game's speed: turbo, and the skip that ends the step in play. One press, one step: the steps are listed in `src/phases/round.ts`. |
 | `src/game/model.ts` | `interpretBook`: the book's events to a round model (spin, cascades, free spins). Pure. |
 | `src/game/scenarios.ts` | Named rounds to ask the mock for: `dead`, `chain3`, `retrigger`, `cap` and the rest. |
 | `src/game/slot.ts`, `progress.ts`, `intro.ts` | Reads `settings.config`; the free spin a reload picks up at; the intro's cards. |

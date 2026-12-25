@@ -7,6 +7,19 @@
 //   freeSpins.ts   trigger, card, spins, retrigger, total
 //   finish.ts      top win, big win, settle
 //
+// The round is a list of steps, one after another, each a `ctx.step(name, work)`:
+//
+//   reels      the reels land                       a press lands them at once
+//   wins       one cascade's wins light and count   a press ends the show
+//   cascade    the winners leave, the board refills a press lands the refill
+//   trigger    the scatters that start the feature  a press ends it
+//   screen     a card that waits (award, total)     a press closes it
+//   announce   a card on a timer (retrigger, top)   a press closes it
+//   bigwin     the big win card                     a press closes it
+//
+// One press ends the step in play and nothing more: the next step plays at its own pace. To add
+// a moment to the round, write one more `await ctx.step('name', () => ...)` where it belongs.
+//
 // Nothing here computes a result: the book says what happened and the platform says what it paid.
 
 import type { Phase } from '@artubeplate/core';

@@ -136,12 +136,10 @@ export class Shows {
   }
 
   private async run(item: Announcement, hold: AnnounceHold, hooks: { onSettled?: () => void; onTier?: () => void }): Promise<void> {
-    // A slam belongs to the part of the round it was pressed in: the card plays at its own pace.
-    this.o.pace.reset();
+    // A card is a step of its own (`ctx.step` in src/phases): a slam of the step before it is over.
     this.current = item.name ?? 'card';
     await this.stage.announce(item, { veil: true, hold, ...hooks });
     this.release = null;
     this.current = null;
-    this.o.pace.reset();
   }
 }
