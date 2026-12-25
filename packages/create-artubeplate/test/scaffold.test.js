@@ -180,7 +180,7 @@ test('--math with a lines math scaffolds the lines game: whole, with the shared 
     assert.ok(theirs.length > 0, path);
     for (const f of theirs) assert.ok(files.includes(join(path, f)), join(path, f));
   }
-  assert.equal(readdirSync(join(dir, 'src', 'locales')).length, 18);
+  assert.equal(readdirSync(join(dir, 'src', 'locales')).length, 27);
   // The locale files keep the game's words and lose the translations of Artube Rush's math.
   const theirs = JSON.parse(readFileSync(join(here, '..', 'template', 'src', 'locales', 'es.json'), 'utf8'));
   const ours = JSON.parse(readFileSync(join(dir, 'src', 'locales', 'es.json'), 'utf8'));
