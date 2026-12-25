@@ -210,7 +210,7 @@ const prizeOf = (ev: Ev): number => num(ev.win ?? ev.prize ?? ev.amount ?? ev.va
 /**
  * The step events the default reader knows without being told. The names are the ones a generator
  * is likely to write: `tumbleBoard` is the Stake math-sdk name of a cascade refill, the others
- * follow the examples of the kit (`skills/artube-math-books/references/new-event.md`).
+ * follow the examples of the kit (`skills/artube-math-build/references/new-event.md`).
  *
  * - A cascade refill is a step. Its money is the `winInfo` that follows it; its fact is the
  *   `multiplier` field of the event, when it has one.

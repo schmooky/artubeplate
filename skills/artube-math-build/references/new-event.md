@@ -3,7 +3,7 @@
 The contract carries lines, wilds with multipliers, a scatter pay, free spins with retriggers,
 sticky wilds and a respin. Anything else needs its own event; the template ignores unknown types.
 Before you design: tell the human (a new Present phase), read the library row
-(`artube-math-mechanics`), check what pixi-reels already animates (cascades, hold and win).
+(`artube-math-design`, `references/events.md`), check what pixi-reels already animates (cascades, hold and win).
 
 ## Design rules
 
@@ -15,7 +15,7 @@ lives left), which the client shows and the analyzer uses as a fact.
 ## Examples the default reader already reads
 
 With these names and fields the analyzer sees each event as a numbered step ("Cascade 2", "Hold
-spin 3") with no reader file. What each one reads: `DEFAULT_STEP_EVENTS` in `artube-math-build`,
+spin 3") with no reader file. What each one reads: `DEFAULT_STEP_EVENTS`, listed in
 `references/analyzable-books.md`.
 
 ```json
@@ -60,7 +60,7 @@ spin 3") with no reader file. What each one reads: `DEFAULT_STEP_EVENTS` in `art
   `updateGlobalMult { globalMult }` as the state of a free spin: name the event that way if it is
   state, not a step.
 
-`stepEvents` fields and the `--reader` file: `artube-math-build`, `references/analyzable-books.md`.
+`stepEvents` fields and the `--reader` file: [analyzable-books.md](analyzable-books.md).
 
 ## The client side
 

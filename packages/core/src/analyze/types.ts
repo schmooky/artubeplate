@@ -6,15 +6,19 @@
 // stakes too, so a 100× buy has price 100. Shares are 0..1.
 
 import type { ArtubeReaderOptions, BookReader } from './reader';
+import type { TrcCheck } from '../math/trc';
 
-export const REPORT_VERSION = 2;
+export const REPORT_VERSION = 3;
+/** Saved reports this version still reads as a `baseline`. */
+export const BASELINE_VERSIONS: readonly number[] = [2, 3];
 
 export type Severity = 'error' | 'warn' | 'info';
 
-/** One finding. `error`: the math or the data is wrong. `warn`: a test or an explicit threshold of the series fails. `info`: a number the series tells you to look at, with the test game's value as a reference. */
+/** One finding. `error`: the math or the data is wrong. `warn`: a headline number is outside its healthy range, a test fails, or a limit you set is missed. `info`: worth a look, not a problem by itself. */
 export interface Issue {
   id: string;
   severity: Severity;
+  /** The mode it is about. Empty: the whole game (a finding of the coverage checklist). */
   mode: string;
   /** The number that shows the problem. */
   metric: string;
@@ -504,6 +508,8 @@ export interface SessionMetrics {
   /** Share still in play at minute 0, 1, 2 … */
   survival: number[];
   peakEnd: number;
+  /** Share of sessions that end without one feature. Missing in a report made before version 3. */
+  noFeature?: number;
   feel: FeelNumber[];
   archetypes: {
     k: number;
@@ -540,6 +546,8 @@ export interface ModeComparison {
 export interface ModeReport {
   name: string;
   type: string;
+  /** `settings.gameModes[].volatility` of the manifest. null: it states none. Missing in a report made before version 3. */
+  declaredVolatility?: string | null;
   /** Price of a round, stakes. */
   price: number;
   /** Books (rows), and what they are worth as equally weighted rounds (Kish). */
@@ -561,8 +569,94 @@ export interface ModeReport {
   model: { rounds: KeptModel | null; sessions: KeptModel | null };
 }
 
+/** `pass`, `warn`, `fail`, or `skip`: it does not apply here, or it could not be measured. */
+export type Status = 'pass' | 'warn' | 'fail' | 'skip';
+
+/** What a mode is to the player: the healthy ranges differ. `base`: one stake a round. `ante`: a dearer round with a better chance. `buy`: the feature, bought. */
+export type ModeKind = 'base' | 'ante' | 'buy';
+
+/** One headline number in one mode. */
+export interface CoreValue {
+  mode: string;
+  kind: ModeKind;
+  /** null: the number does not exist in this mode. */
+  value: number | null;
+  /** The value as a reader expects it: "96.2%", "1 in 161", "39.9×". */
+  text: string;
+  status: Status;
+  /** One line with the numbers behind the status. */
+  note: string;
+  /** The id of the finding this value makes, when it is outside the built-in range. */
+  finding?: string;
+}
+
+/** One of the headline numbers, with its explanation: the report shows the four lines where it shows the number. */
+export interface CoreNumber {
+  id: string;
+  label: string;
+  /** The question it answers. */
+  question: string;
+  /** What it means, in one sentence. */
+  means: string;
+  /** The healthy range for this kind of game, and why. */
+  healthy: string;
+  /** What the player feels when it is off. */
+  feels: string;
+  /** The lever in the math that moves it. */
+  lever: string;
+  /** The healthy range in a few words, for a table: "25% to 60%". */
+  range: string;
+  values: CoreValue[];
+}
+
+/** One line of the coverage checklist: a part of a complete analysis, checked by the tool itself. */
+export interface CoverageItem {
+  id: string;
+  label: string;
+  status: Status;
+  /** One line: what was checked, with the numbers. */
+  reason: string;
+}
+
+/** One thing to fix: the same finding in several modes is one entry. */
+export interface Fix {
+  /** The id of the finding (or of the group of findings) behind it. */
+  id: string;
+  severity: 'error' | 'warn';
+  /** The modes it is found in. Empty: the whole game. */
+  modes: string[];
+  wrong: string;
+  feels: string;
+  change: string;
+}
+
+/** The first screen of a report: the verdict, what to fix, the headline numbers, the coverage checklist. */
+export interface Overview {
+  verdict: {
+    /** `fail`: the math or the data is wrong. `warn`: valid, with things to fix. `pass`: nothing to fix. */
+    status: 'fail' | 'warn' | 'pass';
+    title: string;
+    summary: string;
+    /** What each mode feels like, in a few words taken from its headline numbers. */
+    profile: Array<{ mode: string; kind: ModeKind; text: string }>;
+  };
+  fixes: Fix[];
+  core: CoreNumber[];
+  coverage: CoverageItem[];
+}
+
+/** The result of `math validate` on the same folder: the Hub's upload checks, and the rows of Artube's TRC it can prove. */
+export interface ContractResult {
+  ok: boolean;
+  errors: string[];
+  warnings: string[];
+  /** The TRC rows (`rtp-range`, `feature-buy`, `rules-inputs`) as the validator found them. Missing: those coverage lines are skipped. */
+  trc?: TrcCheck[];
+}
+
 export interface AnalysisReport {
-  version: typeof REPORT_VERSION;
+  /** `REPORT_VERSION` for a report of this version of the tool. A saved report of an older version is still a baseline (`BASELINE_VERSIONS`). */
+  version: number;
   generator: string;
   /** `settings.config.title`. */
   title: string | null;
@@ -586,6 +680,10 @@ export interface AnalysisReport {
   };
   modes: ModeReport[];
   issues: Issue[];
+  /** The verdict, what to fix, the headline numbers and the coverage checklist. Missing in a report made before version 3: the views then build it from the modes. */
+  overview?: Overview;
+  /** Every mode the manifest declares, analysed or not. Missing in a report made before version 3. */
+  manifestModes?: string[];
   /** What the numbers do not measure. The series asks every report to repeat this. */
   limits: string[];
 }
@@ -604,7 +702,7 @@ export interface TimingModel {
   cascade?: number;
 }
 
-/** A limit on one headline number (see `metricIds` in the docs). A value outside it is a `warn`. */
+/** A limit on one number (the ids are in `docs/ANALYZER.md`). A value outside it is a `warn`. A limit on a headline number replaces its built-in healthy range. */
 export interface Target {
   min?: number;
   max?: number;
@@ -650,6 +748,8 @@ export interface AnalyzeOptions extends ArtubeReaderOptions {
   targets?: Record<string, Target>;
   /** The report of the previous version (or the artifact's own earlier report): its centres and scale are kept, and the new books are assigned to them. */
   baseline?: AnalysisReport;
+  /** The result of `validateArtifact` on the same set, for the first line of the coverage checklist. The CLI fills it. Without it that line is skipped. */
+  contract?: ContractResult;
   /**
    * Limits of the feel rules (see `docs/guides/FEEL.md`). Defaults in brackets.
    * `explosiveTopShare` [0.6] and `reliableDelivers` [0.6] sort a stage, a chain or a mechanic;

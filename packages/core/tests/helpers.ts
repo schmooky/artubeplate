@@ -96,6 +96,16 @@ export function loadTemplateMath(): Promise<LoadedArtifact> {
 
 export const templateFiles = (): string[] => readdirSync(TEMPLATE_MATH);
 
+/**
+ * The same lines game after its math was balanced for the analyzer (0.10x steps, a book at the
+ * cap, an ante worth its price, 7,966 books). The analyzer's tests read their numbers off this
+ * set; the tests that name rows (`base:5`) stay on TEMPLATE_MATH, where those rows are.
+ */
+export const BALANCED_MATH = join(__dirname, 'fixtures/lines-math-balanced');
+export function loadBalancedMath(): Promise<LoadedArtifact> {
+  return loadArtifactDir(BALANCED_MATH);
+}
+
 /** One step of a scripted round: label, belief key, money paid so far (stakes), mechanic. */
 export type ScriptStep = [label: string, key: string, paid: number, mechanic?: string];
 /** A scripted round: its weight, its steps (the last step's `paid` is the payout) and the feature win when the round has a feature. */

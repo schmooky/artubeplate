@@ -137,6 +137,21 @@ fails. Both print, per mode: price, declared vs computed RTP, row and multiplier
 max win and its odds, and the tail (odds of a win ≥ 10×, 100×, 1000×). `--json` prints the
 report as JSON.
 
+It also checks the rows of Artube's TRC (Checklist #2) that a math folder can prove. Each has an
+id, and is `pass`, `warn`, `fail` or `skip` with one line of reason. A `fail` exits with code 1
+as well.
+
+| Id | TRC row | Passes when |
+|---|---|---|
+| `rtp-range` | 68 | Every mode's RTP is inside 95% to 98%, computed from the weights and as declared, both rounded to 0.01 points. More than 0.5 points between the two fails (the Hub's own limit), more than 0.1 warns. |
+| `feature-buy` | 39 | Every bonus feature the books show (free spins, hold and win, a pick, a wheel) has a mode of type `Purchase` in which more than half of the rounds start it. A feature with no such mode fails, by name. |
+| `rules-inputs` | 43, 44 | `settings.config` carries what the paytable and the rules print: symbol payouts, winning lines, modes and their costs, the max win, the RTP, the free spins trigger and retrigger. A missing input warns, by field. |
+
+`feature-buy` reads the book events (`--no-books-check` skips it; `--reader reader.json` names a
+game's own events). In `--json` the rows are `trc`: `{ id, rows, label, status, reason, items }`.
+From the library: `(await validateDir('math')).trc`, with `trcCheck` and `trcFailed` from
+`@artubeplate/core/math`. `ok` keeps its meaning: the Hub accepts the upload.
+
 In a game project these are `npm run math:check` and `npm run math:stats`. The dev server also
 validates `math/` when it starts.
 

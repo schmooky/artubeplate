@@ -40,7 +40,7 @@ one kernel that the client must also run.
 
 - The package is private, unpublished, with no simulator, strips, RNG, weights or CLI. Do not
   import it. No converter exists; writing one means running its kernel.
-- Use it as a design reference (`artube-math-mechanics`). Its step names (`spin`, `eval`,
+- Use it as a design reference (`artube-math-design`). Its step names (`spin`, `eval`,
   `tumble`, `enter`, `meter`, `award`, `cap`) are recipe notation, not event types.
 - A game may ship packed books: it then needs the kernel in the client, its own `interpretBook`,
   phases, analyzer reader and cheat specs. That is a team decision, not a math task.

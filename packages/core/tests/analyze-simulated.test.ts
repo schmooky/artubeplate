@@ -77,7 +77,8 @@ describe('a simulated slot of 30,000 books', () => {
     expect(Math.abs(law2.residual!)).toBeLessThan(0.03);
     expect(m.belief!.smallGroupShare).toBeLessThan(0.05);
     for (const id of ['law-1', 'law-2', 'small-groups', 'small-set', 'feature-clusters', 'lloyd-gap']) expect(report.issues.find((i) => i.id === id), id).toBeUndefined();
-    expect(report.issues.filter((i) => i.severity === 'error')).toEqual([]);
+    // The toy game returns what its odds give, not an RTP Artube allows: that finding is not about the method.
+    expect(report.issues.filter((i) => i.severity === 'error' && i.id !== 'rtp-range')).toEqual([]);
   });
 
   it('finds the odds the game was built with', () => {
@@ -127,7 +128,7 @@ describe('a simulated slot of 30,000 books', () => {
     expect(a.clusters.some((c) => c.teaseRounds > 0.9 && c.featureRounds < 0.1 && c.meanPayout < 1)).toBe(true);
     // The rounds where nothing happens take much of the time and give little of the news.
     const dead = report.issues.find((i) => i.id === 'dead-time')!;
-    expect(dead.severity).toBe('warn');
+    expect(dead.severity).toBe('info'); // a note: the headline numbers already say what to change
     expect(a.deadTime.time).toBeGreaterThan(2 * a.deadTime.news);
     expect(a.deadTime.clusters.some((name) => name.startsWith('Dead spin'))).toBe(true);
     expect(a.J).toBeLessThanOrEqual(1.1 * a.lloydJ!);

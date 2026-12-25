@@ -1,6 +1,6 @@
-// The headline numbers of a mode as one flat map, with a label, a unit and the value the series
-// prints for its test game. The map is what a `targets` option limits, what a comparison with a
-// baseline lists, and what the report's "numbers on one page" shows.
+// Every number of a mode that has an id, as one flat map with a label and a unit. The map is
+// what a `targets` option limits and what a comparison with a baseline lists. The nine numbers a
+// report leads with are in core.ts: this is the longer list behind them, the details.
 //
 // The test-game values are REFERENCES. The series says so itself: use the method, do not copy the
 // values as targets. They belong to one 5×3, 243-ways game with a feature in 1 of 151 spins.
@@ -39,10 +39,12 @@ export const HEADLINE: HeadlineSpec[] = [
   { id: 'tail100', label: 'Share of the RTP from wins of 100× the price or more', unit: 'share', reference: 0.271, part: 2, read: (m) => m.payout.tail.find((t) => t.x === 100)?.share },
   { id: 'tierEntropy', label: 'Tier entropy', unit: 'number', reference: 0.92, part: 2, read: (m) => m.payout.tierEntropy },
   { id: 'maxWin', label: 'Largest payout', unit: 'stakes', part: 2, read: (m) => m.payout.maxWin },
+  { id: 'maxWinProbability', label: 'Chance of the largest payout', unit: 'share', part: 0, read: (m) => m.payout.maxWinProbability },
   { id: 'drySpellP90', label: 'Rounds between two real wins, 90th percentile', unit: 'rounds', reference: 14, part: 2, read: (m) => m.payout.drySpell.p90 },
   { id: 'triggerRate', label: 'Trigger rate', unit: 'share', reference: 1 / 150.6, part: 2, read: (m) => m.events?.triggerRate },
   { id: 'featureShare', label: 'Share of the RTP from the feature', unit: 'share', reference: 0.45, part: 2, read: (m) => m.events?.featureShare },
   { id: 'meanFeatureWin', label: 'Mean feature win', unit: 'stakes', reference: 65, part: 2, read: (m) => m.events?.meanFeatureWin },
+  { id: 'medianFeatureWin', label: 'Median feature win', unit: 'stakes', part: 2, read: (m) => m.events?.medianFeatureWin },
   { id: 'dudRate', label: 'Features that pay less than 10×', unit: 'share', reference: 0.16, part: 2, read: (m) => m.events?.dudRate },
   { id: 'meanToMedian', label: 'Mean feature ÷ median feature', unit: 'number', reference: 1.84, part: 2, read: (m) => m.events?.meanToMedian },
   { id: 'refund', label: 'Features that pay back the wait', unit: 'share', reference: 0.28, part: 2, read: (m) => m.events?.refund },
@@ -74,7 +76,10 @@ export const HEADLINE: HeadlineSpec[] = [
   { id: 'featureDelivers', label: 'Features that pay half of the mean feature or more', unit: 'share', part: 0, read: (m) => m.prospect?.feature?.delivers },
 ];
 
-/** The nine questions of the series' "numbers on one page" (Part 12), in its order, then two of this tool on the round as a sequence. */
+/**
+ * The rows of the old "numbers on one page" table.
+ * @deprecated The report leads with the headline numbers of `coreNumbers` (`CORE_IDS`). Kept for callers of 3.x.
+ */
 export const ONE_PAGE = ['rtp', 'volatility', 'ldwRate', 'travel', 'tingle', 'blankTeaseRate', 'lasting', 'thrillPerStakeLost', 'deadTime', 'deadSteps', 'hopeTime'];
 
 /** Every headline number of a mode that exists, by id. */
@@ -140,5 +145,26 @@ export function odds(p: number | null | undefined): string {
   if (p === null || p === undefined || !(p > 0)) return 'never';
   if (p >= 0.5) return percent(p);
   const n = 1 / p;
-  return `1 in ${n >= 100 ? Math.round(n).toLocaleString('en-US') : n.toFixed(1)}`;
+  return `1 in ${n >= 100 ? Math.round(n).toLocaleString('en-US') : n.toFixed(1).replace(/\.0$/, '')}`;
+}
+
+/** A share for reading: one decimal at most. "5.9%", "96.2%", "under 0.1%". */
+export function share(v: number | null | undefined): string {
+  if (v === null || v === undefined || !Number.isFinite(v)) return 'n/a';
+  const p = v * 100;
+  const a = Math.abs(p);
+  if (a === 0) return '0%';
+  if (a < 0.05) return p > 0 ? 'under 0.1%' : '0%';
+  if (a >= 99.95) return `${Math.round(p)}%`;
+  return `${p.toFixed(1).replace(/\.0$/, '')}%`;
+}
+
+/** "1 in 376k" for a table or an axis. */
+export function oddsShort(p: number | null | undefined): string {
+  if (p === null || p === undefined || !(p > 0)) return 'never';
+  if (p >= 0.9995) return 'every round';
+  const n = 1 / p;
+  if (n >= 999_500) return `1 in ${(n / 1e6).toFixed(n >= 9_950_000 ? 0 : 1).replace(/\.0$/, '')}M`;
+  if (n >= 9_950) return `1 in ${Math.round(n / 1000)}k`;
+  return `1 in ${n >= 100 ? Math.round(n).toLocaleString('en-US') : n.toFixed(n >= 10 ? 0 : 1).replace(/\.0$/, '')}`;
 }

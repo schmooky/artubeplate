@@ -1,7 +1,7 @@
 // The feel rules on their own: how a part is sorted into a feel word, the limits and how to move
 // them, each finding on a prospect built by hand (it fires on its bad case and stays quiet on a
 // healthy one), the console summary, and the reader options a JSON file can carry.
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
@@ -421,68 +421,103 @@ describe('the feel limits of AnalyzeOptions', () => {
 // ── the console summary ─────────────────────────────────────────────────────────────────
 
 describe('the summary', () => {
-  it('prints each warning in three lines and counts the infos', async () => {
+  it('fits one screen: the verdict, three fixes, the headline numbers, the coverage problems', async () => {
     const r = await analyze(JUMP, 10);
+    const o = r.overview!;
     const text = renderSummary(r);
     const lines = text.split('\n');
     expect(text).not.toMatch(DASHES);
-    const warns = r.issues.filter((i) => i.severity === 'warn');
-    const infos = r.issues.filter((i) => i.severity === 'info');
-    expect(warns.length).toBeGreaterThan(0);
-    expect(infos.length).toBeGreaterThan(1);
-    expect(lines).toContain(`Warnings (${warns.length})`);
-    for (const i of warns) {
-      const at = lines.indexOf(`  ▲ base ${i.message}`);
-      expect(at, i.id).toBeGreaterThan(0);
-      expect(lines[at + 1]).toBe(`      feels: ${i.feel}`);
-      expect(lines[at + 2]).toBe(`      change: ${i.knob}`);
+    expect(lines.length).toBeLessThanOrEqual(60);
+    expect(lines.find((l) => l.includes(o.verdict.title))).toContain(o.verdict.summary);
+    // One line for each mode on what it feels like.
+    expect(lines.some((l) => l.startsWith('  base') && l.includes(o.verdict.profile[0]!.text))).toBe(true);
+    // A fix is three lines: what is wrong, what the player feels, what to change.
+    expect(o.fixes.length).toBeGreaterThan(3);
+    expect(lines).toContain(`What to fix (first 3 of ${o.fixes.length})`);
+    o.fixes.slice(0, 3).forEach((f, n) => {
+      const at = lines.findIndex((l) => l.startsWith(`  ${n + 1} ▲ ${f.wrong}`) || l.startsWith(`  ${n + 1} ✕ ${f.wrong}`));
+      expect(at, f.id).toBeGreaterThan(0);
+      expect(lines[at + 1]).toBe(`      feels: ${f.feels}`);
+      expect(lines[at + 2]).toBe(`      change: ${f.change}`);
+    });
+    // The fourth fix and the ones after it wait in the report.
+    const shown = text.slice(text.indexOf('What to fix'), text.indexOf('Headline numbers'));
+    expect(shown.match(/^ {6}change: /gm)).toHaveLength(3);
+    expect(lines).toContain(`  ${o.fixes.length - 3} more in the report (--verbose lists them here).`);
+    // Every headline number, with the line that says what it means.
+    for (const n of o.core) {
+      const at = lines.findIndex((l) => l.startsWith(`  ${n.label} `));
+      expect(at, n.id).toBeGreaterThan(0);
+      expect(lines[at]).toContain(n.values[0]!.text);
+      expect(lines[at]!.endsWith(n.range)).toBe(true);
+      expect(lines[at + 1]).toBe(`    ${n.means}`);
     }
-    expect(lines).toContain(`To look at: ${infos.length} more findings (--verbose lists them, the report has them all)`);
+    // The coverage: a tally, then only the lines that do not pass.
+    const count = (s: string): number => o.coverage.filter((c) => c.status === s).length;
+    expect(lines.find((l) => l.startsWith('Coverage'))).toContain(`${count('pass')} pass, ${count('warn')} warn, ${count('fail')} fail`);
+    for (const c of o.coverage) expect(text.includes(`${c.label} (`), c.id).toBe(c.status !== 'pass');
+    // The notes are a count.
+    const infos = r.issues.filter((i) => i.severity === 'info');
+    expect(infos.length).toBeGreaterThan(1);
+    expect(lines).toContain(`Also noted: ${infos.length} smaller findings, in the report.`);
     for (const i of infos) expect(text, i.id).not.toContain(i.message);
   });
 
-  it('lists the infos with verbose', async () => {
+  it('prints everything with verbose: every fix, each explanation, every coverage line, the notes', async () => {
     const r = await analyze(JUMP, 10);
-    const lines = renderSummary(r, undefined, { verbose: true }).split('\n');
-    const infos = r.issues.filter((i) => i.severity === 'info');
-    expect(lines).toContain(`To look at (${infos.length})`);
-    for (const i of infos) {
-      const at = lines.indexOf(`  - base ${i.message}`);
-      expect(at, i.id).toBeGreaterThan(0);
-      expect(lines[at + 1]).toBe(`      feels: ${i.feel}`);
-      expect(lines[at + 2]).toBe(`      change: ${i.knob}`);
+    const o = r.overview!;
+    const text = renderSummary(r, undefined, { verbose: true });
+    const lines = text.split('\n');
+    expect(text).not.toMatch(DASHES);
+    expect(lines).toContain(`What to fix (${o.fixes.length})`);
+    for (const f of o.fixes) expect(text, f.id).toContain(f.wrong);
+    for (const n of o.core) {
+      expect(lines, n.id).toContain(`    healthy: ${n.healthy}`);
+      expect(lines, n.id).toContain(`    when off: ${n.feels}`);
+      expect(lines, n.id).toContain(`    lever: ${n.lever}`);
+      expect(lines, n.id).toContain(`    base: ${n.values[0]!.note}`);
     }
-    expect(lines.some((l) => l.startsWith('To look at:'))).toBe(false);
+    for (const c of o.coverage) expect(text, c.id).toContain(`${c.label} (`);
+    const infos = r.issues.filter((i) => i.severity === 'info');
+    expect(lines).toContain(`Also noted (${infos.length})`);
+    for (const i of infos) expect(lines, i.id).toContain(`  - base ${i.message}`);
   });
 
-  it('says one finding, and no findings, in the singular', async () => {
+  it('says nothing to fix when there is nothing, and keeps a fix without a feel line to two lines', async () => {
     const r = await analyze(JUMP, 10);
+    // A report without its overview (one of version 2) gets one built from its modes and findings.
+    const clean = renderSummary({ ...r, issues: [], overview: undefined });
+    expect(clean).toContain('Nothing to fix.');
+    expect(clean).not.toContain('What to fix');
+    expect(clean).not.toContain('Also noted');
     const info = r.issues.find((i) => i.severity === 'info')!;
-    expect(renderSummary({ ...r, issues: [info] })).toContain('To look at: 1 more finding (--verbose lists them');
-    expect(renderSummary({ ...r, issues: [] })).toContain('No findings.');
-    // A finding with no feel line keeps its other two lines.
-    const bare = renderSummary({ ...r, issues: [{ ...info, severity: 'warn', feel: undefined }] }).split('\n');
-    const at = bare.indexOf(`  ▲ base ${info.message}`);
+    const bare = renderSummary({ ...r, issues: [{ ...info, severity: 'warn', feel: undefined }], overview: undefined }).split('\n');
+    expect(bare).toContain('What to fix (1)');
+    const at = bare.indexOf(`  1 ▲ ${info.message} [base]`);
+    expect(at).toBeGreaterThan(0);
     expect(bare[at + 1]).toBe(`      change: ${info.knob}`);
   });
 
-  it('prints the prospect: the feature, each chain, each mechanic', async () => {
-    const lines = renderSummary(await analyze(JUMP, 10)).split('\n');
-    expect(lines).toContain('  prospect: 0% of the steps are played after the result is decided, 3.33% with hope, 0% with 100× still possible');
-    expect(lines).toContain('    feature: decided, 8 in 10 pay 50× to 50× (median 50×), the best 10% take 10.0%, 100% pay half of the mean or more');
-    expect(lines).toContain('    chain Reel: 2 links, one more after link 1 in 100%, news rising');
-    // The reels pay nothing: no feel word, the role says what they do.
-    expect(lines).toContain('    mechanic reels: pace, 66.7% of the steps, 0% of the money, 99.8% of the news');
-    expect(lines.find((l) => l.startsWith('    mechanic base:'))).toMatch(/^ {4}mechanic base: floor, explosive, 33.3% of the steps, 100% of the money/);
-    expect(lines.find((l) => l.includes('type of round'))).toMatch(/^ {2}1 type of round \(/);
+  it('measures the prospect the report folds away: the feature, each chain, each mechanic', async () => {
+    const p = (await analyze(JUMP, 10)).modes[0]!.prospect!;
+    expect(p.deadSteps).toBe(0);
+    expect(p.hopeTime).toBeCloseTo(1 / 30, 6);
+    expect(p.feature).toMatchObject({ feel: 'decided', p10: 50, median: 50, p90: 50 });
+    expect(p.chains.find((c) => c.name === 'Reel')).toMatchObject({ meanLinks: 2, trend: 'rising' });
+    // The reels pay nothing: their role says what they do.
+    expect(p.channels.find((c) => c.mechanic === 'reels')).toMatchObject({ role: 'pace', money: 0 });
+    expect(p.channels.find((c) => c.mechanic === 'base')).toMatchObject({ role: 'floor', feel: 'explosive', money: 1 });
   });
 
-  it('prints a pair of mechanics when they stack or trade, not when they add', async () => {
+  it('sorts a pair of mechanics into stack, trade or add', async () => {
     const pair = (a: number, b: number, k: number): ScriptRound[] => Array.from({ length: k }, () => ({ w: 1, steps: [['Wilds', `w${a > 0 ? 1 : 0}`, a, 'wilds'], ['Coins', 'end', a + b, 'coins']] as ScriptStep[] }));
-    const stack = renderSummary(await analyze([...pair(0, 0, 15), ...pair(10, 10, 15)], 20));
-    expect(stack).toContain('    wilds and coins stack (correlation 1, 50.0% of the variance)');
-    const add = renderSummary(await analyze([...pair(0, 0, 8), ...pair(10, 0, 8), ...pair(0, 10, 8), ...pair(10, 10, 8)], 20));
-    expect(add).not.toContain('wilds and coins');
+    const stack = (await analyze([...pair(0, 0, 15), ...pair(10, 10, 15)], 20)).modes[0]!.prospect!.pairs;
+    expect(stack).toHaveLength(1);
+    expect(stack[0]).toMatchObject({ a: 'wilds', b: 'coins', verdict: 'stack' });
+    expect(stack[0]!.correlation).toBeCloseTo(1, 9);
+    expect(stack[0]!.varianceShare).toBeCloseTo(0.5, 9);
+    const add = (await analyze([...pair(0, 0, 8), ...pair(10, 0, 8), ...pair(0, 10, 8), ...pair(10, 10, 8)], 20)).modes[0]!.prospect!.pairs;
+    expect(add[0]?.verdict ?? 'add').toBe('add');
   });
 });
 
@@ -628,17 +663,24 @@ describe('analyze --reader and --verbose', () => {
     try {
       expect(await runAnalyze({ dir, out, sessions: '0', reader, paint })).toBe(0);
       const plain = String(log.mock.calls[0]![0]);
-      expect(plain).toContain('    chain Refill: 1.5 links, one more after link 1 in 40.0%, news ');
-      expect(plain).toMatch(/ {4}mechanic refill: \w+/);
-      expect(plain).toMatch(/To look at: \d+ more findings? \(--verbose lists them/);
+      // The reader of the file names the chain and the mechanic: the report holds them.
+      const saved = JSON.parse(readFileSync(join(out, 'report.json'), 'utf8')) as AnalysisReport;
+      const refill = saved.modes[0]!.prospect!.chains.find((c) => c.name === 'Refill')!;
+      expect(refill.meanLinks).toBeCloseTo(1.5, 9);
+      expect(refill.links[0]!.next).toBeCloseTo(0.4, 9);
+      expect(saved.modes[0]!.prospect!.channels.map((c) => c.mechanic)).toContain('refill');
+      expect(readFileSync(join(out, 'report.html'), 'utf8')).toContain('Every link of Refill');
+      expect(plain).toMatch(/Also noted: \d+ smaller findings?, in the report\./);
+      expect(plain).not.toContain('    healthy: ');
       expect(plain).not.toMatch(DASHES);
 
       log.mockClear();
       await runAnalyze({ dir, out, sessions: '0', reader, verbose: true, paint });
       const verbose = String(log.mock.calls[0]![0]);
-      expect(verbose).toMatch(/To look at \(\d+\)/);
-      expect(verbose).not.toContain('more finding');
-      expect(verbose).toContain('      feels: ');
+      expect(verbose).toMatch(/Also noted \(\d+\)/);
+      expect(verbose).not.toContain('smaller finding');
+      expect(verbose).toContain('    healthy: ');
+      expect(verbose).toContain('    lever: ');
       expect(verbose.split('\n').length).toBeGreaterThan(plain.split('\n').length);
     } finally {
       log.mockRestore();

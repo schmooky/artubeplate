@@ -45,7 +45,7 @@ stricter rule, which the Hub also accepts. `math from-stake --equalize` repairs 
 | An optional `payoutMultiplier` equals the row's multiplier | `books-payout-mismatch` |
 
 The platform never parses a book, so it cannot check that the events pay the row:
-`artube-math-books`, `scripts/check-books.mjs`. `--no-books-check` skips the books pass: never
+`scripts/check-books.mjs` of this skill. `--no-books-check` skips the books pass: never
 before an upload.
 
 ## RTP

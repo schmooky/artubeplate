@@ -209,8 +209,10 @@ export function sessionMetrics(t: BookTable, b: BeliefRows, o: SessionOptions): 
   let lasting = 0;
   let peakEnd = 0;
   let longest = 0;
+  let noFeature = 0;
   for (let s = 0; s < n; s++) {
     if (!run.bust[s]) lasting++;
+    if (!(run.feel[s * DIM + 9]! > 0)) noFeature++;
     // "A rough model" of peak-end memory: half the largest win (capped at 5 bankrolls), half the result.
     peakEnd += (0.5 * Math.min(run.largest[s]!, 5 * o.bankroll)) / o.bankroll + (0.5 * run.net[s]!) / o.bankroll;
     if (run.seconds[s]! > longest) longest = run.seconds[s]!;
@@ -297,6 +299,7 @@ export function sessionMetrics(t: BookTable, b: BeliefRows, o: SessionOptions): 
     lasting: n ? lasting / n : 0,
     survival,
     peakEnd: n ? peakEnd / n : 0,
+    noFeature: n ? noFeature / n : 0,
     feel,
     archetypes,
   };

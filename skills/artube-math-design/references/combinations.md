@@ -1,8 +1,8 @@
 # Combining mechanics: roles, verdicts, conflicts
 
 Give every mechanic one role, decide for every pair how it pays together, then check the
-conflicts. None of it replaces a measurement. Limits of the findings named here:
-`artube-math-analyze`, `references/issues-to-fixes.md`.
+conflicts. None of it replaces a measurement. The limits of the findings named here are in the footer of every report ("Limits of the smaller
+findings on the round"); set your own with `--feel`.
 
 ## Roles and verdicts
 
@@ -21,7 +21,7 @@ per family: [metric-effects.md](metric-effects.md).
 
 ## Four recipes
 
-Numbers to expect and detail: `docs/guides/FEEL.md`, section 8, of the artubeplate repository.
+What each feel word means: `docs/guides/FEEL.md` of the artubeplate repository.
 
 | Recipe | Example | Feature feels | Findings that warn when it tips over |
 |---|---|---|---|

@@ -114,8 +114,8 @@ function pinRtp(payouts, groups, targetMean) {
 
 One free parameter that moves everything: scaling low payouts adds dead and small rounds, scaling
 high ones fattens the tail. Use it for the last fraction of a point; more than about 1 point away,
-change the design (`artube-math-tune`). Several targets at once: one factor per payout band
-(`artube-math-tune`, `references/linear-targets.md`). Read the RTP from the validator. After any
+change the design. Several targets at once: one factor per payout band
+(`artube-math-analyze`, `references/reweighting.md`). Read the RTP from the validator. After any
 reweighting, belief and prospect numbers are stale: analyze again.
 
 ## The showcase generator

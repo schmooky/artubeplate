@@ -12,7 +12,8 @@ import { FEEL_COLUMNS, type SessionRun } from './sessions';
 import type { BookTable } from './table';
 import type { ModeComparison, ModeReport } from './types';
 
-const COMPARED = ['rtp', 'volatility', 'ldwRate', 'triggerRate', 'teaseRate', 'blankTeaseRate', 'travel', 'letdown', 'delight', 'tingle', 'deadTime', 'lossPerMinute', 'thrillPerStakeLost', 'lasting', 'deadSteps', 'hopeTime', 'dreamTime', 'evenness', 'featureTopShare', 'featureDelivers'];
+// The headline numbers (core.ts) and the details that explain a change in one of them.
+const COMPARED = ['rtp', 'featureShare', 'hitRate', 'realWinRate', 'volatility', 'maxWin', 'tail100', 'triggerRate', 'medianFeatureWin', 'meanFeatureWin', 'dudRate', 'lasting', 'lossPerMinute', 'travel', 'deadSteps', 'hopeTime'];
 
 export interface CompareInput {
   table: BookTable;

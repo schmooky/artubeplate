@@ -40,6 +40,8 @@ export class BooksAccumulator {
     private readonly file: string,
     /** The weights' multipliers in row order, to cross-check books that carry their own. */
     private readonly multipliers?: readonly number[],
+    /** Called with each line that parsed as an object or array (1-based line number): the validator reads the features from it. */
+    private readonly onBook?: (book: unknown, lineNo: number) => void,
   ) {}
 
   private issue(level: Issue['level'], code: string, message: string, line?: number): void {
@@ -75,6 +77,7 @@ export class BooksAccumulator {
     }
     const depth = jsonDepth(value);
     if (depth > LIMITS.jsonDepth) this.issue('error', 'books-depth', `JSON nesting depth ${depth} exceeds ${LIMITS.jsonDepth}.`, lineNo);
+    this.onBook?.(value, lineNo);
 
     // Not a Hub rule, but the contract between the table and the payload. The platform pays the
     // WEIGHTS multiplier; a book that says otherwise would show the player a different win.
