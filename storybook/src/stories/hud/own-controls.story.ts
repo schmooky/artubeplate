@@ -74,7 +74,7 @@ stop();
 
 | Block | What it is |
 | --- | --- |
-| \`ui.spin\` | The round button: play, stop, hold to spin. |
+| \`ui.spin\` | The spin button: play, stop, hold to spin. |
 | \`ui.betPlus\`, \`ui.betMinus\`, \`ui.betStepper\` | The bet ladder. |
 | \`ui.balance\`, \`ui.bet\`, \`ui.win\`, \`ui.totalWin\` | Values: \`.value\` and \`.currency\` are signals. |
 | \`ui.bonusButton\`, \`ui.autoplay\`, \`ui.turbo\` | The buy sheet, autoplay, the speed switch. |

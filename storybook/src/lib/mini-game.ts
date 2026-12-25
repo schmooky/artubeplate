@@ -67,7 +67,7 @@ export class Readout implements ViewHooks {
   private readonly picture: Sprite | null;
   private readonly caption: Text = label('caption', 'Last round');
   private readonly big: Text = label('badge', '×?');
-  private readonly note: Text = label('body', 'Press the round button');
+  private readonly note: Text = label('body', 'Press the spin button');
   private readonly offResize: () => void;
 
   constructor(

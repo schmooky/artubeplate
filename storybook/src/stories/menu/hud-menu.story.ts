@@ -90,7 +90,7 @@ Every \`createSilkMenu\` option (\`mode\`, \`dir\`, \`freeze\`, \`whenBusy\`, \`
       config: {
         rules: [
           { kind: 'heading', id: 'how', text: 'How to play' },
-          { kind: 'steps', id: 'steps', ordered: true, items: ['Choose your bet.', 'Press the round button.', 'The number is how many bets the round paid.'] },
+          { kind: 'steps', id: 'steps', ordered: true, items: ['Choose your bet.', 'Press the spin button.', 'The number is how many bets the round paid.'] },
           { kind: 'text', id: 'fair', text: 'The result of a round is set when it starts. **Malfunction voids all pays and plays.**' },
         ],
       },

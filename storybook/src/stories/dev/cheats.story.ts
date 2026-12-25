@@ -102,7 +102,7 @@ http://localhost:5173/?cheat=base:event:featureStart,base:win:none
       if (mine !== token) return next.destroy();
       mini = next;
       off = next.game.dev?.onRun((run) => ctx.log(`cheat ${run.cheat.id}: row ${run.row}, one of ${run.cheat.rows.length} (${oddsLabel(run.cheat.probability)})${run.started ? '' : ', armed for the next round'}`));
-      ctx.log(launchCheat ? `started with ?cheat=${launchCheat}: press the round button, the first round is that cheat` : 'game.dev is ready');
+      ctx.log(launchCheat ? `started with ?cheat=${launchCheat}: press the spin button, the first round is that cheat` : 'game.dev is ready');
     };
     await start();
 

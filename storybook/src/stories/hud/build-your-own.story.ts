@@ -74,7 +74,7 @@ from \`@artubeplate/core/hud\` replace it: each is a canvas Container wired to t
 (\`game.hud.ui\`), placed by a \`BlockLayout\`.
 
 - **Balance and win** at the top left, or across the top when upright.
-- **The bet stepper** at the bottom left, or over the round button when upright.
+- **The bet stepper** at the bottom left, or over the spin button when upright.
 - **Autoplay, spin, speed** in a column on the right, or a row at the bottom when upright.
 - **Menu** at the top right (top left upright), **buy** at the left (top right upright).
 
