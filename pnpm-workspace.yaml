@@ -8,6 +8,9 @@ packages:
   # workspace member so it dev-links the local @artubeplate/core; the scaffolder rewrites
   # its `workspace:*` dep to the published version on copy.
   - 'packages/create-artubeplate/template'
+  # The lines game: what `npm create artubeplate -- --math <a lines math>` scaffolds. It takes its
+  # sounds, locale files and thumbnails from the template beside it (template-lines/shared.json).
+  - 'packages/create-artubeplate/template-lines'
   # The storybook site: every piece of the kit alone on a page, with its docs. Runs the core from
   # source (no dist build), deploys as a static site.
   - 'storybook'

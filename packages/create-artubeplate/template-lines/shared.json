@@ -1,0 +1,5 @@
+{
+  "from": "../template",
+  "paths": ["raw-assets", "src/locales", "thumbnails"],
+  "withoutKeys": { "src/locales": "math." }
+}

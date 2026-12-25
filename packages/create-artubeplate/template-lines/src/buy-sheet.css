@@ -1,0 +1,37 @@
+/* The buy sheet and its confirm step in the game's look: the ground, paper type, hard strokes,
+   no corners, and the lime button with olive type. The kit's skin draws them as white cards with
+   a green button; these rules restyle them from outside. The inks are src/theme.ts's. */
+#FeatureBuyWindow {
+  --ground: #0c0e09;
+  --rule: #2b3020;
+  --dust: #8a917a;
+  --paper: #f3f6e8;
+  --lime: #dcfa43;
+  --olive: #2e3b00;
+}
+
+/* The three panels: the bet box, a mode's card, the confirm box. */
+#FeatureBuyWindow .FeatureBuyAmountHolder,
+#FeatureBuyWindow .FeatureBuyGridCard,
+#FeatureBuyWindow .FeatureBuyConfirmBox { border-radius: 0; box-shadow: none; }
+#FeatureBuyWindow .FeatureBuyAmountHolder,
+#FeatureBuyWindow .FeatureBuyGridCard__inner,
+#FeatureBuyWindow .FeatureBuyConfirmBox__inner { border: 2px solid var(--paper); border-radius: 0; background: var(--ground); color: var(--paper); }
+#FeatureBuyWindow .FeatureBuyGridCard__image,
+#FeatureBuyWindow .FeatureBuyConfirmBox__image { border-radius: 0; }
+
+/* Type on the dark panels. */
+#FeatureBuyWindow .FeatureBuyGridCard__description,
+#FeatureBuyWindow .FeatureBuyGridCard__description--value { color: var(--paper); }
+#FeatureBuyWindow .FeatureBuyGridCard__description--volatility { color: var(--dust); font-style: normal; }
+
+/* The bet steppers: stroked squares. */
+#FeatureBuyWindow .FeatureBuyAmountChanger { border: 2px solid var(--paper); border-radius: 0; background: var(--ground); color: var(--paper); }
+#FeatureBuyWindow .FeatureBuyAmountChanger:hover:not(:disabled) { background: var(--rule); }
+
+/* The buttons that spend: lime with olive type. BACK stays on the ground. */
+#FeatureBuyWindow .FeatureBuyGridCard__button,
+#FeatureBuyWindow .FeatureBuyConfirmBox__button--accept { border-radius: 0; background: var(--lime); color: var(--olive); }
+#FeatureBuyWindow .FeatureBuyConfirmBox__cta-container { border-top: 2px solid var(--paper); }
+#FeatureBuyWindow .FeatureBuyConfirmBox__button--dismiss { background: var(--ground); color: var(--paper); }
+#FeatureBuyWindow .FeatureBuyConfirmBox__button--dismiss:hover { background: var(--rule); filter: none; }

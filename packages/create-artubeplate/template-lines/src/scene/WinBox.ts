@@ -1,0 +1,125 @@
+// The win box: what the round has won so far. It is not on screen until the round wins. Then it
+// comes up over the board's bottom edge and counts up to each new total. An amount and nothing
+// else. The amounts are the book's and the platform's: this only shows them.
+
+import { Container } from 'pixi.js';
+import { SilkGraphics } from 'pixi-silk';
+import { tweens, type Timeline } from '@artubeplate/core/motion';
+import type { Box } from '../layout';
+import type { Pace } from '../pace';
+import { INK } from '../theme';
+import { HUD } from '../timing';
+import { type } from './type';
+
+/** The plate is at least this wide, and this much wider than what is written on it. */
+const MIN = 260;
+const PAD = 72;
+
+export class WinBox extends Container {
+  private readonly plate = new SilkGraphics();
+  private readonly amount = type('', 64, INK.olive, { tabularNumbers: true });
+  /** The value on show, and the tween's own number (one object for the game's life). */
+  private readonly counter = { value: 0 };
+  private shown = '';
+  private format: (n: number) => string = String;
+  private run: Timeline | null = null;
+  private box: Box = { x: 0, y: 0, w: 0, h: 0 };
+  private plateW = 0;
+
+  constructor(private readonly pace: Pace) {
+    super({ label: 'win-box' });
+    this.addChild(this.plate, this.amount);
+    this.visible = false;
+  }
+
+  /** The money formatter (the HUD's: the session's currency, rounded down). */
+  setFormat(format: (n: number) => string): void {
+    this.format = format;
+  }
+
+  /** Stand in the middle of `box`. */
+  layout(box: Box): void {
+    this.box = box;
+    this.position.set(box.x + box.w / 2, box.y + box.h / 2);
+    this.amount.maxWidth = box.w - PAD - 40;
+    this.fit();
+  }
+
+  /** A new spin: nothing won yet, nothing on screen. */
+  clear(): void {
+    this.run?.kill();
+    this.run = null;
+    this.counter.value = 0;
+    this.write('');
+    this.visible = false;
+    this.scale.set(1);
+  }
+
+  /** The amount on show, in money. */
+  get value(): number {
+    return this.counter.value;
+  }
+
+  /** A win has landed: come up if this is the first, then count to `value` (money). Resolves when the number has landed. */
+  countTo(value: number): Promise<void> {
+    this.run?.progress(1);
+    if (value === this.counter.value) {
+      this.set(value);
+      return Promise.resolve();
+    }
+    const first = !this.visible;
+    const tl = tweens.timeline({ paused: true });
+    // Sized for the number it is counting to, so the plate does not grow under the digits.
+    this.fit(this.format(value));
+    this.visible = true;
+    if (first) {
+      this.write(this.format(this.counter.value));
+      tl.fromTo(this.scale, { x: 1, y: 0 }, { x: 1, y: 1, duration: HUD.boxIn, ease: 'power3.out' }, 0);
+    }
+    tl.to(this.counter, { value, duration: HUD.count, ease: HUD.countEase, onUpdate: () => this.write(this.format(this.counter.value)) }, 0)
+      .call(() => this.write(this.format(value)), [], HUD.count)
+      .fromTo(this.scale, { x: 1.1, y: 1.1 }, { x: 1, y: 1, duration: HUD.punch, ease: 'power3.out', immediateRender: false }, HUD.count);
+    this.run = tl;
+    return this.pace.play(tl).then(() => {
+      if (this.run !== tl) return;
+      this.run = null;
+      this.fit();
+    });
+  }
+
+  /** Show `value` at once (a resumed round, the platform's final amount). Nothing won: not on screen. */
+  set(value: number): void {
+    this.run?.kill();
+    this.run = null;
+    this.counter.value = value;
+    this.write(value > 0 ? this.format(value) : '');
+    this.visible = value > 0;
+    this.scale.set(1);
+    this.fit();
+  }
+
+  /** A number that counts writes its text only when the text changes. */
+  private write(text: string): void {
+    if (text === this.shown) return;
+    this.shown = text;
+    this.amount.text = text;
+  }
+
+  /** Size the plate to the amount on it (or to `upTo`, the amount it is about to show). */
+  private fit(upTo?: string): void {
+    // Tabular digits: a string of the same length is as wide. About 0.6 em a character at this weight.
+    const digits = Math.max(this.shown.length, upTo?.length ?? 0);
+    const want = Math.max(MIN, digits * this.amount.fontSize * 0.6 + PAD);
+    const w = Math.min(Math.max(MIN, this.box.w), Math.ceil(want / 8) * 8);
+    if (w === this.plateW) return;
+    this.plateW = w;
+    this.paint();
+  }
+
+  private paint(): void {
+    const w = this.plateW;
+    const h = this.box.h;
+    if (!w || !h) return;
+    this.plate.clear().rect(-w / 2, -h / 2, w, h).fill(INK.lime).rect(-w / 2, -h / 2, w, h).stroke({ width: 5, color: INK.ground, alignment: 'inside' });
+  }
+}

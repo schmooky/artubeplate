@@ -133,6 +133,46 @@ importers:
         specifier: ^8.4.6
         version: 8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)
 
+  packages/create-artubeplate/template-lines:
+    dependencies:
+      '@artube/loader':
+        specifier: ^2.1.2
+        version: 2.1.2
+      '@artubeplate/core':
+        specifier: workspace:*
+        version: link:../../core
+      '@fontsource-variable/stack-sans-notch':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@open-slot-ui/core':
+        specifier: ^0.18.5
+        version: 0.18.5
+      '@open-slot-ui/dom':
+        specifier: ^0.18.12
+        version: 0.18.12
+      '@schmooky/zvuk':
+        specifier: ^2.0.1
+        version: 2.0.1
+      pixi-reels:
+        specifier: ^7.0.2
+        version: 7.0.2(pixi-marrow@1.1.0(pixi-silk@1.6.0(pixi.js@8.24.0))(pixi.js@8.24.0))(pixi-silk@1.6.0(pixi.js@8.24.0))(pixi.js@8.24.0)
+      pixi-silk:
+        specifier: ^1.6.0
+        version: 1.6.0(pixi.js@8.24.0)
+      pixi.js:
+        specifier: ^8.24.0
+        version: 8.24.0
+    devDependencies:
+      '@assetpack/core':
+        specifier: ^1.7.0
+        version: 1.7.0(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2)
+      typescript:
+        specifier: ^7.1.2
+        version: 7.1.2
+      vite:
+        specifier: ^8.4.6
+        version: 8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)
+
   storybook:
     dependencies:
       '@artube/loader':
