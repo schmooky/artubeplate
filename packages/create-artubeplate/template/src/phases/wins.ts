@@ -6,7 +6,7 @@ import type { Cascade, Cell, WaysWin } from '../game/model';
 import { lookOf } from '../theme';
 import { CASCADE } from '../timing';
 import { count, times } from '../scene/type';
-import { money, type Ctx } from './types';
+import { money, running, type Ctx } from './types';
 
 /** "§ × 4 · 12 WAYS · ×2 · 2.40" */
 export function describe(ctx: Ctx, win: WaysWin, multiplier: number): string {
@@ -27,7 +27,6 @@ export async function showWins(ctx: Ctx, c: Cascade): Promise<void> {
   const scene = ctx.view;
   const { pace, board } = scene;
   const cells = winningCells(c);
-  const bet = ctx.round?.bet ?? 0;
   const first = c.wins[0];
   ctx.audio?.play('winline', { bus: 'wins' });
   scene.ways.showWinning(
@@ -36,7 +35,7 @@ export async function showWins(ctx: Ctx, c: Cascade): Promise<void> {
   );
   if (first) scene.winBar.detail(describe(ctx, first, c.multiplier));
   const at = board.middleOf(cells);
-  await Promise.all([board.light(cells), board.stamp.show(money(ctx, c.win), at.x, at.y, board.size.w), scene.winBar.countTo(c.roundWin * bet)]);
+  await Promise.all([board.light(cells), board.stamp.show(money(ctx, c.win), at.x, at.y, board.size.w), scene.winBar.countTo(running(ctx, c.roundWin))]);
   await pace.beat(CASCADE.hold, CASCADE.floor);
   // More than one win: each gets its line, a beat apiece.
   const more = c.wins.slice(1, 1 + CASCADE.maxExtra);
