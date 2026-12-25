@@ -457,6 +457,8 @@ await silk.addBundle(bundle, (_url, page) => loadAtlasPage(pages[`./i18n/${page.
 
 ## Changing the font everywhere
 
+The studio theme file names the family, loads its files and checks its glyphs: [THEME.md](./THEME.md).
+
 `font` sets the HUD theme's family and calls `configureTypography({ fontFamily })`. To give the
 bar another family than the canvas, set `config.spec.theme.type.family`. It wins for the bar.
 

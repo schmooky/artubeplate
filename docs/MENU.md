@@ -244,6 +244,7 @@ Space, Home, End). Each section remembers where it was scrolled.
 ## Theming
 
 Change tokens. A token you leave out keeps its value from `DEFAULT_MENU_THEME`.
+The studio theme file sets the colours, the radius, the font and the motion for you: [THEME.md](./THEME.md).
 
 ```ts
 createSilkMenu(stage, {

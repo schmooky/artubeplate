@@ -49,6 +49,8 @@ The canvas menu is a separate piece: [MENU.md](./MENU.md).
 
 ## Options
 
+The studio theme file sets `press`, `hover` and `spinRate` for you: [THEME.md](./THEME.md).
+
 | `paint.theme` | Default | What it does |
 | --- | --- | --- |
 | `press` | `0.94` | Scale of a pressed button. 1: no squash. |

@@ -62,6 +62,7 @@ new IntroScene({ cards, theme: { look: 'framed', accent: 0x7fd6ff } });
 ## The theme
 
 A theme is a look plus your changes to it. Every field is optional.
+The studio theme file stands under it: [THEME.md](./THEME.md).
 
 | Field | What it sets | Default (`plate`) |
 | --- | --- | --- |

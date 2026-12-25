@@ -25,6 +25,8 @@ export interface MiniGameOptions {
   modes?: 'all' | 'base';
   /** Merged over the mini game's config. */
   config?: Partial<GameConfig>;
+  /** The studio theme, compiled (`compileTheme` of `@artubeplate/core/theme`). */
+  theme?: Options['theme'];
   paint?: Options['paint'];
   /** `own`: the stock bar is off and the story lays out its own (stories/hud/build-your-own). */
   bar?: Options['bar'];
@@ -171,6 +173,7 @@ export async function startMiniGame(ctx: Pick<StoryContext, 'host' | 'mathUrl' |
     sceneHost,
     hudHost,
     mock: { math: options.modes === 'base' ? () => baseModeOnly(ctx.mathUrl) : ctx.mathUrl, balance: 1000, ...options.mock },
+    ...(options.theme ? { theme: options.theme } : {}),
     ...(options.paint !== undefined ? { paint: options.paint } : {}),
     ...(options.bar ? { bar: options.bar } : {}),
     ...(options.dev !== undefined ? { dev: options.dev } : {}),
