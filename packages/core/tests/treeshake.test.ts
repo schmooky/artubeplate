@@ -37,7 +37,9 @@ async function bundle(entry: string, mock = false): Promise<string> {
     root: FIXTURES,
     configFile: false,
     logLevel: 'silent',
-    define: { __ARTUBEPLATE_MOCK__: JSON.stringify(mock) },
+    // the two constants the artubeplate Vite plugin defines: a build for Artube has both false
+    // (the test kit has its own proof in bridge-production.test.ts)
+    define: { __ARTUBEPLATE_MOCK__: JSON.stringify(mock), __ARTUBEPLATE_TEST__: 'false' },
     build: { write: false, rollupOptions: { input: join(FIXTURES, entry) } },
   })) as Rollup.RollupOutput | Rollup.RollupOutput[];
   return (Array.isArray(result) ? result : [result])
