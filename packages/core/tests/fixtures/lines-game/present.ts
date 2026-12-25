@@ -42,7 +42,7 @@ const BIG_WIN_X = 15;
  * review, a dev build: docs/TESTING.md). The skip matrix presses skip inside each of these, and
  * the TRC audit reads them: the free spins announcer, the counter, the total win.
  */
-const step = <R>(ctx: Ctx, kind: string, work: Promise<R>, data?: Record<string, unknown>): Promise<R> => (ctx.timeline ? ctx.timeline.during(kind, work, data) : work);
+const step = <R>(ctx: Ctx, kind: string, work: Promise<R>, data?: Record<string, unknown>): Promise<R> => ctx.step(kind, work, data);
 
 export function makePresentPhases(deps: PresentDeps): Phase<SpinModel, Scene, unknown>[] {
   const cue = (ctx: Ctx): void => ctx.audio?.play('winline', { bus: 'wins' });

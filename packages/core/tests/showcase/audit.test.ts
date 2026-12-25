@@ -75,7 +75,7 @@ describe('the default rules', () => {
   });
 });
 
-describe('a skip and the steps after it', () => {
+describe('a skip and the step it was pressed in', () => {
   // A round made by hand: a slam at 100 ms, then whatever `rest` puts between it and the end.
   const round = (rest: Array<[number, TimelineEventBody]>, end: number): Timeline => {
     const body: Array<[number, TimelineEventBody]> = [
@@ -92,16 +92,24 @@ describe('a skip and the steps after it', () => {
   ];
   const skipRule = (t: Timeline) => auditTimeline(t).results.find((r) => r.id === 'skip.honoured')!;
 
-  it('five short cascades and a short card after one slam pass, however long they are together', () => {
-    const steps = [...step(1, 'reels', 50, 350), ...[0, 1, 2, 3, 4].flatMap((i) => step(2 + i, 'cascade', 350 + i * 300, 650 + i * 300)), ...step(7, 'bigwin', 1850, 2900)];
-    // 2,800 ms from the slam to the end: over the limit as a whole, and no step of it is
-    expect(skipRule(round(steps, 2900)).status).toBe('pass');
+  it('the step it was pressed in ends soon, and the steps after it take as long as they like', () => {
+    // The slam lands the reels at 350 ms. The cascades and a card of 2.6 s play at their own pace.
+    const steps = [...step(1, 'reels', 50, 350), ...[0, 1, 2].flatMap((i) => step(2 + i, 'cascade', 350 + i * 900, 1250 + i * 900)), ...step(5, 'bigwin', 3050, 5650)];
+    expect(skipRule(round(steps, 5650)).status).toBe('pass');
   });
 
-  it('one step that goes on past the limit fails, and is named', () => {
-    const result = skipRule(round([...step(1, 'reels', 50, 350), ...step(2, 'bigwin', 350, 2900)], 2900));
+  it('a step that goes on past the limit after the press fails, and is named', () => {
+    const result = skipRule(round([...step(1, 'reels', 50, 2700), ...step(2, 'wins', 2700, 2900)], 2900));
     expect(result.status).toBe('fail');
-    expect(result.findings[0]!.message).toContain('"bigwin" went on for 2,550 ms');
+    expect(result.findings[0]!.message).toContain('"reels" went on for 2,600 ms');
+  });
+
+  it('pressed between two steps, the next step is the one that must end soon', () => {
+    // A press at 100 ms, the next step from 400 ms: 2.3 s of it is over the limit.
+    const slow = skipRule(round([...step(1, 'wins', 400, 2700), ...step(2, 'cascade', 2700, 2900)], 2900));
+    expect(slow.status).toBe('fail');
+    expect(slow.findings[0]!.message).toContain('"wins" went on for 2,300 ms');
+    expect(skipRule(round([...step(1, 'wins', 400, 900), ...step(2, 'bigwin', 900, 5000)], 5000)).status).toBe('pass');
   });
 
   it('a game that marks no steps is measured as a whole', () => {

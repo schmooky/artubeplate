@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { formatAmount, type CurrencySpec } from '@open-slot-ui/core';
-import { FSM, defaultPhases, InstantTicker, TurboClock, exactMoney, nextRoundPrice, type PhaseContext } from '../src/engine/index';
+import { FSM, defaultPhases, InstantTicker, TurboClock, exactMoney, nextRoundPrice, type PhaseContext, makeStep } from '../src/engine/index';
 import { RootStore } from '../src/stores/index';
 import { MockRgs } from '../src/rgs/MockRgs';
 import { normalizeSession, type RoundResponse, type SessionResponse } from '../src/rgs/protocol';
@@ -73,6 +73,7 @@ async function round(o: { currency: string; unit: number; balance: number; bets:
     round: null,
     recover: async () => {},
     afterRound: async () => {},
+    step: makeStep({ endStep() {} }),
   };
   fsm.bind(ctx);
   await fsm.transition('idle');

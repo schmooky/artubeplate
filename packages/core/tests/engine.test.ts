@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll, vi } from 'vitest';
-import { FSM, defaultPhases, InstantTicker, TurboClock, playGuarded, type PhaseContext, type Phase, type GameRound } from '../src/engine/index';
+import { FSM, defaultPhases, InstantTicker, TurboClock, playGuarded, type PhaseContext, type Phase, type GameRound, makeStep } from '../src/engine/index';
 import { RootStore } from '../src/stores/index';
 import { MockRgs } from '../src/rgs/MockRgs';
 import { mockHud } from '../src/testing/index';
@@ -40,6 +40,7 @@ async function rig(opts: { network?: RgsTransport; present?: Phase; mock?: Const
     round: null,
     recover: async (r) => void recovered.push(r),
     afterRound: async (r) => void settled.push(r as GameRound),
+    step: makeStep({ endStep() {} }),
   };
   fsm.bind(ctx);
   await fsm.transition('idle');

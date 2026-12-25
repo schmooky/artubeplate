@@ -661,7 +661,7 @@ export function buildSlotRules({ slot: given, modes, names, title, featureRules,
         (a.advanced === false ? '' : ` ADVANCED adds the stops: ${stops.join('; ')}.`) +
         (a.advanced !== false && a.requireLimits ? ' A loss limit and a single win limit must be set before a run can start.' : '') +
         ' A run also ends when the balance cannot pay the next round. Through a run the autoplay button shows a stop square with the rounds left: press it to end the run.' +
-        (x.slamStop ? ' The spin button only hurries the round in play.' : ''),
+        (x.slamStop ? ' The spin button only hurries the animation in play.' : ''),
     });
   }
   if (buyMenu.length) controls.push({ term: 'BUY BONUS', text: `The BUY BONUS button opens the buy menu: ${buyMenu.join('; ')}. A confirmation is asked before a purchase.` });

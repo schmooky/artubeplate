@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeAll, afterEach } from 'vitest';
 import { ArtubeRgsClient, type HubConnectionLike } from '../src/rgs/ArtubeRgsClient';
 import { MockRgs } from '../src/rgs/MockRgs';
 import { RgsError, RGS_ERRORS } from '../src/rgs/errors';
-import { FSM, defaultPhases, InstantTicker, TurboClock, type PhaseContext } from '../src/engine/index';
+import { FSM, defaultPhases, InstantTicker, TurboClock, type PhaseContext, makeStep } from '../src/engine/index';
 import { RootStore } from '../src/stores/index';
 import { mockHud } from '../src/testing/index';
 import type { LoadedArtifact } from '../src/math/artifact';
@@ -273,6 +273,7 @@ async function spinFailingWith(errorId: number | 'no-answer' | 'lost') {
     round: null,
     recover: async (reason, o) => void recovered.push({ reason, ...(o?.notice ? { notice: o.notice.title } : {}) }),
     afterRound: async () => {},
+    step: makeStep({ endStep() {} }),
   };
   fsm.bind(ctx);
   await fsm.transition('idle');

@@ -11,6 +11,7 @@ import type { TurboState } from './turbo';
 import type { HudPort } from './hud-port';
 import type { GameRound, InterpretBook } from './round';
 import type { RoundTimeline } from '../testing/timeline';
+import type { RunStep } from './step';
 
 /** A fixed value or a per-voice random spread (`{ base, jitter }`). */
 export type AudioValue = number | { base?: number; jitter?: number };
@@ -88,8 +89,24 @@ export interface PhaseContext<T = unknown, V = unknown, P = unknown> {
   /** Called by Settle after each round (history, free-rounds bookkeeping). */
   readonly afterRound: (round: GameRound<T, P>) => Promise<void>;
   /**
-   * The round's timeline, while it is being recorded (tests, a dev build); else undefined. Name
-   * your own moments on it: `const end = ctx.timeline?.step('wins'); … end?.()`. docs/TESTING.md
+   * Play one step of the round: one thing the player watches, such as the reels landing, a win
+   * or a card. A step is what a press skips. The round button, the spacebar, or a tap in a bonus
+   * that allows it hurries the step in play to its end, and the next step plays at its own pace
+   * (Artube TRC 61: a press may only fast-forward the current animation). Write the round as
+   * steps, one after another:
+   *
+   *   await ctx.step('reels', () => scene.land(model.board));
+   *   await ctx.step('wins', () => scene.showWins(model.wins), { count: model.wins.length });
+   *
+   * `kind` names the step on the round's timeline when one is recorded (tests, the review),
+   * `data` goes with it. Inside a step use `ctx.turbo.delay` and your own skip hook
+   * (`slamStop`) as before. docs/STEPS.md
+   */
+  readonly step: RunStep;
+  /**
+   * The round's timeline, while it is being recorded (tests, a dev build); else undefined. A
+   * mark that is not a step of its own goes here: `const end = ctx.timeline?.step('spin'); … end?.()`.
+   * docs/TESTING.md
    */
   readonly timeline?: RoundTimeline;
 }

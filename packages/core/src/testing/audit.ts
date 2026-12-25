@@ -382,7 +382,7 @@ const autoplayNeverWaits: AuditRule = {
 
 const skipHonoured: AuditRule = {
   id: 'skip.honoured',
-  title: 'After a skip, no step left of the part it was pressed in lasts longer than the limit.',
+  title: 'After a skip, the step it was pressed in ends within the limit.',
   source: 'TRC Spin: Spin, slam-stop, spacebar ("Use ctx.turbo.delay for every pause")',
   assumes: 'skipHonouredMs (2 000 ms): the TRC names no time for a slam-stop',
   check({ rounds, limits, timeline, minRoundMs }) {
@@ -391,14 +391,16 @@ const skipHonoured: AuditRule = {
     for (const r of rounds) {
       for (const at of r.skips) {
         checked++;
-        // What ends the part a skip belongs to: the round, a bonus's edge, the next spin inside the
-        // round (a free spin, a respin: `ctx.turbo.spin()`), or a wait for the player. A game may
-        // hurry the whole bonus after one skip or only the spin it was pressed in: both pass.
+        // A skip is one press for one step (`ctx.step`): it ends with the first step to end after
+        // it. With no step left, what ends it is the round, a bonus's edge, the next spin inside
+        // the round (a free spin, a respin: `ctx.turbo.spin()`), or a wait for the player. The
+        // steps after that play at their own pace and are not this rule's to time.
         const pressed = r.events.findIndex((e) => e.type === 'turbo' && e.what === 'skip' && e.t === at);
         const boundary = r.events.find(
           (e, i) =>
             e.t >= at &&
             (e.type === 'round:end' ||
+              (e.type === 'step' && e.edge === 'end' && i > pressed) ||
               (e.type === 'turbo' && e.what === 'feature' && e.t > at) ||
               (e.type === 'turbo' && e.what === 'spin' && i > pressed) ||
               (e.type === 'notice' && !e.busy && e.actions.length > 0) ||
@@ -408,10 +410,9 @@ const skipHonoured: AuditRule = {
         // A market's minimum round time is not the game's to skip.
         const floor = minRoundMs > 0 ? Math.max(0, r.start + minRoundMs - at) : 0;
         const allowed = limits.skipHonouredMs + floor;
-        // The part is cut where a step starts or ends, and each piece has the limit: a hurried spin
-        // of five cascades and a win card is five short steps and a short card, however long they
-        // are together (the math decides how many there are). A pause that ignores the skip is one
-        // long piece. A game that marks no steps has one piece: the whole part.
+        // Pressed between two steps, the wait for the next one and that step are two pieces, and
+        // each has the limit. A pause that ignores the skip is one long piece. A game that marks
+        // no steps has one piece: the whole part.
         const cuts = [at, ...r.events.filter((e) => e.type === 'step' && e.t > at && e.t < until).map((e) => e.t), until];
         let worst = { from: at, to: until, took: 0 };
         for (let i = 1; i < cuts.length; i++) {

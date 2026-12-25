@@ -70,12 +70,12 @@ A scenario no row fits is an error.
 ## Mark your steps
 
 ```ts
-const end = ctx.timeline?.step('wins');
-await scene.showWins(lines);
-end?.();
+await ctx.step('wins', () => scene.showWins(lines), { count: lines.length });
 ```
 
-`ctx.timeline` is undefined in a release build, so keep the work outside the optional call.
+A step is named on the timeline and is what one press skips: [STEPS.md](STEPS.md). A stretch that
+holds other steps is a mark: `const end = ctx.timeline?.step('spin'); ... end?.()`. `ctx.timeline`
+is undefined in a release build, so keep the work outside the optional call.
 
 ## Review every round on video
 

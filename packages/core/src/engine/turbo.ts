@@ -3,6 +3,11 @@
 // spin/anim durations, so turbo shortens them and a slam-stop (`skipRequested`) resolves them
 // instantly, with ZERO game logic. Compliance waits (minimumRoundDuration) use `ctx.ticker`,
 // NOT this, so they're never sped up or skipped.
+//
+// A skip is one press for one step. It hurries what is on screen until the step in play ends
+// (`ctx.step`, see engine/fsm.ts), or the next spin inside the round starts (`spin()`), or the
+// bonus begins or ends (`feature()`). Then the game plays at its own pace again. A game that
+// marks no steps has one: the spin.
 
 /** Delay multipliers per turbo level: off (1×) / turbo (0.4×) / super (0.12×). */
 export const DEFAULT_TURBO_SPEEDS = [1, 0.4, 0.12];
@@ -17,7 +22,10 @@ export interface TurboState {
    *  rounds. A game's screens should continue by themselves then (`autoContinueMs`). Only the
    *  player's autoplay also shortens animations (see `speed`). */
   readonly autoplay: boolean;
-  /** True once the player slam-stopped this round (delays resolve instantly). */
+  /**
+   * True from a skip until the step it was pressed in ends (delays resolve instantly while it
+   * is). Pressed between two steps, it lasts until the next one ends.
+   */
   readonly skipped: boolean;
   /** A turbo- + autoplay- + slam-stop-aware delay for GAME animations. NOT for compliance waits. */
   delay(ms: number): Promise<void>;
@@ -105,10 +113,16 @@ export class TurboClock implements TurboState {
     if (!on) this.applyWaiting();
   }
 
-  /** A spin boundary inside the round (a free spin, a respin): a waiting change comes in, and
-   *  the pace stays held for the rest of the round. */
+  /** A spin boundary inside the round (a free spin, a respin): a waiting change comes in, the
+   *  pace stays held for the rest of the round, and a skip of the last spin is over. */
   spin(): void {
+    this._skipped = false;
     this.applyWaiting();
+  }
+
+  /** A step of the round has ended (`ctx.step`): the skip that hurried it is used up. */
+  endStep(): void {
+    this._skipped = false;
   }
 
   private applyWaiting(): void {
@@ -153,7 +167,7 @@ export class TurboClock implements TurboState {
     this._freeRounds = active;
   }
 
-  /** Slam-stop: resolve every in-flight delay + make the rest of the round instant. */
+  /** Slam-stop: resolve every delay in flight, and those that start before the step in play ends. */
   skip(): void {
     this._skipped = true;
     const cbs = [...this.pending];

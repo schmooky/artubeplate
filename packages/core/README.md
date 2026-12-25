@@ -82,8 +82,10 @@ After that the core owns the platform rules for the whole session. The full mapp
   refused spin it restores the balance and shows the error. On an unknown outcome it never retries:
   it reconnects and replaces state from `session`.
 - **Present** is yours. `ctx.round` holds the platform's money (`bet`, `stake`, `totalWin`,
-  `multiplier`, `maxWinReached`, `freeRound`) and your model in `ctx.round.data`. Use
-  `ctx.turbo.delay(ms)` for animation timing: turbo shortens it and a slam-stop resolves it.
+  `multiplier`, `maxWinReached`, `freeRound`) and your model in `ctx.round.data`. Write it as
+  steps, `await ctx.step('reels', () => scene.land(board))`: one press of STOP or the spacebar
+  ends the step in play, and the next one plays at its own pace ([docs/STEPS.md](../../docs/STEPS.md)).
+  Use `ctx.turbo.delay(ms)` for animation timing: turbo shortens it and a slam-stop resolves it.
   Call `ctx.turbo.feature(true)` when the bonus starts and `feature(false)` when it ends: the bonus
   then takes the BONUS GAME turbo switch, the core ignores slams in it (unless `bonusSkip`), and
   a slam of the spin that landed the bonus is cleared, so the bonus never plays at slam speed.

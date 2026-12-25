@@ -26,6 +26,7 @@ import type { FreeRoundCampaign, GameModeInfo, SessionResponse } from '../rgs/pr
 import { RootStore } from '../stores/index';
 import { RealTicker, type Ticker } from '../engine/ticker';
 import { TurboClock, type TurboState } from '../engine/turbo';
+import { makeStep } from '../engine/step';
 import { FSM, type AudioPort, type Phase, type PhaseContext, type ViewHooks } from '../engine/fsm';
 import { defaultPhases, SettlePhase } from '../engine/phases';
 import { playGuarded } from '../engine/roundGuard';
@@ -989,6 +990,8 @@ export function createArtubeGame<T = unknown, V = unknown, P = unknown>(options:
       round: null,
       recover,
       afterRound,
+      // One step of the round: named on the timeline when one is recorded, and where a skip ends.
+      step: makeStep(turbo, kit?.roundTimeline),
       ...(kit ? { timeline: kit.roundTimeline } : {}),
     };
     machine.bind(ctx);

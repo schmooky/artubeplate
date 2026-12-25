@@ -4,7 +4,7 @@
 // can see why. Every setting a player can choose, every way to interrupt a run, every way it ends.
 import { describe, it, expect, beforeAll, afterEach } from 'vitest';
 import { createUI, type OpenUI } from '@open-slot-ui/core';
-import { FSM, defaultPhases, InstantTicker, TurboClock, type PhaseContext, type Phase } from '../src/engine/index';
+import { FSM, defaultPhases, InstantTicker, TurboClock, type PhaseContext, type Phase, makeStep } from '../src/engine/index';
 import { RootStore } from '../src/stores/index';
 import { MockRgs } from '../src/rgs/MockRgs';
 import { mockHud, type RecordingHud } from '../src/testing/index';
@@ -107,6 +107,7 @@ async function rig(opts: { balance?: number; betIndex?: number; requireLimits?: 
     round: null,
     recover: async () => {},
     afterRound: async () => {},
+    step: makeStep({ endStep() {} }),
   };
   fsm.bind(ctx);
   await fsm.transition('idle');
