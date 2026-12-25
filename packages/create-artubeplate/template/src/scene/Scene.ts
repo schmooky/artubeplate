@@ -1,8 +1,8 @@
 // The scene: it builds the parts, puts each where ../layout says, and answers the core's hooks.
 // It draws nothing itself and knows nothing about a round; the phases in ../phases drive the parts.
 //
-//   backdrop                 two tones, behind everything (the director's persistent layer)
-//   view (the design)        masthead · ways · free spins counter · board · win bar · trail
+//   backdrop                 one flat tone, behind everything (the director's persistent layer)
+//   view (the design)        masthead · name or free spins counter · multiplier steps · board · win box
 //   shows                    the cards (free spins, total, big win) on the kit's announcer stage
 //
 // View hooks the core calls: `onSpinStart` (the reels start before the server answers),
@@ -22,17 +22,14 @@ import { measureHudStrip } from './hud-strip';
 import { Masthead } from './Masthead';
 import { SpinsCounter } from './SpinsCounter';
 import { Trail, type Mode } from './Trail';
-import { WaysCounter } from './WaysCounter';
-import { WinBar } from './WinBar';
-import { count, type } from './type';
+import { WinBox } from './WinBox';
+import { type } from './type';
 
 export interface SceneOptions {
   title: string;
   facts: Facts;
   /** Money as the bar writes it: the session's currency, rounded down. */
   format: (amount: number) => string;
-  /** The top win in bets, for the masthead (0: not stated). */
-  maxWin: number;
   /** `orientation: 'any'`: a wide screen gets the wide layout. Else the column is all there is. */
   wide: boolean;
   intro: Omit<IntroSceneOptions, 'logo'> | null;
@@ -42,8 +39,7 @@ export class Scene implements ViewHooks {
   readonly pace: Pace;
   readonly board: Board;
   readonly trail: Trail;
-  readonly winBar: WinBar;
-  readonly ways: WaysCounter;
+  readonly winBox: WinBox;
   readonly spins: SpinsCounter;
   readonly shows: Shows;
   readonly facts: Facts;
@@ -78,15 +74,14 @@ export class Scene implements ViewHooks {
     this.grid = gridSize(f.reels, f.rows);
     this.board = new Board({ reels: f.reels, rows: f.rows, ids: f.ids, wild: f.wild, scatter: f.scatter, pace: this.pace, ticker: this.app.ticker, audio: ctx.audio });
     this.trail = new Trail(this.pace);
-    this.winBar = new WinBar(this.pace);
-    this.winBar.setFormat(o.format);
-    this.ways = new WaysCounter(this.pace);
-    this.ways.setTotal(f.ways);
+    this.winBox = new WinBox(this.pace);
+    this.winBox.setFormat(o.format);
     this.spins = new SpinsCounter(this.pace);
-    this.masthead = new Masthead(o.title, [`${f.reels} × ${f.rows}`, `${count(f.ways)} WAYS`, ...(o.maxWin ? [`WIN UP TO ×${count(o.maxWin)}`] : [])]);
-    this.nameTag = type(o.title.toUpperCase(), 30, INK.dust, { anchor: { x: 1, y: 0.5 }, fontWeight: FONT.weight.medium, letterSpacing: 5 });
+    this.masthead = new Masthead(o.title);
+    this.nameTag = type(o.title.toUpperCase(), 30, INK.dust, { anchor: { x: 0, y: 0.5 }, fontWeight: FONT.weight.medium, letterSpacing: 5 });
     this.trail.setValues(f.trail.base, 'base');
-    this.view.addChild(this.masthead, this.nameTag, this.ways, this.spins, this.board, this.winBar, this.trail);
+    // The win box comes up over the board's bottom edge: it is drawn last.
+    this.view.addChild(this.masthead, this.nameTag, this.spins, this.trail, this.board, this.winBox);
 
     this.playArea = hudPlayArea(() => this.host);
     this.director = new SceneDirector(this.app, { speed: () => this.pace.speed });
@@ -111,7 +106,7 @@ export class Scene implements ViewHooks {
   /** A round starts: the reels turn before the server answers. */
   onSpinStart(): void {
     this.newSpin();
-    this.winBar.clear();
+    this.winBox.clear();
     this.board.spin();
   }
 
@@ -149,8 +144,7 @@ export class Scene implements ViewHooks {
     this.pace.reset();
     this.cascade = 0;
     this.trail.reset();
-    this.ways.reset();
-    this.winBar.detail('');
+    this.winBox.detail('');
   }
 
   /** The base game or the free spins: the trail's values, the accent, the backdrop. */
@@ -158,7 +152,7 @@ export class Scene implements ViewHooks {
     if (mode === this.mode) return;
     this.mode = mode;
     this.trail.setValues(mode === 'free' ? this.facts.trail.free : this.facts.trail.base, mode);
-    this.winBar.setMode(mode);
+    this.winBox.setMode(mode);
     this.board.setMode(mode);
     this.backdrop.setMode(mode);
     if (mode === 'base') this.spins.hide();
@@ -185,8 +179,13 @@ export class Scene implements ViewHooks {
       slammed: this.pace.skipped,
       moving: this.board.moving,
       board: this.board.grid,
-      winBar: this.winBar.value,
+      winBox: this.winBox.value,
     };
+  }
+
+  /** Where a win falls to: the middle of the win box, in the board's own units (the stamp lives on the board). */
+  winTarget(): { x: number; y: number } {
+    return { x: this.winBox.x - this.board.x, y: this.winBox.y - this.board.y };
   }
 
   // ── layout ─────────────────────────────────────────────────────────────────
@@ -202,28 +201,25 @@ export class Scene implements ViewHooks {
     this.view.scale.set(a.scale);
     this.board.position.set(a.board.x, a.board.y);
     this.masthead.layout(a.masthead, a.wide);
-    this.winBar.layout(a.winBar, a.wide);
-    this.trail.layout(a.trail, a.wide);
+    this.winBox.layout(a.win);
+    // The multiplier steps stand at the right of the row over the board.
+    const steps = Math.min(this.trail.widthFor(104), a.top.w * 0.46);
+    this.trail.layout({ x: a.top.x + a.top.w - steps, y: a.top.y, w: steps, h: a.top.h });
     const free = this.mode === 'free';
-    if (a.wide) {
-      this.ways.layout(true, 84);
-      this.ways.position.set(a.strip.x, a.strip.y + 42);
-      this.spins.layout(a.strip.w, 104, false);
-      this.spins.position.set(a.strip.x, a.strip.y + a.strip.h - 104);
+    if (a.counter) {
+      // The wide layout: the free spins counter at the foot of the side panel, the name over it.
+      this.spins.layout(a.counter.w, a.counter.h, false);
+      this.spins.position.set(a.counter.x, a.counter.y);
       this.nameTag.visible = false;
     } else {
-      this.ways.layout(false, 50);
-      this.ways.position.set(a.strip.x + 4, a.strip.y + a.strip.h / 2);
-      const w = Math.min(440, a.strip.w * 0.44);
-      this.spins.layout(w, a.strip.h, false);
-      this.spins.position.set(a.strip.x + a.strip.w - w, a.strip.y);
-      // The name stands in the strip when there is no room for the masthead (and no counter in its place).
+      const w = Math.min(440, a.top.w * 0.44);
+      this.spins.layout(w, a.top.h, false);
+      this.spins.position.set(a.top.x, a.top.y);
+      // The name stands in the row when there is no room for the masthead (and no counter in its place).
       this.nameTag.visible = !a.masthead && !free;
-      this.nameTag.position.set(a.strip.x + a.strip.w - 4, a.strip.y + a.strip.h / 2);
+      this.nameTag.position.set(a.top.x + 4, a.top.y + a.top.h / 2);
     }
-    // The second tone lies behind the board: across the screen in the column, down it in the wide layout.
-    if (a.wide) this.backdrop.draw(width, height, a.x + (a.board.x - 14) * a.scale, a.x + (a.board.x + a.board.w + 14) * a.scale, false);
-    else this.backdrop.draw(width, height, a.y + (a.strip.y - 10) * a.scale, a.y + (a.trail.y + a.trail.h + 16) * a.scale, true);
+    this.backdrop.draw(width, height);
     // A portrait game on a wide window: the same picture fills the sides (docs/PORTRAIT.md).
     const sides = this.ctx.portrait ? this.backdrop.image() : '';
     if (sides && sides !== this.sides) this.ctx.portrait?.update({ backdrop: sides });

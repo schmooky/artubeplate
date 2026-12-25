@@ -1,5 +1,5 @@
 // Frozen with ./present.ts for the core's tests: the book reader of the lines game the kit
-// shipped before Artube Press.
+// shipped before Artube Rush.
 //
 // The book → the view model. `interpretBook` is PURE: it folds the book's ordered event list
 // (the payload the platform hands over untouched as `spinResult.payload`) into a structured round

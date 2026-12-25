@@ -19,7 +19,7 @@
     ],
     "config": {
       "schema": "artubeplate/slot@1",
-      "title": "Artube Press",
+      "title": "Artube Rush",
       "board": {
         "reels": 6,
         "rows": 5
@@ -274,7 +274,6 @@
         "freeSpins": "4 or more Scatters on the board when the cascades stop start the free spins. In the free spins the multiplier trail is x2, x4, x6, x10 and framed symbols land more often. The free spins play at the bet of the round that won them."
       },
       "intro": {
-        "subtitle": "15,625 ways",
         "slides": [
           {
             "title": "Cascades",

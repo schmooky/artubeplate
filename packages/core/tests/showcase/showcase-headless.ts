@@ -1,12 +1,12 @@
 // A lines game without its scene: its Present phases and its book reader (tests/fixtures/lines-game,
-// frozen from the showcase the kit shipped before Artube Press), on a stand-in scene that waits where
+// frozen from the showcase the kit shipped before Artube Rush), on a stand-in scene that waits where
 // the real one animated (through `ctx.turbo.delay`, so speed and skips act on it as they do on the
 // real thing). What the headless tests of the testing kit play, on tests/fixtures/lines-math.
 //
 // THIS FOLDER IS THE ONE PLACE IN THE CORE'S TESTS THAT KNOWS A GAME. The tests next to this file
 // name the lines game's modes (`base`, `luckybet`, `buyfs`), its rows (`base:5`, `base:144`) and
-// its payouts; nothing under src/testing knows any of it. The showcase game itself, Artube Press, is
-// played headless by artube-press.test.ts on its own stand-in (artube-press-headless.ts): that run
+// its payouts; nothing under src/testing knows any of it. The showcase game itself, Artube Rush, is
+// played headless by ways-game.test.ts on its own stand-in (ways-game-headless.ts): that run
 // answers the headless rows of the showcase's TRC report (e2e/trc.spec.ts reads its results).
 import type { ViewContext } from '../../src/game/createArtubeGame';
 import type { GameConfig } from '../../src/game/config';

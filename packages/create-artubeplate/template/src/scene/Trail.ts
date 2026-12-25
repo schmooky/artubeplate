@@ -1,7 +1,7 @@
-// The multiplier trail: one slim strip, a cell per cascade of a spin. The lit cell is what the
-// next win is paid at; the cells before it keep a bar in the accent, the ones to come are quiet.
-// The values come from the math's config (`cascade.trail`), one set for the base game and one
-// for the free spins.
+// The multiplier trail: a row of cells over the board, one per cascade of a spin. The lit cell is
+// what the next win is paid at; the cells before it keep a bar in the accent, the ones to come
+// are quiet. The values come from the math's config (`cascade.trail`), one set for the base game
+// and one for the free spins.
 
 import { Container } from 'pixi.js';
 import { SilkGraphics } from 'pixi-silk';
@@ -15,8 +15,6 @@ import { times, type } from './type';
 
 export type Mode = 'base' | 'free';
 
-/** The strip in a side panel (the wide layout): its height, and the room its caption takes above it. */
-const PANEL = { strip: 84, caption: 44 } as const;
 /** The bar under a step that has been used. */
 const USED = 6;
 
@@ -28,21 +26,16 @@ interface Step {
 
 export class Trail extends Container {
   private readonly frame = new SilkGraphics();
-  private readonly caption = type('MULTIPLIER', 22, INK.dust, { fontWeight: FONT.weight.medium, letterSpacing: 4, anchor: { x: 0, y: 0.5 } });
   private readonly steps: Step[] = [];
   private mode: Mode = 'base';
   private lit = 0;
-  /** In a side panel (the wide layout), or the upright strip. */
-  private panel = false;
-  /** The strip's size, where its cells start and how wide one is. */
   private w = 0;
   private h = 0;
-  private x0 = 0;
   private cell = 0;
 
   constructor(private readonly pace: Pace) {
     super({ label: 'trail' });
-    this.addChild(this.frame, this.caption);
+    this.addChild(this.frame);
   }
 
   /** The trail's values (×1 ×2 ×3 ×5) and whose they are. The first step lights. */
@@ -69,29 +62,25 @@ export class Trail extends Container {
     return this.lit + 1;
   }
 
-  /**
-   * Put the strip in `box`. Upright it fills the box: the caption at the left, the cells at the
-   * right. In a side panel (`panel`) it sits at the bottom of the box, over the win bar, with
-   * the caption above it and the cells across its whole width.
-   */
-  layout(box: Box, panel: boolean): void {
+  /** How wide the row is for a cell of `cell` units: the scene sizes the box from it. */
+  widthFor(cell: number): number {
+    return cell * Math.max(1, this.steps.filter((s) => s.holder.visible).length);
+  }
+
+  /** Fill `box` with the cells. */
+  layout(box: Box): void {
+    this.position.set(box.x, box.y);
     this.w = box.w;
-    this.h = panel ? Math.min(PANEL.strip, box.h - PANEL.caption) : box.h;
-    this.position.set(box.x, panel ? box.y + box.h - this.h : box.y);
-    this.caption.position.set(panel ? 2 : 22, panel ? -PANEL.caption / 2 : this.h / 2);
-    this.panel = panel;
+    this.h = box.h;
     this.place();
   }
 
-  /** Where the cells go, for the steps there are. */
   private place(): void {
     const n = Math.max(1, this.steps.filter((s) => s.holder.visible).length);
-    // Upright the cells take the right of the strip and leave the caption its room.
-    this.cell = this.panel ? this.w / n : Math.min(150, (this.w * 0.62) / n);
-    this.x0 = this.w - this.cell * n;
+    this.cell = this.w / n;
     this.steps.forEach((s, i) => {
-      s.holder.position.set(this.x0 + i * this.cell + this.cell / 2, this.h / 2);
-      s.label.fontSize = Math.min(this.h * 0.5, this.cell * 0.36);
+      s.holder.position.set(i * this.cell + this.cell / 2, this.h / 2);
+      s.label.fontSize = Math.min(this.h * 0.52, this.cell * 0.36);
     });
     this.paint();
   }
@@ -120,10 +109,11 @@ export class Trail extends Container {
     const accent = this.mode === 'free' ? INK.fuchsia : INK.lime;
     const onAccent = this.mode === 'free' ? INK.ground : INK.olive;
     const { w, h, cell } = this;
+    if (!w) return;
     const n = this.steps.filter((s) => s.holder.visible).length;
-    // The strip: the bed, a hairline around it, a hairline between two cells.
+    // The row: the bed, a hairline around it, a hairline between two cells.
     this.frame.clear().rect(0, 0, w, h).fill(INK.bed).rect(0, 0, w, h).stroke({ width: STROKE.hair, color: INK.rule, alignment: 'inside' });
-    for (let i = this.panel ? 1 : 0; i < n; i++) this.frame.rect(this.x0 + i * cell - STROKE.hair / 2, 0, STROKE.hair, h).fill(INK.rule);
+    for (let i = 1; i < n; i++) this.frame.rect(i * cell - STROKE.hair / 2, 0, STROKE.hair, h).fill(INK.rule);
     this.steps.forEach((s, i) => {
       s.plate.clear();
       if (i === this.lit) s.plate.rect(-cell / 2, -h / 2, cell, h).fill(accent);

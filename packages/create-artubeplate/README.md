@@ -30,7 +30,7 @@ npm run dev          # plays on a local mock RGS that draws from math/
 
 A complete game that plays out of the box:
 
-- Artube Press, a portrait first 6×5 ways slot on pixi-reels: cascades, a multiplier trail, framed
+- Artube Rush, a portrait first 6×5 ways slot on pixi-reels: cascades, a multiplier trail, framed
   symbols that turn Wild, free spins with retriggers and a feature buy. Its paytable, mode cards and
   rules are read from the math's `settings.config`. Its reels read the showcase's book format, so
   math of another game needs its own `src/game/model.ts` and phases.

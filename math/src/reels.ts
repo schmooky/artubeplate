@@ -1,4 +1,4 @@
-// The tuned numbers of Artube Press: the reel weights of the base game and of free spins, how often
+// The tuned numbers of Artube Rush: the reel weights of the base game and of free spins, how often
 // type lands in blocks, how often a symbol lands framed, and the scatter counts a bought round
 // opens on. `pnpm --filter artubeplate-math calibrate` measures what they give; the paytable, the
 // trail and the awards are in game.ts.

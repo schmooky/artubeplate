@@ -40,7 +40,7 @@ export const STROKE = {
   frameInset: 13,
   /** The stroke that flashes around a winning block. */
   flash: 8,
-  /** Panels: the win bar, the trail steps, the cards. */
+  /** Panels: the cards, the free spins counter. */
   panel: 4,
   hair: 2,
 } as const;

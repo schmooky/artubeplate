@@ -60,16 +60,19 @@ export const TEASE = { slowdown: { from: 0.5, to: 0.3 }, holdMs: 600 } as const;
 
 /** The counters around the board. */
 export const HUD = {
-  /** The win bar's count to its new total, and the punch when it lands. */
+  /** The win box's count to its new total, and the punch when it lands. */
   count: 0.42,
   countEase: 'power2.out',
   punch: 0.16,
   /** A step of the multiplier trail lighting up. */
   trailStep: 0.16,
-  /** The amount that stamps over the winning symbols. */
+  /** The amount that stamps over the winning symbols, and its fall into the win box. */
   stampIn: 0.1,
   stampOut: 0.12,
-  /** The ways counter and the free spins counter flipping to a new value. */
+  fall: 0.16,
+  /** The win box coming up on the round's first win. */
+  boxIn: 0.1,
+  /** The free spins counter flipping to a new value. */
   flip: 0.12,
 } as const;
 

@@ -20,7 +20,6 @@ export async function playCascade(ctx: Ctx, c: Cascade): Promise<void> {
   if (c.toWild.length) ctx.audio?.play('scatter', { bus: 'symbols', pitch: 0.8 });
   const fall = async (): Promise<void> => {
     await scene.board.leave(c.leave, c.toWild);
-    scene.ways.reset();
     await Promise.all([scene.board.refill(c.leave, c.after, c.framesAfter), scene.trail.light(c.step + 1)]);
     await scene.pace.wait(CASCADE.settle);
   };

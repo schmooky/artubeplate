@@ -1,7 +1,7 @@
-// Artube Press, the showcase game, without its scene: its real phases (template/src/phases), its
+// Artube Rush, the showcase game, without its scene: its real phases (template/src/phases), its
 // real book reader and its named rounds, on a stand-in scene that waits where the real one
 // animates. Every wait goes through `ctx.turbo.delay`, so speed, autoplay and a slam act on it as
-// they do on the real thing. What artube-press.test.ts plays.
+// they do on the real thing. What ways-game.test.ts plays.
 //
 // The stand-in has the parts the phases call and nothing else: a board that lands reel by reel,
 // cards that wait for a tap or go on by themselves, counters that remember what they were told.
@@ -23,13 +23,13 @@ export interface StandIn {
   cards: string[];
 }
 
-export interface ArtubePressOptions {
+export interface WaysGameOptions {
   config?: Partial<GameConfig>;
 }
 
 const REELS = 6;
 
-export function artubePress(options: ArtubePressOptions = {}): { game: ScenarioOptions<SpinModel, Scene, unknown>['game']; standIn: StandIn } {
+export function waysGame(options: WaysGameOptions = {}): { game: ScenarioOptions<SpinModel, Scene, unknown>['game']; standIn: StandIn } {
   const standIn: StandIn = { slams: 0, cards: [] };
 
   const mountView = (host: HTMLElement, ctx: ViewContext): Scene => {
@@ -82,7 +82,7 @@ export function artubePress(options: ArtubePressOptions = {}): { game: ScenarioO
       },
       board: {
         size: { w: 100, h: 100 },
-        stamp: { show: () => seconds(0.15), hide: () => Promise.resolve() },
+        stamp: { show: () => seconds(0.15), hide: () => Promise.resolve(), fallTo: () => seconds(0.16) },
         spin() {},
         show() {},
         calm() {},
@@ -94,8 +94,8 @@ export function artubePress(options: ArtubePressOptions = {}): { game: ScenarioO
         middleOf: () => ({ x: 0, y: 0 }),
       },
       trail: { light: () => Promise.resolve() },
-      ways: { showWinning() {}, reset() {} },
-      winBar: { detail() {}, set() {}, clear() {}, countTo: () => seconds(0.3) },
+      winBox: { detail() {}, set() {}, clear() {}, countTo: () => seconds(0.3) },
+      winTarget: () => ({ x: 0, y: 0 }),
       spins,
       shows: {
         isBig,
@@ -124,7 +124,7 @@ export function artubePress(options: ArtubePressOptions = {}): { game: ScenarioO
     standIn,
     game: {
       // What the template's config sets that the round machine reads: the free spins can be hurried.
-      config: { title: 'Artube Press', bonusSkip: true, ...options.config },
+      config: { title: 'Artube Rush', bonusSkip: true, ...options.config },
       interpretBook,
       phases: makePhases(),
       mountView,

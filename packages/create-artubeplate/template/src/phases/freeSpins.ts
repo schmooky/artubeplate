@@ -38,7 +38,7 @@ export async function playFreeSpins(ctx: Ctx, free: FreeRound, from = 1): Promis
   scene.setMode('free');
   board.calm();
   scene.spins.show(Math.max(0, from - 1), total);
-  scene.winBar.set(running(ctx, won));
+  scene.winBox.set(running(ctx, won));
   if (from <= 1) {
     // The card is the announcer and the screen that waits, in one: both are named.
     const announced = ctx.timeline?.step('announce', { about: 'free-spins', count: free.totalSpins, label: 'free spins' });

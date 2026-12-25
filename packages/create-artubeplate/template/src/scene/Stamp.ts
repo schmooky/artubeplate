@@ -1,4 +1,5 @@
 // The amount of the win in view, stamped over the winning symbols: a paper slab, dark type.
+// When it has been read it falls into the win box, which adds it to the round's total.
 // One instance for the game's life.
 
 import { Container } from 'pixi.js';
@@ -37,6 +38,16 @@ export class Stamp extends Container {
     if (!this.visible) return Promise.resolve();
     const tl = tweens.timeline({ paused: true });
     tl.to(this.scale, { x: 1, y: 0, duration: HUD.stampOut, ease: 'power3.in' }, 0).call(() => this.drop(), [], HUD.stampOut);
+    return this.pace.play(tl);
+  }
+
+  /** Fall to (x, y), in the board's units, getting smaller: the win box takes it from there. */
+  fallTo(x: number, y: number): Promise<void> {
+    if (!this.visible) return Promise.resolve();
+    const tl = tweens.timeline({ paused: true });
+    tl.to(this.position, { x, y, duration: HUD.fall, ease: 'power2.in' }, 0)
+      .to(this.scale, { x: 0.5, y: 0.5, duration: HUD.fall, ease: 'power2.in' }, 0)
+      .call(() => this.drop(), [], HUD.fall);
     return this.pace.play(tl);
   }
 

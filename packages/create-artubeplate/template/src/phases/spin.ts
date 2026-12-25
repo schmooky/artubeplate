@@ -20,5 +20,5 @@ export async function playSpin(ctx: Ctx, spin: Spin, need: number): Promise<void
   }
   for (const cascade of spin.cascades) await playCascade(ctx, cascade);
   scene.board.calm();
-  scene.winBar.detail('');
+  scene.winBox.detail('');
 }

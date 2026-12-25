@@ -14,7 +14,7 @@ export const SHOWCASE = '/?seed=7&latency=40&intro=0';
  * A port to another game changes this block and e2e/showcase.spec.ts (the showcase's own features).
  */
 export const GAME = {
-  title: 'Artube Press',
+  title: 'Artube Rush',
   /** The mode a plain spin plays. */
   mode: 'base',
   /** The book event that starts the bonus. */

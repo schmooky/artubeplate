@@ -1,4 +1,4 @@
-// One round of Artube Press, start to end: the opening spin and its cascades, then free spins when 4
+// One round of Artube Rush, start to end: the opening spin and its cascades, then free spins when 4
 // or more scatters are on the board once the cascades stop. With `record` it also writes the
 // round's book: the ordered events the client animates (docs/MATH_CONTRACT.md, section 3; the
 // template's src/game/model.ts folds them back into a round).

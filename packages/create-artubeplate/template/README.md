@@ -13,7 +13,7 @@ npm run math:check   # the checks Artube Hub runs on upload
 npm run build        # dist/: index.html + content-hashed assets, relative paths
 ```
 
-Out of the box it is a complete, playable game: Artube Press, a 6x5 ways slot with cascades, a
+Out of the box it is a complete, playable game: Artube Rush, a 6x5 ways slot with cascades, a
 multiplier trail, framed symbols that turn Wild, free spins with retriggers and a feature buy.
 Every symbol is a rectangle with one character, drawn and animated in code, so there is no art to
 replace before you start. Colours and fonts are in `src/theme.ts`, timings in `src/timing.ts`, the
@@ -34,9 +34,9 @@ const SHAPE: 'portrait' | 'any' = 'any';   // a wide screen gets the wide layout
 ```
 
 On the dev server `?orientation=any` or `?orientation=portrait` picks one for a launch. Both
-layouts come from `arrange()` in `src/layout.ts`. The column stacks the masthead, the ways counter,
-the board, the win bar and the trail. The wide layout puts the board in the middle and a panel
-each side. See [docs/PORTRAIT.md](https://github.com/schmooky/artubeplate/blob/main/docs/PORTRAIT.md).
+layouts come from `arrange()` in `src/layout.ts`. The column stacks the name, the multiplier steps and
+the board. The wide layout puts the board in the middle and the name in a panel at its left. The
+win box takes no room: it comes up over the board's bottom edge when a round wins. See [docs/PORTRAIT.md](https://github.com/schmooky/artubeplate/blob/main/docs/PORTRAIT.md).
 
 ## The math
 
@@ -77,7 +77,7 @@ plugin serves it to the mock and validates it on start.
 | `src/game/slot.ts`, `progress.ts`, `intro.ts` | Reads `settings.config`; the free spin a reload picks up at; the intro's cards. |
 | `src/scene/TypeSymbol.ts` | The symbol class: a block of type and its animations in code (`land`, `win`, `pop`, `toWild`, `tease`, `dim`, `celebrate`). |
 | `src/scene/Board.ts` | The reel set and the verbs of a cascade: `spin`, `land`, `light`, `leave`, `refill`. |
-| `src/scene/` (the rest) | One part per file: `Trail`, `WinBar`, `WaysCounter`, `SpinsCounter`, `Masthead`, `Backdrop`, `Stamp`, and `Scene.ts`, which puts them together. |
+| `src/scene/` (the rest) | One part per file: `Trail`, `WinBox`, `SpinsCounter`, `Masthead`, `Backdrop`, `Stamp`, and `Scene.ts`, which puts them together. |
 | `src/phases/` | The round, a stage per file: `round.ts`, `spin.ts`, `cascade.ts`, `wins.ts`, `freeSpins.ts`, `finish.ts`. |
 | `src/ui/` | The cards on the kit's announcer stage: `FreeSpinsCard.ts`, `TotalScreen.ts` (total and big win), and `Shows.ts`, the one door that shows and skips them. `tiles.ts` draws the paytable's pictures. |
 | `src/dev.ts` | `window.__GAME__` on the dev server. |

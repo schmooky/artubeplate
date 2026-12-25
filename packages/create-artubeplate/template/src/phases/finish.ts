@@ -1,5 +1,5 @@
 // The end of a round: the top win's card when the round stopped at the cap, a big win's card when
-// the win reaches a tier, then the platform's amount on the win bar and the core's settle.
+// the win reaches a tier, then the platform's amount on the win box and the core's settle.
 
 import { step, type Ctx } from './types';
 
@@ -18,7 +18,7 @@ export async function finish(ctx: Ctx, opts: FinishOptions = {}): Promise<void> 
       await (scene.shows.isBig(round.totalWin, round.multiplier) ? step(ctx, 'bigwin', card, { x: round.multiplier }) : card);
     }
     // The last word on the amount is the platform's.
-    scene.winBar.set(round.totalWin);
+    scene.winBox.set(round.totalWin);
   }
   scene.cascade = 0;
   await ctx.fsm.transition('settle');

@@ -1,23 +1,21 @@
 // The game's name, set in type: one line over the board on an upright screen with room for it,
-// two big lines in the side panel of the wide layout, with the board's facts under a rule.
+// two big lines over a rule in the side panel of the wide layout.
 
 import { Container } from 'pixi.js';
 import { SilkGraphics } from 'pixi-silk';
 import type { Box } from '../layout';
-import { FONT, INK } from '../theme';
+import { INK } from '../theme';
 import { type } from './type';
 
 export class Masthead extends Container {
   private readonly title = type('', 120, INK.paper, { anchor: { x: 0, y: 0 }, letterSpacing: -2, lineHeight: 0 });
   private readonly rule = new SilkGraphics();
-  private readonly facts = type('', 28, INK.dust, { anchor: { x: 0, y: 0 }, fontWeight: FONT.weight.medium, letterSpacing: 3 });
   private readonly words: string[];
 
-  /** `facts`: short lines under the rule (the board's size, the ways, the top win). */
-  constructor(name: string, private readonly lines: string[]) {
+  constructor(name: string) {
     super({ label: 'masthead' });
     this.words = name.toUpperCase().split(/\s+/).filter(Boolean);
-    this.addChild(this.title, this.rule, this.facts);
+    this.addChild(this.title, this.rule);
   }
 
   layout(box: Box | null, wide: boolean): void {
@@ -36,14 +34,9 @@ export class Masthead extends Container {
     if (wide) {
       this.title.position.set(0, 0);
       this.rule.clear().rect(0, height + 18, Math.min(box.w, 120), 10).fill(INK.lime);
-      this.facts.visible = true;
-      this.facts.text = this.lines.join('\n');
-      this.facts.lineHeight = 44;
-      this.facts.position.set(0, height + 52);
     } else {
       this.title.position.set(0, Math.max(0, (box.h - height) / 2 - size * 0.04));
       this.rule.clear();
-      this.facts.visible = false;
     }
   }
 }

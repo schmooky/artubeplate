@@ -2,7 +2,7 @@ import { test as base, expect, type Page } from '@playwright/test';
 import { GAME } from './helpers';
 import { interpretBook, type Board, type Cell, type SpinModel } from '../packages/create-artubeplate/template/src/game/model';
 
-// Artube Press, the showcase game, on the mock RGS: what this game adds to the kit's round. Cascades
+// Artube Rush, the showcase game, on the mock RGS: what this game adds to the kit's round. Cascades
 // on a multiplier trail, framed symbols that turn Wild, free spins with a card, retriggers and a
 // total, the bought feature, the top win, the scatter tease, skips at every moment, and the two
 // layouts with a rotation between them.
@@ -13,11 +13,11 @@ import { interpretBook, type Board, type Cell, type SpinModel } from '../package
 // `__GAME__.inspect()` says what is on screen; a recorder in the page notes each change of it,
 // frame by frame, so nothing that lasts a few frames is missed.
 //
-// Every round ends in `paid`: the win is the row's, the win bar and the HUD show it, and the
+// Every round ends in `paid`: the win is the row's, the win box and the HUD show it, and the
 // balance moved by the win less the stake. Every test fails on a console error.
 
 /** The numbers of the game the tests hold the screen to (the math's `settings.config`). */
-const ARTUBE_PRESS = {
+const FACTS = {
   trail: { base: [1, 2, 3, 5], free: [2, 4, 6, 10] },
   /** Scatters to free spins. */
   awards: { 4: 10, 5: 12, 6: 14 } as Record<number, number>,
@@ -43,7 +43,7 @@ interface View {
   slammed: boolean;
   moving: boolean;
   board: string[][];
-  winBar: number;
+  winBox: number;
 }
 
 /** One change of what is on screen, as the recorder in the page noted it. */
@@ -62,7 +62,7 @@ interface Frame {
   moving: boolean;
   played: number;
   total: number;
-  winBar: number;
+  winBox: number;
   balance: number;
   /** The board as text: rows joined by commas, reels by bars. */
   board: string;
@@ -148,10 +148,10 @@ async function record(page: Page): Promise<void> {
       const i = w.__GAME__.inspect();
       const now = { phase: i.phase, mode: i.mode, layout: i.layout, cascade: i.cascade, trailStep: i.trailStep, overlay: i.overlay, waiting: i.overlayWaiting, tease: i.tease, slammed: i.slammed, moving: i.moving, played: i.freeSpins.played, total: i.freeSpins.total };
       const key = JSON.stringify(now);
-      w.__peak = Math.max(w.__peak, i.winBar);
+      w.__peak = Math.max(w.__peak, i.winBox);
       if (key !== last) {
         last = key;
-        w.__frames.push({ t: performance.now(), ...now, winBar: i.winBar, balance: i.balance, board: i.board.map((col: string[]) => col.join(',')).join('|') });
+        w.__frames.push({ t: performance.now(), ...now, winBox: i.winBox, balance: i.balance, board: i.board.map((col: string[]) => col.join(',')).join('|') });
       }
       w.__recorder = requestAnimationFrame(tick);
     };
@@ -159,7 +159,7 @@ async function record(page: Page): Promise<void> {
   });
 }
 const frames = (page: Page): Promise<Frame[]> => page.evaluate(() => (window as any).__frames);
-/** The highest amount the win bar showed since `record`. */
+/** The highest amount the win box showed since `record`. */
 const peak = (page: Page): Promise<number> => page.evaluate(() => (window as any).__peak);
 
 /** Press the spin button and wait for the round to be under way. */
@@ -197,7 +197,7 @@ async function playOut(page: Page, timeout = 100_000): Promise<View> {
 }
 
 /**
- * The money of a finished round: the win is what the row pays, the win bar and the HUD show it,
+ * The money of a finished round: the win is what the row pays, the win box and the HUD show it,
  * and the balance moved by the win less the stake.
  */
 async function paid(page: Page, round: Armed, before: View, stake = before.bet): Promise<View> {
@@ -205,7 +205,7 @@ async function paid(page: Page, round: Armed, before: View, stake = before.bet):
   expect(end.phase).toBe('idle');
   expect(end.rest, 'every symbol is a still block').toBe(true);
   expect(end.lastWin, 'the win is the row of the math').toBeCloseTo(round.x * before.bet, 2);
-  expect(end.winBar, 'the win bar shows the win').toBeCloseTo(end.lastWin, 2);
+  expect(end.winBox, 'the win box shows the win').toBeCloseTo(end.lastWin, 2);
   await expect(page.locator('#WinAmountValue'), 'the HUD shows the win').toHaveText(euro(end.lastWin));
   expect(end.balance, 'the balance moved by the win less the stake').toBeCloseTo(before.balance - stake + end.lastWin, 2);
   return end;
@@ -232,7 +232,7 @@ test.describe('cascades', () => {
     const book = round.model.base.cascades;
     // The book: four cascades or more, paid at x1, x2, x3, then x5.
     expect(book.length).toBeGreaterThanOrEqual(4);
-    expect(book.map((c) => c.multiplier)).toEqual(book.map((c) => ARTUBE_PRESS.trail.base[Math.min(c.index, 4) - 1]));
+    expect(book.map((c) => c.multiplier)).toEqual(book.map((c) => FACTS.trail.base[Math.min(c.index, 4) - 1]));
     const before = await view(page);
     expect(before.trailStep).toBe(1);
     await record(page);
@@ -245,7 +245,7 @@ test.describe('cascades', () => {
     expect(shown.map((f) => f.trailStep)).toEqual(book.map((c) => c.step));
     expect(shown.map((f) => f.board)).toEqual(book.map((c) => text(c.board)));
     expect(Math.max(...shown.map((f) => f.trailStep))).toBe(4);
-    // The win bar counts the round up and never past what it pays.
+    // The win box counts the round up and never past what it pays.
     expect(await peak(page)).toBeCloseTo(round.x * before.bet, 2);
     const end = await paid(page, round, before);
     expect(text(end.board)).toBe(text(round.model.base.finalBoard));
@@ -293,7 +293,7 @@ test.describe('free spins', () => {
     const round = await arm(page, 'trigger');
     const free = round.model.free!;
     expect(free.count).toBeGreaterThanOrEqual(4);
-    expect(free.totalSpins).toBe(ARTUBE_PRESS.awards[free.count]);
+    expect(free.totalSpins).toBe(FACTS.awards[free.count]);
     expect(free.spins.length).toBe(free.totalSpins); // no retrigger in this round
     const before = await view(page);
     await record(page);
@@ -318,7 +318,7 @@ test.describe('free spins', () => {
     expect(new Set(all.filter((f) => f.total > 0).map((f) => f.total))).toEqual(new Set([free.totalSpins]));
     expect(cards(all).map((c) => c.name)).toEqual([GAME.cards.freeSpins, GAME.cards.total]);
     // In the free spins the trail is the second one: it starts again at every spin.
-    expect(free.spins.flatMap((s) => s.cascades).map((c) => c.multiplier)).toEqual(free.spins.flatMap((s) => s.cascades).map((c) => ARTUBE_PRESS.trail.free[c.step - 1]));
+    expect(free.spins.flatMap((s) => s.cascades).map((c) => c.multiplier)).toEqual(free.spins.flatMap((s) => s.cascades).map((c) => FACTS.trail.free[c.step - 1]));
     const end = await paid(page, round, before);
     expect(end).toMatchObject({ mode: 'base', overlay: null });
     expect(end.freeSpins.total).toBe(0);
@@ -363,7 +363,7 @@ test.describe('free spins', () => {
     // It is still there, the round is not over, and the win is not in the balance yet.
     expect(total).toMatchObject({ overlay: GAME.cards.total, overlayWaiting: true, phase: 'present-free', mode: 'free' });
     expect(total.freeSpins.played).toBe(round.model.free!.spins.length);
-    expect(total.winBar, 'the win bar holds what the round paid').toBeCloseTo(round.x * before.bet, 2);
+    expect(total.winBox, 'the win box holds what the round paid').toBeCloseTo(round.x * before.bet, 2);
     expect(total.balance).toBeCloseTo(before.balance - stake, 2);
     await dismiss(page);
     await playOut(page);
@@ -396,8 +396,8 @@ test.describe('free spins', () => {
   test('a round that reaches the top win stops there, with free spins left unplayed', async ({ page }) => {
     await open(page);
     const round = await arm(page, 'cap');
-    expect(round.x).toBe(ARTUBE_PRESS.cap);
-    expect(round.model).toMatchObject({ capped: true, capAmount: ARTUBE_PRESS.cap });
+    expect(round.x).toBe(FACTS.cap);
+    expect(round.model).toMatchObject({ capped: true, capAmount: FACTS.cap });
     const free = round.model.free!;
     const last = free.spins[free.spins.length - 1]!;
     expect(last.spinsLeft, 'the book ends with spins still on the counter').toBeGreaterThan(0);
@@ -414,9 +414,9 @@ test.describe('free spins', () => {
     expect(top.played).toBeLessThan(top.total);
     expect(Math.max(...all.map((f) => f.played))).toBe(last.index);
     // No counter ever read more than the round pays.
-    expect(await peak(page)).toBeCloseTo(ARTUBE_PRESS.cap * before.bet, 2);
+    expect(await peak(page)).toBeCloseTo(FACTS.cap * before.bet, 2);
     const end = await paid(page, round, before);
-    expect(end.lastWin).toBe(ARTUBE_PRESS.cap * before.bet);
+    expect(end.lastWin).toBe(FACTS.cap * before.bet);
   });
 });
 
@@ -498,7 +498,7 @@ test.describe('skips', () => {
     await record(page);
     await spin(page);
     // The first cascade's wins are up and the bar is counting.
-    await until(page, (i) => i.cascade === 1 && !i.moving && i.winBar > 0);
+    await until(page, (i) => i.cascade === 1 && !i.moving && i.winBox > 0);
     const box = (await page.locator('#StopBtn').boundingBox())!;
     await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
     await playOut(page);

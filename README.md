@@ -14,7 +14,7 @@ Site: [artubeplate.schmooky.dev](https://artubeplate.schmooky.dev), with the
   `artubeplate` math CLI (validate, convert from Stake Engine, pack), and scenes: an intro screen,
   transitions (dim, GPU shader, and keep-the-background morphs on timelines), a tweener of its own, and
   `SmartContainer` for layouts per orientation in design units.
-- **`create-artubeplate`**: the scaffolder, and the showcase game it copies: Artube Press, a portrait
+- **`create-artubeplate`**: the scaffolder, and the showcase game it copies: Artube Rush, a portrait
   first 6×5 ways slot with cascades, drawn in square blocks and type, with its own math.
 
 Made by Dmitry Vasiliev. MIT.

@@ -83,7 +83,6 @@ const game = createArtubeGame<SpinModel, Scene, unknown>({
       title: ctx.config.title,
       facts: factsOf(ctx.gameConfig, slot),
       format,
-      maxWin: slot.maxWin ?? 0,
       wide: ORIENTATION === 'any',
       intro: introFor(slot, ctx),
     });

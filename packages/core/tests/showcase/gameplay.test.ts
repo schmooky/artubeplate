@@ -37,7 +37,7 @@ async function boot(options: ShowcaseOptions & { mock?: Parameters<typeof create
 
 /**
  * What the headless checks of the TRC manifest found on the lines game, by their ref. The showcase's
- * own TRC report takes its headless rows from artube-press.test.ts; this file is the lines game's.
+ * own TRC report takes its headless rows from ways-game.test.ts; this file is the lines game's.
  */
 const trcResults: Record<string, { status: 'pass' | 'fail'; note?: string }> = {};
 const trcDeclared = new Set<string>();

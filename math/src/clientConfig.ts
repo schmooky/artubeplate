@@ -1,4 +1,4 @@
-// `settings.config` for Artube Press: the part of the manifest the platform never reads and hands to
+// `settings.config` for Artube Rush: the part of the manifest the platform never reads and hands to
 // the client verbatim as `gameSettings.config` (schema `artubeplate/slot@1`, docs/MATH_CONTRACT.md).
 // The client builds its board, its tiles, the paytable and the whole rules window from it. Every
 // number below comes from the tables the simulator pays with (game.ts), so the rules a player
@@ -58,7 +58,7 @@ const TEXTS = {
 
 export const CLIENT_CONFIG = {
   schema: 'artubeplate/slot@1',
-  title: 'Artube Press',
+  title: 'Artube Rush',
   board: { reels: REELS, rows: ROWS },
   symbols: SYMBOLS,
   pays: { unit: 'totalBet', ways: MAX_WAYS, table },
@@ -90,7 +90,6 @@ export const CLIENT_CONFIG = {
   },
   texts: { about: TEXTS.about, wild: TEXTS.wild, scatter: TEXTS.scatter, freeSpins: TEXTS.freeSpins },
   intro: {
-    subtitle: `${ways} ways`,
     slides: [
       { title: 'Cascades', text: `Wins leave, the board refills, and each cascade pays more: ${TRAIL.base.map((m) => `x${m}`).join(', ')}.`, badge: `x${TRAIL.base[TRAIL.base.length - 1]}` },
       { title: 'Frames turn Wild', text: 'A framed symbol that wins stays on the board as a Wild for the next cascade.', symbol: 'W' },

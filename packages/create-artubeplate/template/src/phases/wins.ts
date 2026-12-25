@@ -1,6 +1,6 @@
-// The wins of one cascade on screen: the winners pulse in step while the rest step back, the
-// amount is stamped over them, the win bar counts the round's total up, the ways counter shows
-// the ways that won, and the line under the win bar says each win in words (Artube TRC, win details).
+// The wins of one cascade on screen: the winners pulse in step while the rest step back and the
+// amount is stamped over them. Then the amount falls into the win box, which counts the round's
+// total up and says each win in words under it (Artube TRC, win details).
 
 import type { Cascade, Cell, WaysWin } from '../game/model';
 import { lookOf } from '../theme';
@@ -29,19 +29,19 @@ export async function showWins(ctx: Ctx, c: Cascade): Promise<void> {
   const cells = winningCells(c);
   const first = c.wins[0];
   ctx.audio?.play('winline', { bus: 'wins' });
-  scene.ways.showWinning(
-    c.wins.reduce((sum, w) => sum + w.ways, 0),
-    scene.accent,
-  );
-  if (first) scene.winBar.detail(describe(ctx, first, c.multiplier));
   const at = board.middleOf(cells);
-  await Promise.all([board.light(cells), board.stamp.show(money(ctx, c.win), at.x, at.y, board.size.w), scene.winBar.countTo(running(ctx, c.roundWin))]);
+  await Promise.all([board.light(cells), board.stamp.show(money(ctx, c.win), at.x, at.y, board.size.w)]);
   await pace.beat(CASCADE.hold, CASCADE.floor);
-  // More than one win: each gets its line, a beat apiece.
+  // The amount falls into the win box, and the box adds it to the round's total.
+  const to = scene.winTarget();
+  await board.stamp.fallTo(to.x, to.y);
+  if (first) scene.winBox.detail(describe(ctx, first, c.multiplier));
+  const counted = scene.winBox.countTo(running(ctx, c.roundWin));
+  // More than one win: each gets its line, a beat apiece, while the total counts.
   const more = c.wins.slice(1, 1 + CASCADE.maxExtra);
   for (const win of more) {
-    scene.winBar.detail(describe(ctx, win, c.multiplier));
     await pace.beat(CASCADE.holdPerWin, CASCADE.floor * 0.6);
+    scene.winBox.detail(describe(ctx, win, c.multiplier));
   }
-  await board.stamp.hide();
+  await counted;
 }

@@ -1,4 +1,4 @@
-// Artube Press's math → an Artube upload set in the template's math/ folder.
+// Artube Rush's math → an Artube upload set in the template's math/ folder.
 //
 // Per mode, in one pass and in constant memory:
 //   1. Simulate. Each round lands in a bucket by what it pays, and a bucket remembers a random

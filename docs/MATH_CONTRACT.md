@@ -166,7 +166,7 @@ the rules with no code change.
 ```json
 {
   "schema": "artubeplate/slot@1",
-  "title": "Artube Press",
+  "title": "Artube Rush",
   "board": { "reels": 6, "rows": 5 },
   "symbols": [
     { "id": "H1", "name": "Ampersand", "kind": "high",    "label": "&", "color": "#ff5a36" },
@@ -203,7 +203,7 @@ This is the showcase's config, shortened. A lines game sets `pays.unit: "lineBet
 | `freeSpins` | no | `retrigger`: spins added by a retrigger. `retriggers`: spins added by scatter count (`{ "3": 5, "4": 7 }`), which the rules list count by count in place of the single number. `sticky`: wilds stay for the rest of the round. |
 | `features` | no | `[{ id?, title, text, symbol? }]`: a heading and a paragraph for each mechanic the other fields do not describe (a cascade, a multiplier trail, a symbol that changes). The rules show them after the paytable. `symbol` puts that symbol's tile beside the text. |
 | `bonus` | no | The bonus screens: `name` (big on its rules screen, default "Free spins") and `rules` (what the bonus does, a paragraph each; default `texts.freeSpins`, else derived from `wild` and `freeSpins`). |
-| `maxWin` | no | The round cap as × total bet. Shown in the HUD and the rules. |
+| `maxWin` | no | The round cap as × total bet. Shown in the rules. The HUD's top strip shows it only when the game sets `hud.features.maxWin: true`. |
 | `modes` | no | Card copy per mode id: `name`, `description`, `image`. |
 | `texts` | no | Your own copy by topic: `about`, `wild`, `scatter`, `freeSpins`, `respin`. `{{title}}` interpolates. |
 | `intro` | no | The intro screen: `show: false` turns it off; `subtitle`; `slides: [{ title, text, image?, symbol?, badge? }]` (up to three; `symbol` uses that symbol's tile as art). Without `slides`, cards are derived from the wild, the free spins, the max win and the modes. |
