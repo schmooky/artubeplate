@@ -22,6 +22,7 @@ npm run dev          # plays on a local mock RGS that draws from math/
 | Option | What it does |
 |---|---|
 | `--math <dir>` | Uses this math instead of the showcase math. An Artube upload set (`index.json` with `settings`) is copied into `math/`, only the files `index.json` references. A Stake Engine `publish_files` folder is staged in `math-stake/`. Convert it after install with `npm run math:from-stake -- math-stake --out math`. |
+| `--template <rush\|lines>` | The game to start from. Default: `lines` for a math that pays on lines or a Stake folder, `rush` with no `--math` or for a math with cascades or ways. |
 | `--game-server-id <id>` | Writes `VITE_GAME_SERVER_ID` to `.env`, a fallback for the hub's `game` parameter. An Artube launch URL carries it as `?gameId=`, which wins. |
 | `--core <spec>` | The `@artubeplate/core` to depend on. Default: the published `^3.0.0`. A packed `.tgz` is copied into the project's `vendor/` and written as `file:vendor/<name>.tgz`, which installs on any machine. A folder is written as an absolute `file:` path, which installs on this machine only. |
 | `-y`, `--yes` | No prompts. |
@@ -38,8 +39,20 @@ npm run dev          # plays on a local mock RGS that draws from math/
 | Math scripts | `math:check`, `math:stats`, `math:config`, `math:from-stake`. |
 | A build for Artube | `npm ci && npm run build` gives `dist/` with relative, hashed assets. The dev server runs on port 8080, where Hub's Play on Localhost opens the game. |
 
-The reels read the showcase's book format. Math of another game needs its own `src/game/model.ts`
-and phases. The README of the generated project explains its files and the path to production.
+## Two games
+
+The lines game is the plain starting point for a math that pays on lines. It reads the board, the
+symbols, the paylines, the wild, the scatter and the modes from `settings.config`, and plays line
+wins, wild multipliers, a scatter pay, respins and free spins from any lines book. Its symbols are
+square blocks with the id on them.
+
+Artube Rush is the example of a game built further. Its reels read its own book format: cascades
+on a ways board. With `--math`, the scaffolder reads `settings.config` in `index.json`. Paylines
+(`paylines` or `pays.lines`) give the lines game. `cascade` or `pays.ways` give Artube Rush. A set
+with none of these, or with no config, gets the lines game. The scaffolder prints which game it
+chose and why.
+
+The README of the generated project explains its files and the path to production.
 
 ## License
 

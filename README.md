@@ -108,10 +108,12 @@ Without a session in the URL, `npm run dev` runs on the **mock RGS**, which draw
 error codes, reconnects. Opened by an operator (`?sessionId=…`), the same build talks to the real
 hub at `/api-rgs/api/slot`.
 
-Without `--math`, the game starts with the showcase math: a 6×5 ways slot with cascades, a
-multiplier trail, framed symbols that turn Wild, free spins and a 75× buy. The showcase's reels read
-that book format only (`src/game/model.ts`): math of another game needs a `model.ts` and phases for
-its own events.
+Two games ship. A math that pays on lines gets the lines game: a plain board that reads the
+reels, the symbols, the paylines and the modes from `settings.config` and plays any lines book,
+with respins, wild multipliers, a scatter pay and free spins. It is the starting point for your
+own game. Without `--math` you get Artube Rush, a 6×5 ways slot with cascades, a multiplier trail,
+framed symbols that turn Wild, free spins and a 75× buy. It is the example of a game built
+further, and its reels read its own book format only. `--template rush|lines` picks one outright.
 
 > **Not on npm yet.** Until the packages are published, pack the core and point the scaffolder at
 > it (see [Working from this repo](#working-from-this-repo)).
@@ -182,6 +184,7 @@ on the core runs every round and every platform rule. See
 packages/core/                    @artubeplate/core (+ the artubeplate CLI)
 packages/create-artubeplate/      the scaffolder
   template/                       the showcase game = what gets scaffolded (a workspace member)
+  template-lines/                 the plain lines game, scaffolded for a math that pays on lines
 math/                             dev-only generator of the showcase math (writes template/math/)
 e2e/                              Playwright tests against the showcase on the mock RGS
 storybook/                        every piece of the kit alone on a page, with its docs (a static site)

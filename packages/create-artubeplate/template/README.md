@@ -52,7 +52,8 @@ To use other math, replace `math/` and run `npm run math:check`.
 
 `npm run math:stats` prints RTP, hit rate, max win and win odds per mode. The formats are in
 [MATH_CONTRACT.md](https://github.com/schmooky/artubeplate/blob/main/docs/MATH_CONTRACT.md).
-The reels read the book events of Artube Rush. Math with other events needs its own
+The reels read the book events of Artube Rush. For a math that pays on lines, start from the lines
+game: `npm create artubeplate my-game -- --math <folder>`. Math with other events needs its own
 `src/game/model.ts` and phases.
 
 `math/` is outside `public/`, so it is not in `dist/`. In `npm run dev` the artubeplate Vite

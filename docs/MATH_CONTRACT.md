@@ -274,8 +274,11 @@ Rules:
 `src/game/scenarios.ts` names rounds to ask the mock for (`dead`, `chain3`, `framedToWild`,
 `retrigger`, `cap` and more), each as a predicate over a row's payout and book line.
 
-`interpretBook` reads these events only. Math in another format, a set converted from Stake Engine
-included, needs its own `interpretBook` and Present phase. The core hands you `(payload, info)`.
+This is Artube Rush's book, and its `interpretBook` reads these events only. The lines game
+(`--template lines`) reads a lines book instead: `reveal` (`gameType` `base`, `free` or `respin`,
+with `wilds: [{ reel, row, mult }]`), `winInfo` with a `line` on each win, `scatterWin`,
+`featureStart`, `freeSpinTrigger`, `maxWin`, and the Stake math-sdk dialect of the same. Math in another format needs its own `interpretBook` and Present phase. The core hands you
+`(payload, info)`.
 
 
 ## 4. Bringing math into a game
@@ -287,6 +290,12 @@ included, needs its own `interpretBook` and Present phase. The core hands you `(
 | Plain `.csv` / `.jsonl`, or multi-frame `.zst` files | `npx artubeplate math pack <dir> --out math` |
 | A set without `settings.config` | `npm run math:config` |
 | A set elsewhere on disk | `ARTUBEPLATE_MATH=../other-set npm run dev` plays it without copying. |
+
+`npm create artubeplate my-game -- --math <dir>` picks the game from the set. A config with
+`paylines` or `pays.lines` gets the lines game, which plays a lines book on any board.
+A config with `cascade` or `pays.ways` gets Artube Rush, which reads its own events only. A set
+with neither, a set with no config and a Stake folder get the lines game. `--template rush|lines`
+overrides the choice.
 
 ### From Stake Engine
 
