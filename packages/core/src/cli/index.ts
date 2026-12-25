@@ -8,17 +8,21 @@
 //   artubeplate math analyze <dir>             is the math sound, how will it feel, what to change
 //   artubeplate test review --url … --math …   every kind of round on video, on one page (./testing)
 //   artubeplate trc check [<game dir>]         the TRC rows that need no browser (./testing)
+//   artubeplate theme check [file]             what is wrong with the studio theme file (exit 1 on an error)
+//   artubeplate theme build [file] --out <f>   the compiled theme as a TypeScript module (docs/THEME.md)
 //
 // Zero dependencies beyond Node ≥ 22.15 (node:zlib zstd).
 
 import { parseArgs } from 'node:util';
-import { readFile } from 'node:fs/promises';
-import { resolve } from 'node:path';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { dirname, relative, resolve } from 'node:path';
 import { validateDir, convertStake, packDir, ensureConfig } from '../node';
 import { oddsText } from '../math/validate';
 import { readReader, runAnalyze } from './analyze';
 import { MANIFEST_MODE_TYPES, VOLATILITIES, type ManifestModeType, type ValidationReport, type Volatility } from '../math/types';
 import { trcFailed, type TrcStatus } from '../math/trc';
+import { THEME_FILE } from '../theme/compile';
+import { compileThemeFile, themeTsSource } from '../theme/node';
 
 const useColor = process.stdout.isTTY && !process.env.NO_COLOR;
 const paint = (code: string) => (s: string | number): string => (useColor ? `\x1b[${code}m${s}\x1b[0m` : String(s));
@@ -45,6 +49,9 @@ ${bold('Usage')}
 
   artubeplate test review --url ${cyan('<url>')} --math ${cyan('<dir>')} [--out <dir>] [--start "<command>"] [--skips]
   artubeplate trc check ${cyan('[<game dir>]')} [--math <dir>] [--json]        (docs/TESTING.md)
+
+  artubeplate theme check ${cyan('[file]')} [--json]                           (docs/THEME.md)
+  artubeplate theme build ${cyan('[file]')} --out ${cyan('<file.ts>')}
 
 ${bold('validate')}   runs every check Artube Hub runs on upload: the file set (index.json + a
              weights/books pair per mode, nothing extra), one zstd stream per file, the
@@ -216,6 +223,37 @@ async function main(): Promise<void> {
   });
   const [group, cmd, dir] = positionals;
   if (values.help || !group || group === 'help') return void console.log(HELP);
+
+  // The studio theme (docs/THEME.md). `[file]` defaults to artubeplate.theme.json in this folder.
+  if (group === 'theme') {
+    if (cmd !== 'check' && cmd !== 'build') throw new Error('usage: artubeplate theme check [file] [--json], or: artubeplate theme build [file] --out <file.ts>');
+    if (cmd === 'build' && !values.out) throw new Error('usage: artubeplate theme build [file] --out <file.ts>');
+    const file = resolve(dir ?? THEME_FILE);
+    const name = relative(process.cwd(), file) || file;
+    // a file that is not there is an error of its own, not an empty theme
+    await readFile(file).catch(() => {
+      throw new Error(`${name} does not exist`);
+    });
+    const compiled = compileThemeFile(file);
+    const errors = compiled.issues.filter((i) => i.severity === 'error');
+    const warnings = compiled.issues.filter((i) => i.severity === 'warn');
+    if (values.json && cmd === 'check') console.log(JSON.stringify({ file, issues: compiled.issues }, null, 2));
+    else {
+      for (const i of [...errors, ...warnings]) console.log(`${i.severity === 'error' ? red('✖') : yellow('!')} ${bold(i.code)}${i.path ? ` ${cyan(i.path)}` : ''}: ${i.message}`);
+      console.log(`${errors.length ? red('✖') : green('✔')} ${name}: ${errors.length} error(s), ${warnings.length} warning(s)`);
+    }
+    if (errors.length) {
+      process.exitCode = 1;
+      return;
+    }
+    if (cmd === 'build') {
+      const out = resolve(values.out!);
+      await mkdir(dirname(out), { recursive: true });
+      await writeFile(out, themeTsSource(compiled, name));
+      console.log(`${green('✔')} ${relative(process.cwd(), out) || out}`);
+    }
+    return;
+  }
   if (group !== 'math' || !cmd) throw new Error(`unknown command "${positionals.join(' ')}". See \`artubeplate help\`.`);
 
   if (cmd === 'validate' || cmd === 'stats') {

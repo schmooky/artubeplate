@@ -26,10 +26,16 @@
 // with `@pixi-silk/compiler`: `.silk` bundles and atlas pages with hashed names into
 // `public/assets/i18n/`, listed in the same manifest as `assets.silk`. In `vite dev` it compiles on
 // start and again when the config, the strings, the theme or a font changes.
+//
+// With an `artubeplate.theme.json` the plugin compiles the STUDIO THEME (./theme): the module
+// `artubeplate:theme` is the compiled object for `createArtubeGame({ theme })`, and importing it
+// also brings the theme's fonts (the font package's CSS, or the theme's own files with hashed
+// names and an `@font-face` rule each). The file's issues are logged, and an error fails a build.
+// In `vite dev` a save compiles again and reloads the page. docs/THEME.md
 
-import { createReadStream, existsSync, statSync } from 'node:fs';
+import { createReadStream, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { cp } from 'node:fs/promises';
-import { extname, join, resolve, normalize, sep } from 'node:path';
+import { dirname, extname, join, relative, resolve, normalize, sep } from 'node:path';
 import type { Plugin, ProxyOptions, ResolvedConfig } from 'vite';
 import { validateDir } from './node/index';
 import { ASSETS_MODULE, EMPTY_MANIFEST, buildAssets, resolveAssets, watchAssets, type AssetsOptions, type ResolvedAssets } from './assets/pipeline';
@@ -37,6 +43,9 @@ import { buildSilkText, resolveSilkText, silkInputs, silkOutLabel, type Resolved
 import type { BakedTextManifest } from './assets/silk';
 
 import { SPLASH_CSS, SPLASH_STYLE_ID, splashHtml, type StudioSplashLook } from './game/splash-markup';
+import { THEME_FILE, compileTheme, formatThemeIssues } from './theme/compile';
+import { compileThemeFile, themeModuleSource, type CompiledThemeFile } from './theme/node';
+import { layOver } from './theme/apply';
 
 export type { AssetsOptions } from './assets/pipeline';
 export type { SilkTextOptions } from './assets/silk-build';
@@ -83,6 +92,12 @@ export interface ArtubeplatePluginOptions {
    * `artubeplate:assets`. On whenever the config file exists; `false` turns it off.
    */
   silk?: SilkTextOptions | false;
+  /**
+   * The studio theme file, relative to the Vite root. Default `artubeplate.theme.json`. It
+   * compiles into the module `artubeplate:theme`. Without the file that module is the empty
+   * theme, which changes nothing. `false` turns the step off.
+   */
+  theme?: string | false;
 }
 
 const CONTENT_TYPES: Record<string, string> = {
@@ -136,6 +151,12 @@ export function rgsProxy(host: string): Record<string, ProxyOptions> {
 
 export const MATH_URL = '/__artubeplate/math/';
 
+/** The module a game imports the compiled studio theme from. */
+export const THEME_MODULE = 'artubeplate:theme';
+
+/** Where the baked text step finds the theme's text styles when the game has no `theme.json` of its own. */
+export const silkThemeFromKit = (root: string): string => join(root, 'node_modules', '.artubeplate', 'silk-theme.json');
+
 export function artubeplate(opts: ArtubeplatePluginOptions = {}): Plugin {
   const base = opts.base ?? MATH_URL;
   let config: ResolvedConfig;
@@ -151,6 +172,35 @@ export function artubeplate(opts: ArtubeplatePluginOptions = {}): Plugin {
   let silk: ResolvedSilkText | null = null;
   let silkReady: Promise<BakedTextManifest | null> = Promise.resolve(null);
   const RESOLVED = `\0${ASSETS_MODULE}`;
+  const RESOLVED_THEME = `\0${THEME_MODULE}`;
+  // null with `theme: false` or without the file: the module is then the empty theme
+  let themeFile: string | null = null;
+  // the baked text step takes the kit's compiled text theme: the game has no theme.json of its own
+  let silkWearsTheme = false;
+  /** Compile the theme file and say what is wrong with it. The same issues are not printed twice in a row. */
+  let lastIssues = '';
+  const compileStudioTheme = (): CompiledThemeFile | null => {
+    if (!themeFile || !existsSync(themeFile)) return null;
+    const compiled = compileThemeFile(themeFile);
+    const lines = formatThemeIssues(compiled.issues);
+    const said = lines.join('\n');
+    if (said !== lastIssues) {
+      const name = relative(config.root, themeFile).split(sep).join('/');
+      for (const line of lines) {
+        if (line.startsWith('error')) config.logger.error(`  [artubeplate] ${name}: ${line}`);
+        else config.logger.warn(`  [artubeplate] ${name}: ${line}`);
+      }
+      lastIssues = said;
+    }
+    if (silkWearsTheme && silk) {
+      const text = `${JSON.stringify(compiled.theme.silkText, null, 2)}\n`;
+      if (!existsSync(silk.theme) || readFileSync(silk.theme, 'utf8') !== text) {
+        mkdirSync(dirname(silk.theme), { recursive: true });
+        writeFileSync(silk.theme, text);
+      }
+    }
+    return compiled;
+  };
   return {
     name: 'artubeplate',
     config(user, env) {
@@ -185,11 +235,27 @@ export function artubeplate(opts: ArtubeplatePluginOptions = {}): Plugin {
         const r = resolveSilkText(c.root, resolve(publicDir, (opts.assets || {}).output ?? 'assets'), silkOpts);
         silk = existsSync(r.config) ? r : null;
       }
+      if (opts.theme !== false) {
+        const file = resolve(c.root, opts.theme ?? THEME_FILE);
+        themeFile = existsSync(file) ? file : null;
+        // The game's own theme.json wins. Without one the baked text wears the studio theme.
+        if (silk && themeFile && !existsSync(silk.theme)) {
+          silk = { ...silk, theme: silkThemeFromKit(c.root) };
+          silkWearsTheme = true;
+        }
+      }
     },
     resolveId(id) {
-      return id === ASSETS_MODULE ? RESOLVED : null;
+      return id === ASSETS_MODULE ? RESOLVED : id === THEME_MODULE ? RESOLVED_THEME : null;
     },
     async load(id) {
+      if (id === RESOLVED_THEME) {
+        const compiled = compileStudioTheme();
+        if (!compiled) return `export default ${JSON.stringify(compileTheme({}).theme)};`;
+        // A watching build compiles again when the theme or a font file changes. The dev server has its own watch below.
+        if (config.command === 'build') for (const file of compiled.inputs) this.addWatchFile(file);
+        return themeModuleSource(compiled);
+      }
       if (id !== RESOLVED) return null;
       const [pack, text] = await Promise.all([manifestReady, silkReady]);
       // `silk` is one more key beside Pixi's `bundles`: code that reads only `bundles` sees no change
@@ -198,6 +264,10 @@ export function artubeplate(opts: ArtubeplatePluginOptions = {}): Plugin {
     },
     async buildStart() {
       if (config.command !== 'build') return;
+      // Before the baked text, which may wear it. A theme file with an error does not ship.
+      const studio = compileStudioTheme();
+      const wrong = studio?.issues.filter((i) => i.severity === 'error') ?? [];
+      if (wrong.length) throw new Error(`artubeplate: ${relative(config.root, themeFile!)} has ${wrong.length} error(s)\n${formatThemeIssues(wrong).map((l) => `  ${l}`).join('\n')}`);
       if (assets && assetOpts && existsSync(assets.entry)) {
         const t0 = Date.now();
         manifestReady = buildAssets(assets, assetOpts);
@@ -219,6 +289,36 @@ export function artubeplate(opts: ArtubeplatePluginOptions = {}): Plugin {
       await stopWatch?.();
     },
     configureServer(server) {
+      // set by the baked text block below: compile the baked text again, then reload
+      let rebuildSilk: (() => void) | null = null;
+      if (themeFile) {
+        const file = themeFile;
+        const first = compileStudioTheme();
+        const watched = new Set(first?.inputs ?? [file]);
+        server.watcher.add([...watched]);
+        config.logger.info(`\n  [artubeplate] theme ${relative(config.root, file).split(sep).join('/')} → ${THEME_MODULE}`);
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        const onFile = (changed: string): void => {
+          if (!watched.has(resolve(changed))) return;
+          clearTimeout(timer);
+          timer = setTimeout(() => {
+            // the theme may name other font files now
+            for (const f of compileStudioTheme()?.inputs ?? []) {
+              if (watched.has(f)) continue;
+              watched.add(f);
+              server.watcher.add(f);
+            }
+            const mod = server.moduleGraph.getModuleById(RESOLVED_THEME);
+            if (mod) server.moduleGraph.invalidateModule(mod);
+            // with baked text in the theme's styles, the reload comes after its compile
+            if (silkWearsTheme && rebuildSilk) rebuildSilk();
+            else server.ws.send({ type: 'full-reload' });
+            config.logger.info('  [artubeplate] theme changed: compiled, reloading');
+          }, 60);
+        };
+        for (const event of ['add', 'change', 'unlink'] as const) server.watcher.on(event, onFile);
+        server.httpServer?.once('close', () => clearTimeout(timer));
+      }
       if (assets && assetOpts && existsSync(assets.entry)) {
         const a = assets;
         manifestReady = watchAssets(a, assetOpts, (m) => {
@@ -251,6 +351,7 @@ export function artubeplate(opts: ArtubeplatePluginOptions = {}): Plugin {
         };
         // After AssetPack's first build (`manifestReady`, set above): on a cold cache it empties its output folder.
         const first = async (): Promise<BakedTextManifest | null> => {
+          if (silkWearsTheme) compileStudioTheme();
           const text = await compile();
           if (text) log.info(`\n  [artubeplate] baked text (${Object.keys(text.locales).join(', ')}) in ${silkOutLabel(config.root, s)}, watching ${s.config}`);
           return text;
@@ -260,8 +361,7 @@ export function artubeplate(opts: ArtubeplatePluginOptions = {}): Plugin {
         server.watcher.add([...watched]);
         let timer: ReturnType<typeof setTimeout> | undefined;
         let queue: Promise<unknown> = silkReady;
-        const onFile = (file: string): void => {
-          if (!watched.has(resolve(file))) return;
+        const schedule = (): void => {
           clearTimeout(timer);
           timer = setTimeout(() => {
             queue = queue.then(async () => {
@@ -280,6 +380,10 @@ export function artubeplate(opts: ArtubeplatePluginOptions = {}): Plugin {
               log.info('  [artubeplate] baked text changed: compiled, reloading');
             });
           }, 100);
+        };
+        rebuildSilk = schedule;
+        const onFile = (file: string): void => {
+          if (watched.has(resolve(file))) schedule();
         };
         for (const event of ['add', 'change', 'unlink'] as const) server.watcher.on(event, onFile);
         server.httpServer?.once('close', () => clearTimeout(timer));
@@ -320,10 +424,18 @@ export function artubeplate(opts: ArtubeplatePluginOptions = {}): Plugin {
  * It runs before Vite's own HTML step, so `logo` and `background` are paths as you would write
  * them in index.html (`/studio.svg` from `public/`, or `/src/art/splash.webp` to have it hashed).
  * The screen sits UNDER the Artube loader where both are in the page.
+ *
+ * With an `artubeplate.theme.json` in the Vite root, the theme's ground, accent, font and corner
+ * radius stand under `look`, as they do under `loader.studio` at run time.
  */
-export function studioSplash(look: StudioSplashLook = {}): Plugin {
+export function studioSplash(input: StudioSplashLook = {}): Plugin {
+  let look = input;
   return {
     name: 'artubeplate:studio-splash',
+    configResolved(c) {
+      const file = resolve(c.root, THEME_FILE);
+      if (existsSync(file)) look = layOver(compileThemeFile(file).theme.splash as StudioSplashLook, input);
+    },
     transformIndexHtml: {
       order: 'pre',
       handler(html) {
