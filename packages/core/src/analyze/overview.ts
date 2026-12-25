@@ -98,7 +98,7 @@ function verdictOf(modes: ModeReport[], issues: Issue[], fixes: Fix[], coverage:
   const skipped = coverage.filter((c) => c.status === 'skip').length;
   const status = errors || failed || issues.some((i) => i.severity === 'error') ? 'fail' : fixes.length || warned ? 'warn' : 'pass';
   const rates = [...new Set(modes.map((m) => rtpText(m.payout.rtp)))];
-  const rtp = !modes.length ? 'No mode was analysed' : rates.length === 1 ? `The RTP is ${rates[0]}${modes.length > 1 ? ` in all ${modes.length} modes` : ''}` : `The RTP is ${list(modes.map((m) => `${rtpText(m.payout.rtp)} in ${m.name}`))}`;
+  const rtp = !modes.length ? 'No mode was analysed' : rates.length === 1 ? `The RTP is ${rates[0]}${modes.length > 2 ? ` in all ${modes.length} modes` : modes.length === 2 ? ' in both modes' : ''}` : `The RTP is ${list(modes.map((m) => `${rtpText(m.payout.rtp)} in ${m.name}`))}`;
   const lines = `${passed} of ${coverage.length} coverage lines pass${skipped ? `, ${skipped} skipped` : ''}`;
   const things = (n: number): string => `${n} ${n === 1 ? 'thing' : 'things'} to fix`;
   const title = status === 'fail' ? 'Not sound' : status === 'warn' ? 'Valid, needs work' : skipped ? 'Sound, as far as it was analysed' : 'Sound';

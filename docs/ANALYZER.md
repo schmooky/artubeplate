@@ -9,43 +9,38 @@ npx artubeplate math analyze math
 ```
 
 ```
-Math analysis: Whisker Pharaoh (3 modes, 7,966 books, seed 1, 10,000 sessions)
+Math analysis: Artube Rush (2 modes, 20,333 books, seed 1, 10,000 sessions)
 
-▲ Valid, needs work  The RTP is 96.2% in all 3 modes and the sums add up. 6 things to fix. 12 of 13 coverage lines pass.
-  base      High volatility, frequent hits, base game and feature share the pay, a swingy feature, sessions of normal length.
-  buyfs     The feature for 100×, swingy, 24.7% of the purchases pay their price back.
-  luckybet  High volatility, frequent hits and few real wins, base game and feature share the pay, a swingy feature, short sessions.
+▲ Valid, needs work  The RTP is 96.2% in both modes and the sums add up. 1 thing to fix. 13 of 13 coverage lines pass.
+  base   High volatility, regular hits, base game and feature share the pay, a swingy feature, sessions of normal length.
+  buyfs  The feature for 75×, swingy, 23.9% of the purchases pay their price back.
 
-What to fix (first 3 of 6)
-  1 ▲ Too few books to trust the step by step numbers: base has 3,479, buyfs has 987 and luckybet has 3,500. ...
-      feels: Unknown: the step by step numbers cannot be trusted yet.
-      change: Simulate more books (the series uses 1,000,000 rounds for a first look), or add the missing fact to the reader ...
-  2 ▲ Real win rate is 9.5%. Below 10%. 35.7% of the rounds pay something and less than their price. ... [luckybet]
-  3 ▲ Typical feature is 18.3× in base and 20.8× in luckybet. More than 25% of the features are duds. [base, luckybet]
-      feels: The feature arrives and pays almost nothing.
-      change: More free spins with a slower multiplier, a minimum feature win, or a guaranteed first hit. ...
-  3 more in the report (--verbose lists them here).
+What to fix (1)
+  1 ▲ Tingle is 0.0039: in the rounds with a tease, the letdown is larger than the delight. Blank teases are 1.39% of the rounds. [base]
+      feels: Teases hurt more than they thrill.
+      change: Decrease the rate of teases, or put the chance at the tease nearer to 50%: move a scatter from the first reels to the last reel. ...
 
 Headline numbers
-                          base                   buyfs                  luckybet               healthy
-  RTP                     96.2% ✓                96.2% ✓                96.2% ✓                95% to 98%, as declared
-  Money from the feature  46.9% ✓                94.6%                  56.7% ✓                25% to 60%
-  Hit rate                45.4% ✓                100%                   45.2% ✓                20% to 50%
-  Real win rate           12.4% ✓                24.7% ✓                9.5% ▲                 10% or more (buy 20%)
-  Volatility              10.2 (High) ✓          1.7                    11 (High) ✓            the declared class
-  Top win                 942.9× at 1 in 198k ✓  5,000× at 1 in 222k ✓  2,245× at 1 in 200k ✓  under the cap, tail at most 50%
-  Feature frequency       1 in 113 ✓             every round            1 in 83.7 ✓            1 in 80 to 1 in 250
-  Typical feature         18.3× ▲                33.7× ✓                20.8× ▲                median 35% of mean, duds under 25%
-  Sessions that last      28.9% ✓                n/a                    22.3% ▲                25% or more
+                          base                   buyfs                 healthy
+  RTP                     96.2% ✓                96.2% ✓               95% to 98%, as declared
+  Money from the feature  39.3% ✓                100%                  25% to 60%
+  Hit rate                30% ✓                  100%                  20% to 50%
+  Real win rate           11.2% ✓                23.9% ✓               10% or more (buy 20%)
+  Volatility              14 (High) ✓            1.9                   the declared class
+  Top win                 5,000× at 1 in 2.7M ✓  5,000× at 1 in 27k ✓  under the cap, tail at most 50%
+  Feature frequency       1 in 191 ✓             every round           1 in 80 to 1 in 250
+  Typical feature         33.8× ✓                34× ✓                 median 35% of mean, duds under 25%
+  Sessions that last      27.6% ✓                n/a                   25% or more
 
-Coverage  12 pass, 1 warn, 0 fail
-  ▲ Enough books to trust the step by step numbers (warn): base has 3,479 books, buyfs has 987 books, luckybet has 3,500 books: up to 41.2% of the news of a round rests on groups of under 20 books. ...
+Coverage  13 pass, 0 warn, 0 fail
+
+Also noted: 5 smaller findings, in the report.
 
 Report  math-analysis/report.html
 ```
 
-That is the showcase math of the template (shortened where a line ends in `...`; under each number
-the terminal also prints one line on what it means). The same content, with every explanation and
+That is the math of Artube Rush, the game the template scaffolds (shortened where a line ends in
+`...`; under each number the terminal also prints one line on what it means). The same content, with every explanation and
 the details behind each number, is in `math-analysis/report.html`: one static file, no network.
 The command also writes `report.json`. It never writes into the math folder.
 
@@ -111,9 +106,9 @@ The three lines that name a TRC row come from `artubeplate math validate` (see
 Checklist #2.
 
 A few thousand books give exact payout numbers (RTP, hit rate, volatility, top win) and a sketch
-of everything else. The line on trust says so, and the fix is more books: the template's own math
-ships about 8,000 in 1.2 MB and still gets this warning, because the step by step numbers of a
-sticky wild feature need several thousand feature rounds for each mode.
+of everything else. The line on trust says so, and the fix is more books. The template's own math
+ships 20,333 in 2.4 MB and passes the line. A set of 8,000 books can still get the warning: the
+step by step numbers of a sticky wild feature need several thousand feature rounds for each mode.
 
 ## 4. Going deeper
 
@@ -129,9 +124,9 @@ sticky wild feature need several thousand feature rounds for each mode.
   `HEADLINE` (`lossPerMinute`, `blankTeaseRate`, ...) becomes a warning of its own.
 - **What changed since the last version.** `--baseline ../v1/math`, or a saved `report.json`
   (version 2 or 3). Each mode gets a table of the numbers before and after.
-- **A game with its own events.** The default reader knows the template's events (`reveal`,
-  `winInfo`, `scatterWin`, `featureStart`, `freeSpinTrigger`) and `cascade`, `tumble`,
-  `holdSpin`, `collect`, `pick`, `wheel`. Name anything else in `--reader reader.json`:
+- **A game with its own events.** The default reader knows `reveal`, `winInfo`, `scatterWin`,
+  `featureStart`, `freeSpinTrigger`, `cascade`, `tumble`, `holdSpin`, `collect`, `pick` and
+  `wheel`. The template's books use five of them. Name anything else in `--reader reader.json`:
   `{ "stepEvents": { "respin": { "label": "Respin", "mechanic": "holdAndWin", "fact": "left", "money": "win" } } }`.
   Other keys: `scatter`, `triggerCount`, `scatterReels`, `featureEvent`, `featureState`. A game
   the options cannot describe passes its own reader to the library (`defineBookReader`).
