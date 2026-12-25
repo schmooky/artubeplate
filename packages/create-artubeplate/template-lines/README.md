@@ -17,7 +17,7 @@ Every symbol is a square block with its id on it. Replace the blocks with your a
 `src/scene/TypeSymbol.ts`.
 
 Artube Rush, the other game `npm create artubeplate` gives, is the example of a game built
-further: `npm create artubeplate my-game -- --template rush`.
+further: `npm create artubeplate my-game -- --template ways`.
 
 ## What it plays
 

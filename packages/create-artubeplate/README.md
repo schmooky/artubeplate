@@ -22,7 +22,7 @@ npm run dev          # plays on a local mock RGS that draws from math/
 | Option | What it does |
 |---|---|
 | `--math <dir>` | Uses this math instead of the showcase math. An Artube upload set (`index.json` with `settings`) is copied into `math/`, only the files `index.json` references. A Stake Engine `publish_files` folder is staged in `math-stake/`. Convert it after install with `npm run math:from-stake -- math-stake --out math`. |
-| `--template <rush\|lines>` | The game to start from. Default: `lines` for a math that pays on lines or a Stake folder, `rush` with no `--math` or for a math with cascades or ways. |
+| `--template <ways\|lines>` | The game to start from. Default: `lines` for a math that pays on lines or a Stake folder, `ways` (Artube Rush) with no `--math` or for a math with cascades or ways. |
 | `--game-server-id <id>` | Writes `VITE_GAME_SERVER_ID` to `.env`, a fallback for the hub's `game` parameter. An Artube launch URL carries it as `?gameId=`, which wins. |
 | `--core <spec>` | The `@artubeplate/core` to depend on. Default: the published `^3.0.0`. A packed `.tgz` is copied into the project's `vendor/` and written as `file:vendor/<name>.tgz`, which installs on any machine. A folder is written as an absolute `file:` path, which installs on this machine only. |
 | `-y`, `--yes` | No prompts. |

@@ -12,7 +12,7 @@
 //
 // Two games ship: `template/` is Artube Rush, a ways slot with cascades, and `template-lines/`
 // is a plain lines game that plays any math that pays on lines. A lines math gets the lines
-// game, and `--template rush|lines` says which one outright.
+// game, and `--template ways|lines` says which one outright.
 
 import { readFile, writeFile, mkdir, readdir, rename, copyFile, rm, stat } from 'node:fs/promises';
 import { existsSync, realpathSync } from 'node:fs';
@@ -25,7 +25,7 @@ import { stdin, stdout } from 'node:process';
 const here = dirname(fileURLToPath(import.meta.url));
 /** The games, by the name `--template` takes: the folder of each, and what to call it. */
 export const TEMPLATES = {
-  rush: { dir: join(here, 'template'), title: 'Artube Rush' },
+  ways: { dir: join(here, 'template'), title: 'Artube Rush' },
   lines: { dir: join(here, 'template-lines'), title: 'the lines game' },
 };
 
@@ -171,7 +171,7 @@ export async function pickTemplate({ flag, mathDir, kind } = {}) {
     if (!(flag in TEMPLATES)) throw new Error(`--template ${flag}: expected ${Object.keys(TEMPLATES).join(' or ')}.`);
     return { id: flag, why: `--template ${flag}` };
   }
-  if (!mathDir) return { id: 'rush', why: 'no --math was given' };
+  if (!mathDir) return { id: 'ways', why: 'no --math was given' };
   if (kind === 'stake') return { id: 'lines', why: 'the math is a Stake Engine folder' };
   let config = null;
   try {
@@ -181,7 +181,7 @@ export async function pickTemplate({ flag, mathDir, kind } = {}) {
   }
   if (!config || typeof config !== 'object') return { id: 'lines', why: 'the math has no settings.config to read' };
   if (config.pays?.lines || config.paylines) return { id: 'lines', why: 'the math pays on lines' };
-  if (config.cascade || config.pays?.ways) return { id: 'rush', why: 'the math has cascades or pays on ways' };
+  if (config.cascade || config.pays?.ways) return { id: 'ways', why: 'the math has cascades or pays on ways' };
   return { id: 'lines', why: 'the math names no cascade and no ways' };
 }
 
@@ -224,9 +224,9 @@ ${bold('Options')}
   --math <dir>            use this math instead of the sample: an Artube upload set
                           (index.json + lookUpTable_* + books_*) or a Stake Engine
                           publish_files folder (converted after install)
-  --template <name>       the game to start from: rush (Artube Rush, a ways slot with
+  --template <name>       the game to start from: ways (Artube Rush, a ways slot with
                           cascades) or lines (a plain lines game). Default: lines for
-                          a math that pays on lines, else rush
+                          a math that pays on lines, else ways
   --game-server-id <id>   a fallback for the RGS hub's \`game\` → .env (Artube launch
                           URLs carry it as ?gameId=, which always wins)
   --core <spec>           the @artubeplate/core to depend on (default ${CORE_VERSION}); a

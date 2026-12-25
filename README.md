@@ -113,7 +113,7 @@ reels, the symbols, the paylines and the modes from `settings.config` and plays 
 with respins, wild multipliers, a scatter pay and free spins. It is the starting point for your
 own game. Without `--math` you get Artube Rush, a 6×5 ways slot with cascades, a multiplier trail,
 framed symbols that turn Wild, free spins and a 75× buy. It is the example of a game built
-further, and its reels read its own book format only. `--template rush|lines` picks one outright.
+further, and its reels read its own book format only. `--template ways|lines` picks one outright.
 
 > **Not on npm yet.** Until the packages are published, pack the core and point the scaffolder at
 > it (see [Working from this repo](#working-from-this-repo)).

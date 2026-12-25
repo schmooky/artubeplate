@@ -294,7 +294,7 @@ with `wilds: [{ reel, row, mult }]`), `winInfo` with a `line` on each win, `scat
 `npm create artubeplate my-game -- --math <dir>` picks the game from the set. A config with
 `paylines` or `pays.lines` gets the lines game, which plays a lines book on any board.
 A config with `cascade` or `pays.ways` gets Artube Rush, which reads its own events only. A set
-with neither, a set with no config and a Stake folder get the lines game. `--template rush|lines`
+with neither, a set with no config and a Stake folder get the lines game. `--template ways|lines`
 overrides the choice.
 
 ### From Stake Engine

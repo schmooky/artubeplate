@@ -145,13 +145,13 @@ const mathWith = (config) => {
 const filesOf = (dir, rel = '') => readdirSync(join(dir, rel), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? filesOf(dir, join(rel, e.name)) : [join(rel, e.name)]));
 
 test('which game: a math that pays on lines gets the lines game, Artube Rush\'s own kind gets Artube Rush, the flag wins', async () => {
-  assert.equal((await pickTemplate()).id, 'rush');
-  assert.equal((await pickTemplate({ mathDir: rushMath, kind: 'artube' })).id, 'rush');
+  assert.equal((await pickTemplate()).id, 'ways');
+  assert.equal((await pickTemplate({ mathDir: rushMath, kind: 'artube' })).id, 'ways');
   assert.equal((await pickTemplate({ mathDir: linesMath, kind: 'artube' })).id, 'lines');
   assert.equal((await pickTemplate({ mathDir: mathWith({ pays: { lines: 20, table: {} } }), kind: 'artube' })).id, 'lines');
   assert.equal((await pickTemplate({ mathDir: mathWith({ paylines: [[1, 1, 1]] }), kind: 'artube' })).id, 'lines');
-  assert.equal((await pickTemplate({ mathDir: mathWith({ pays: { ways: 243, table: {} } }), kind: 'artube' })).id, 'rush');
-  assert.equal((await pickTemplate({ mathDir: mathWith({ cascade: {} }), kind: 'artube' })).id, 'rush');
+  assert.equal((await pickTemplate({ mathDir: mathWith({ pays: { ways: 243, table: {} } }), kind: 'artube' })).id, 'ways');
+  assert.equal((await pickTemplate({ mathDir: mathWith({ cascade: {} }), kind: 'artube' })).id, 'ways');
   // Paylines decide, whatever else the config names.
   assert.equal((await pickTemplate({ mathDir: mathWith({ cascade: {}, paylines: [[0, 0, 0]] }), kind: 'artube' })).id, 'lines');
   // Neither lines nor ways nor a cascade, and no config at all: the plain game.
@@ -160,9 +160,9 @@ test('which game: a math that pays on lines gets the lines game, Artube Rush\'s 
   assert.equal(bare.id, 'lines');
   assert.match(bare.why, /no settings\.config/);
   assert.equal((await pickTemplate({ mathDir: tmp(), kind: 'stake' })).id, 'lines');
-  assert.equal((await pickTemplate({ flag: 'rush', mathDir: linesMath, kind: 'artube' })).id, 'rush');
+  assert.equal((await pickTemplate({ flag: 'ways', mathDir: linesMath, kind: 'artube' })).id, 'ways');
   assert.equal((await pickTemplate({ flag: 'lines' })).id, 'lines');
-  await assert.rejects(pickTemplate({ flag: 'cluster' }), /rush or lines/);
+  await assert.rejects(pickTemplate({ flag: 'cluster' }), /ways or lines/);
 });
 
 test('--math with a lines math scaffolds the lines game: whole, with the shared files, with nothing of Artube Rush', () => {
@@ -244,7 +244,7 @@ test('an Artube Rush math, and no math, scaffold Artube Rush. --template overrid
   assert.ok(existsSync(join(root, 'c', 'src', 'scene', 'Lines.ts')));
   assert.deepEqual(readdirSync(join(root, 'c', 'math')).sort(), readdirSync(linesMath).sort());
   // Artube Rush on a lines math, when asked for.
-  execFileSync('node', [bin, 'd', '--yes', '--template', 'rush', '--math', linesMath], { cwd: root, stdio: 'pipe' });
+  execFileSync('node', [bin, 'd', '--yes', '--template', 'ways', '--math', linesMath], { cwd: root, stdio: 'pipe' });
   assert.ok(existsSync(join(root, 'd', 'src', 'scene', 'Trail.ts')));
   assert.ok(readdirSync(join(root, 'd', 'math')).includes('books_luckybet.jsonl.zst'));
   assert.throws(() => execFileSync('node', [bin, 'e', '--yes', '--template', 'cluster'], { cwd: root, stdio: 'pipe' }));
