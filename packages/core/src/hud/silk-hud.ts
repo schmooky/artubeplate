@@ -33,7 +33,7 @@ export interface SilkHudTheme extends PaintTheme {
   hover: number;
   /** Turns per second of the spin glyph while a round runs. 0 keeps it still. Default 0.8. */
   spinRate: number;
-  /** The soft light behind the spin button while it can be pressed. Null for none. */
+  /** A soft light behind the spin button while it can be pressed. Null, the default: none. */
   glow: { color: number; alpha: number; blur: number; spread: number; breathe: number } | null;
   /** The soft shadow under every button with a face. Null for none. */
   lift: { color: number; alpha: number; blur: number; y: number } | null;
@@ -51,7 +51,7 @@ export const DEFAULT_SILK_HUD_THEME: SilkHudTheme = {
   press: 0.94,
   hover: 0.08,
   spinRate: 0.8,
-  glow: { color: 0xffffff, alpha: 0.16, blur: 14, spread: 4, breathe: 0.35 },
+  glow: null,
   lift: { color: 0x000000, alpha: 0.35, blur: 6, y: 3 },
   cache: true,
 };

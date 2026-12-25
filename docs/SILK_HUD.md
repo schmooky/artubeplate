@@ -53,7 +53,7 @@ createArtubeGame({
       press: 0.94,            // scale of a pressed button (1: no squash)
       hover: 0.08,            // white laid over a hovered button
       spinRate: 0.8,          // turns per second of the spin glyph while a round runs (0: still)
-      glow: { color: 0xffc529, alpha: 0.2, blur: 16, spread: 4, breathe: 0.35 }, // null: none
+      glow: null,             // a light behind the spin button: { color, alpha, blur, spread, breathe }
       lift: { color: 0x000000, alpha: 0.35, blur: 6, y: 3 },                     // null: none
       font: 'Montserrat, sans-serif',  // replaces the DOM's font families
       tabularNumbers: true,

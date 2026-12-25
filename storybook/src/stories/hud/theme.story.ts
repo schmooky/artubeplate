@@ -16,7 +16,7 @@ export default story({
     press: { type: 'number', value: 0.94, min: 0.7, max: 1, step: 0.01, label: 'press (scale)' },
     hover: { type: 'number', value: 0.08, min: 0, max: 0.5, step: 0.02, label: 'hover (white)' },
     spinRate: { type: 'number', value: 0.8, min: 0, max: 3, step: 0.1, label: 'spinRate (turns/s)' },
-    glow: { type: 'boolean', value: true, label: 'glow' },
+    glow: { type: 'boolean', value: false, label: 'glow' },
     glowColor: { type: 'color', value: '#ffc529', label: 'glow.color' },
     glowAlpha: { type: 'number', value: 0.35, min: 0, max: 1, step: 0.05, label: 'glow.alpha' },
     lift: { type: 'boolean', value: true, label: 'lift (shadow)' },
@@ -34,7 +34,7 @@ Colours, sizes and fonts come from the HTML bar's CSS (the \`--ohm-*\` variables
 | \`press\` | \`0.94\` | Scale of a button while it is pressed. \`1\` turns the squash off. |
 | \`hover\` | \`0.08\` | White laid over a hovered button, 0..1. |
 | \`spinRate\` | \`0.8\` | Turns per second of the spin glyph while a round runs. \`0\` keeps it still. |
-| \`glow\` | white, 0.16 | The soft light behind the spin button while it can be pressed. \`null\` for none. |
+| \`glow\` | \`null\` | A soft light behind the spin button while it can be pressed. Off unless you set it. |
 | \`lift\` | black, 0.35 | The soft shadow under every button with a face. \`null\` for none. |
 | \`font\` | the DOM's | Replaces every font family the DOM reports. |
 | \`tabularNumbers\` | \`true\` | Digits of equal width, so a counting number does not shake. |
