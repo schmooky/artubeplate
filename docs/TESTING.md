@@ -183,7 +183,7 @@ Control ids the suites press or read: `spin`, `stop`, `autoplay`, `bet+`, `bet-`
 | `request`, `response` | A call to the RGS and its answer, with the time it took |
 | `round:start`, `round:end` | The machine left idle and came back, with the balance and what the server said |
 | `phase`, `phase:error` | Each phase entered, and a phase that threw |
-| `hud:state`, `hud:spin`, `hud:lock` | The bar's state, the round button's face, the lock |
+| `hud:state`, `hud:spin`, `hud:lock` | The bar's state, the spin button's face, the lock |
 | `balance`, `bet`, `win`, `counter`, `report` | What the bar shows, and the round reported to the HUD |
 | `notice`, `notice:end`, `error` | Notices and RGS errors |
 | `turbo` | Speed, `skip`, `feature(true/false)`, `spin()` |

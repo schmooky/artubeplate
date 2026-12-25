@@ -229,8 +229,8 @@ entrance. The card owns what is inside `face`, on three hooks:
 
 | Hook | When | Default |
 | --- | --- | --- |
-| `enter(tl, at)` | on the entrance's timeline, `at` = when the card has arrived | the picture pops, a shine runs over |
-| `idle()` | once the prompt is up; return a function that stops it | the picture floats, the glow breathes, the rays turn |
+| `enter(tl, at)` | on the entrance's timeline, `at` = when the card has arrived | nothing: the card arrives as it is. With `theme.idle: true` the picture pops and a shine runs over |
+| `idle()` | once the prompt is up; return a function that stops it | nothing. With `theme.idle: true` the picture floats, the glow breathes, the rays turn |
 | `exit(tl, at)` | on the timeline `morph()` plays on the way out | nothing |
 
 `enter` is not called with an entrance function of your own (call it from there if you want it).

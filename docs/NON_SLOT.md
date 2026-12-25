@@ -57,7 +57,7 @@ createArtubeGame<Deal, Table>({
 
 ## What changes for a non-slot game
 
-- **The HUD.** The same bar, painted by pixi-silk. The round button is PLAY; change its glyph or
+- **The HUD.** The same bar, painted by pixi-silk. The spin button is PLAY; change its glyph or
   the whole control with a painter or a Spine skin ([SILK_HUD.md](SILK_HUD.md)), and its wording
   with `messages`. With one mode of type `None` in the session there is nothing to buy, so there
   is no buy button.

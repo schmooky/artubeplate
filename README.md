@@ -4,8 +4,10 @@ A batteries-included starting point for slot games on the **Artube RGS**: bring 
 get a playable, platform-compliant game.
 
 Site: [artubeplate.schmooky.dev](https://artubeplate.schmooky.dev), with the
-[docs](https://artubeplate.schmooky.dev/docs/) and the
-[storybook](https://artubeplate.schmooky.dev/storybook/).
+[docs](https://artubeplate.schmooky.dev/docs/) and the live
+[examples](https://artubeplate.schmooky.dev/examples/).
+
+A community project. It is not a product of Artube.
 
 - **`@artubeplate/core`**: the game core. The SignalR RGS client with the platform's retry and
   recovery rules, a local mock RGS that plays your own math, the round state machine, the
@@ -19,52 +21,56 @@ Site: [artubeplate.schmooky.dev](https://artubeplate.schmooky.dev), with the
 
 Made by Dmitry Vasiliev. MIT.
 
+## New in v4
+
+`main` holds 4.0. npm still has 3.0.0 until the release.
+
+- **Tests any game can run.** `conformance()` plays Artube's checklist in a browser and writes a
+  report of its 68 rows. The showcase scores 61 passed, 0 failed, 7 for a person to check. A game
+  with its own bar runs the same report. [docs/TESTING.md](docs/TESTING.md)
+- **Timelines and an audit.** Every input, step and payment of a round is recorded in order, and
+  the audit checks the timings a review looks at.
+- **Video review.** `artubeplate test review` records every named round from the math, with a ring
+  where the test pressed, the timeline under the video and the amount paid against the math.
+- **One press skips one step.** A round is a list of steps: `await ctx.step('wins', () => ...)`.
+  A press ends the step it lands in and nothing after it. [docs/STEPS.md](docs/STEPS.md)
+- **No GSAP.** The kit animates with a tweener of its own on the game's clock
+  (`@artubeplate/core/motion`). A game installs nothing for it.
+- **Math analysis on one screen**: a verdict, one sentence per mode and a numbered list of what to
+  fix. `math validate` also checks the RTP range, the buy options and what the rules need.
+  [docs/ANALYZER.md](docs/ANALYZER.md)
+- **A new showcase**: Artube Rush, a portrait first ways slot with cascades. Its symbols are
+  square blocks with one character, animated in code. [docs/PORTRAIT.md](docs/PORTRAIT.md)
+- **Square by default.** The bar, the menu, the buy sheet, the intro cards and the announcers are
+  flat rects with hard strokes. Nothing moves unless the player caused it.
+- **Sound and turbo buttons on the bar**, which the checklist asks for.
+- pixi.js 8.24, pixi-silk 1.6, pixi-marrow 1.1, pixi-reels 7.0.2.
+
+### Coming from 3.x
+
+- Remove `gsap`. `gsap.to(...)` becomes `tweens.to(...)` and `gsap.core.Timeline` becomes
+  `Timeline`, both from `@artubeplate/core/motion`. [What differs](packages/core/README.md).
+- pixi-marrow 1 or later for Spine.
+- The intro's default look is `plate`. `theme: 'framed'` brings the gold cards back, and
+  `theme.idle: true` their motion at rest.
+- The spin button has no glow unless `paint.theme.glow` sets one. Corner radii default to 0.
+- The header shows MAX WIN only with `hud.features.maxWin: true`. The rules always state it.
+- `paintDisc` is `paintPlate`.
+
 ## New in v3
 
-- **The bar is painted with pixi-silk** on the game's canvas, by default. The HTML bar stays as
-  the invisible layout, input and accessibility layer, so nothing about its logic changes; the
-  picture is exact vector shapes and text in a handful of draw calls, repainted only when
-  something changed. Theme it, recolour any part, give a control a custom painter or a whole
-  Spine skin. `paint: 'dom'` (or `?hud=dom`) brings the HTML bar back.
-  [docs/SILK_HUD.md](docs/SILK_HUD.md)
-- **The menu on the canvas too**, by default: settings, paytable and rules as data, rich text in
-  any script (right-to-left included), with the game frozen into one picture behind it. A tap
-  during a round opens it when the round ends, and autoplay waits while it is open.
-  `menu: 'dom'` (or `?menu=dom`) brings the HTML menu back. [docs/MENU.md](docs/MENU.md)
-- **The core owns the Pixi application** (`ctx.app` in `mountView`), with layers for the HUD, the
-  menu and the dev isles above whatever the game draws.
-- **Dev tools on the mock RGS**: cheats built from the math the game ships with (win tiers, the
-  books' events, your own), and the mock's scripted network trouble. They show as pixi-silk
-  isles: frame stats on the left edge, cheats on the right. Tap one and the next round is that
-  outcome, through the same code path as a server answer. `?cheat=base:win:max` arms one at
-  launch. None of it exists in a build for Artube.
-- **Announcers and transitions**: a veil that darkens the game, show → hold → hide as one call,
-  tiered big wins, feature banners, a Spine announcer an animator can deliver to a contract, and a
-  library of scene transitions. [docs/ANNOUNCERS.md](docs/ANNOUNCERS.md)
-- **Your own loading screen**, after the Artube one or (where the platform agrees) instead of it:
-  a logo over the blurred backdrop, a progress bar, and an exit that clears into the intro with
-  no cut. [docs/LOADER.md](docs/LOADER.md)
-- **Intro cards, opt in**: a framed default that looks finished, two more looks, and card
-  classes for your own design (a texture, a nine-slice, a pixi-silk shape). Logo, picture and
-  text stay the content. [docs/INTRO.md](docs/INTRO.md)
-- **Spine buttons** with states, modes and transitions, usable alone or as a HUD skin.
-  [docs/SPINE.md](docs/SPINE.md)
-- **A math analyzer that reads feel**: `artubeplate math analyze math/` reads the books and
-  writes a report on what a player feels, step by step: what is banked and what is still hoped
-  for at each reel stop, cascade or respin, which mechanic is the floor and which the ceiling,
-  round types found by e-means clustering. Every finding says what is wrong, what the player
-  feels and what to change, and marks the chart it is about in red.
-  [docs/ANALYZER.md](docs/ANALYZER.md), [docs/guides/FEEL.md](docs/guides/FEEL.md)
-- **Fonts and assets, covered**: one `font` option for every text, pixi-silk text with a glyph
-  pre-bake under the loader, baked localized text, and the AssetPack pipeline with its formats,
-  resolutions and run-time caches. [docs/FONTS.md](docs/FONTS.md), [docs/ASSETS.md](docs/ASSETS.md)
-- **Agent skills for math work** in [skills/](skills/), and guides on what the numbers mean in
-  [docs/guides/](docs/guides/).
-- **A storybook**: every piece above alone on a page, running, with its explanation.
-  `pnpm storybook`.
-- Latest pixi-reels, pixi-silk, pixi-marrow, zvuk and pylinka. A game with no buy modes and no
-  activations has no buy button. Non-slot games use the same core: see the storybook's
-  "A non-slot game" story.
+- The bar and the menu are painted on the game's canvas with pixi-silk. `paint: 'dom'` and
+  `menu: 'dom'` bring the HTML ones back. [docs/SILK_HUD.md](docs/SILK_HUD.md),
+  [docs/MENU.md](docs/MENU.md)
+- The core owns the Pixi application (`ctx.app` in `mountView`).
+- Dev tools on the mock RGS: cheats built from the math, and scripted network trouble.
+- Announcers and scene transitions. [docs/ANNOUNCERS.md](docs/ANNOUNCERS.md)
+- A loading screen of your own after the Artube one. [docs/LOADER.md](docs/LOADER.md)
+- Intro cards. [docs/INTRO.md](docs/INTRO.md)
+- Spine buttons, alone or as a HUD skin. [docs/SPINE.md](docs/SPINE.md)
+- Fonts and the asset pipeline. [docs/FONTS.md](docs/FONTS.md), [docs/ASSETS.md](docs/ASSETS.md)
+- Agent skills for math work in [skills/](skills/).
+- A storybook: every piece alone on a page. `pnpm storybook`.
 
 ### Coming from 2.x
 
@@ -160,8 +166,10 @@ on the core runs every round and every platform rule. See
 - [docs/FONTS.md](docs/FONTS.md): every way to put text on screen, loading order, glyph bakes, baked localized text.
 - [docs/ASSETS.md](docs/ASSETS.md): the asset pipeline, formats, resolutions, hashing, run-time caches, budgets.
 - [docs/ANALYZER.md](docs/ANALYZER.md): the math analyzer and how to read its report.
+- [docs/TESTING.md](docs/TESTING.md): the checklist as tests, timelines, the audit, video review, tests of your own.
+- [docs/STEPS.md](docs/STEPS.md): a round as steps, and what one press skips.
 - [docs/guides/FEEL.md](docs/guides/FEEL.md): feel-based slot design: the laws, chains, mechanics as floor and ceiling, mixing them.
-- [docs/guides/](docs/guides/): what the metrics mean, the mechanics catalogue, the math workflow.
+- [docs/guides/MATH_WORKFLOW.md](docs/guides/MATH_WORKFLOW.md): the math workflow.
 - [skills/](skills/): agent skills for building, tuning and analysing math.
 - [storybook/](storybook/): the storybook site (`pnpm storybook`).
 - [packages/core/README.md](packages/core/README.md): the core API.
@@ -191,12 +199,12 @@ pnpm dev              # the showcase at http://localhost:8080 (mock RGS)
 pnpm storybook        # the storybook at http://localhost:5320
 pnpm test             # core unit tests + scaffolder tests
 pnpm typecheck
-pnpm e2e              # Playwright: 31 scenarios on the mock RGS, 16 of them autoplay
+pnpm e2e              # Playwright on the mock RGS, with the checklist report
 pnpm math:check       # validate the showcase math
 pnpm math:generate    # regenerate the showcase math (Monte-Carlo, RTP pinned to 96.20)
 ```
 
-Play any math folder in the showcase without copying it:
+Play another math folder of the showcase's book format without copying it:
 
 ```bash
 ARTUBEPLATE_MATH=/path/to/math pnpm dev

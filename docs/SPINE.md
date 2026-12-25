@@ -9,16 +9,11 @@ is an optional peer of the core, and this is the only entry that imports it: a g
 never loads it.
 
 ```bash
-npm i pixi-marrow@^0.4.0
+npm i pixi-marrow@^1.1.0
 ```
 
-pixi-reels 6.1 names `pixi-marrow@^0.3.1` as its own optional peer, so npm stops with `ERESOLVE`
-when both are in one game. Until pixi-reels widens that range, add this to the game's
-`package.json` (pnpm only warns):
-
-```json
-"overrides": { "pixi-reels": { "pixi-marrow": "$pixi-marrow" } }
-```
+pixi-reels 7.0.2 names the same range as its own optional peer, so both install in one game with
+no override. pixi-marrow 1 declares Node 24 or later in `engines`.
 
 | Export | What it is |
 |---|---|
