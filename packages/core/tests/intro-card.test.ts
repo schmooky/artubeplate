@@ -383,9 +383,23 @@ describe('card classes', () => {
     expect(seen).toMatchObject({ slide: { title: 'Wild multipliers' }, design: { width: 480, height: 560 }, theme: { look: 'framed' }, orientation: 'landscape', index: 1, count: 3, picture: art, reducedMotion: false });
   });
 
-  it('moves its insides on the page`s beat, and stops when told', async () => {
+  it('arrives as it is and stays still unless the theme asks for motion inside the cards', async () => {
     const { tweens } = await import('../src/motion/clock');
-    const { card } = build();
+    for (const theme of [undefined, FRAMED, resolveIntroTheme('glass'), resolveIntroTheme('minimal')]) {
+      const { card } = build(theme ? { theme } : {});
+      const tl = tweens.timeline({ paused: true });
+      card.enter(tl, 0.4);
+      expect(tl.duration()).toBe(0); // nothing of the card's own on the entrance
+      expect(card.idle()).toBeUndefined();
+      expect(tweens.getTweensOf([card.picture!, card.picture!.scale])).toHaveLength(0);
+      tl.kill();
+      card.destroy({ children: true });
+    }
+  });
+
+  it('with `idle` on, moves its insides on the page`s beat, and stops when told', async () => {
+    const { tweens } = await import('../src/motion/clock');
+    const { card } = build({ theme: resolveIntroTheme({ look: 'framed', idle: true }) });
     const tl = tweens.timeline({ paused: true });
     card.enter(tl, 0.4);
     expect(tl.duration()).toBeGreaterThan(0.4); // the picture pops once the card is in

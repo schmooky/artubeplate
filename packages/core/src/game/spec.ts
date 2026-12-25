@@ -279,7 +279,9 @@ export function buildSpec({ session, config, language, lobbyUrl, cards, channel,
           fullscreen: false,
           // Artube keeps the round history on the platform: no in-game HISTORY row or window.
           history: false,
-          maxWin: !!config.maxWinX,
+          // The rules state the top win (TRC 44). The line in the top strip is opt in:
+          // `hud.features.maxWin: true`.
+          maxWin: false,
           superTurbo: true,
           ...config.hud?.features,
         },

@@ -86,7 +86,7 @@ export interface IntroTheme {
   bleed?: number;
   /** Light rays behind the picture. */
   rays?: boolean;
-  /** The cards float, the light behind the picture breathes, a shine runs over the frame. Default true. */
+  /** Motion inside the cards: the picture pops as its card arrives, then floats; the light breathes, a shine runs over the frame. Default false: a card arrives as it is and stays still. */
   idle?: boolean;
   /** Darkens the backdrop behind the page, 0 to 1. */
   scrim?: number;
@@ -150,7 +150,7 @@ const LOOKS: Record<IntroLook, LookDefaults> = {
     frame: 7,
     bleed: 0.07,
     rays: true,
-    idle: true,
+    idle: false,
     scrim: 0.45,
     dots: true,
     colors: (a) => ({
@@ -171,7 +171,7 @@ const LOOKS: Record<IntroLook, LookDefaults> = {
     frame: 2,
     bleed: 0,
     rays: false,
-    idle: true,
+    idle: false,
     scrim: 0.35,
     dots: true,
     colors: (a) => ({
@@ -192,7 +192,7 @@ const LOOKS: Record<IntroLook, LookDefaults> = {
     frame: 0,
     bleed: 0,
     rays: false,
-    idle: true,
+    idle: false,
     scrim: 0.5,
     dots: true,
     colors: (a) => ({

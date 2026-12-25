@@ -59,7 +59,7 @@ on, every move is a short fade and nothing idles.
 | `theme` | What it is |
 | --- | --- |
 | `'plate'` | The default. A dark square rect with a hard stroke, flat type, nothing that moves. |
-| `'framed'` | A metal frame in the accent, rays and a glow, the picture over the top edge, a name plate. At rest the picture floats and a shine runs over the card. |
+| `'framed'` | A metal frame in the accent, rays and a glow, the picture over the top edge, a name plate. |
 | `'glass'` | Frosted glass with a bright rim and a sheen. The picture sits inside the card. |
 | `'minimal'` | No frame. A faint plate, the picture, the caption, a short bar in the accent, the text. |
 
@@ -82,7 +82,7 @@ A theme is a look plus the changes you make to it. Everything is optional.
 | `prompt` | `tap` and `click` words, `motion`: `pulse`, `fade` or `none` | "Tap to continue", "Click to continue", `pulse` |
 | `highlight` | `'numbers'`, your own `RegExp`, or `false` | `'numbers'` |
 | `bleed` | how far the picture reaches above the card, as a share of its height | 0 (`framed`: 0.07) |
-| `rays`, `idle` | the rays behind the picture; the motion at rest | off, off (`framed`: on, on) |
+| `rays`, `idle` | the rays behind the picture (`framed`: on); motion inside the cards: the picture pops in and floats, the light breathes, a shine runs | off, off |
 | `scrim` | how dark the game gets under the page (0 for none, 1 hides it) | 0.86 |
 | `dots` | pager marks on a paged layout: squares when `radius` is 0, dots otherwise | on |
 

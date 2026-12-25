@@ -633,7 +633,9 @@ export class IntroCard extends Container {
    * over the card. Not called with your own entrance function: call it from there if you like.
    */
   enter(tl: Timeline, at: number): void {
-    if (this.ctx.reducedMotion) return;
+    // A card arrives as it is: its picture pops and its shine runs only when the theme asks for
+    // motion inside the cards (`theme.idle`).
+    if (this.ctx.reducedMotion || !this.ctx.theme.idle) return;
     const pic = this.picture;
     if (pic) {
       const { x, y } = pic.scale;

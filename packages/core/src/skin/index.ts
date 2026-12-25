@@ -921,8 +921,9 @@ ${ROOT}[data-channel="mobile"] .Modal__close-button::before { inset: 8px; }
 ${ROOT}[data-channel="mobile"] .Modal__close-button span { left: 14.4px; top: 22.5px; width: 19.2px; }
 ${ROOT}[data-channel="mobile"] #FeatureBuyWindow .Modal__title { font-size: 16.6px; line-height: 20.7px; }
 ${ROOT}[data-channel="mobile"] #FeatureBuyBody.is-visible { flex: 1; justify-content: center; gap: 8px; min-height: 0; margin: 0; max-width: none; overflow: hidden; }
-${ROOT}[data-channel="mobile"] .FeatureBuyAmountHolder { width: 90%; min-height: 0; margin: 0; padding: 10px; }
-${ROOT}[data-channel="mobile"] .FeatureBuyAmountValueContainer { flex-direction: row; justify-content: space-evenly; gap: 0; min-height: 60px; }
+/* The BET box is as wide as what is in it: a box across the sheet ran under the close button. */
+${ROOT}[data-channel="mobile"] .FeatureBuyAmountHolder { width: auto; min-height: 0; margin: 0; padding: 10px 22px; }
+${ROOT}[data-channel="mobile"] .FeatureBuyAmountValueContainer { flex-direction: row; justify-content: center; gap: 28px; min-height: 60px; }
 ${ROOT}[data-channel="mobile"] .FeatureBuyAmountChangers { gap: 0; }
 ${ROOT}[data-channel="mobile"] .FeatureBuyAmountChanger { margin: 0 4px; font-size: 16px; }
 ${ROOT}[data-channel="mobile"] .FeatureBuy__items-container { flex: 1; align-items: flex-start; min-height: 0; overflow: hidden auto; }

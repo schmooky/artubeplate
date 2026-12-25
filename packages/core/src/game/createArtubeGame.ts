@@ -931,7 +931,8 @@ export function createArtubeGame<T = unknown, V = unknown, P = unknown>(options:
     for (const v of [hudObj.ui.balance, hudObj.ui.win, hudObj.ui.totalWin]) v.autoPrecision = false;
     hudObj.setCurrency(currency);
     hudObj.setBalance(session.balance);
-    if (config.maxWinX) hudObj.setMaxWin(config.maxWinX);
+    // The top win is in the rules (TRC 44). Its line in the top strip is opt in.
+    if (config.maxWinX && config.hud?.features?.maxWin === true) hudObj.setMaxWin(config.maxWinX);
     syncBetFromHud();
     loader.setProgress(0.7);
 

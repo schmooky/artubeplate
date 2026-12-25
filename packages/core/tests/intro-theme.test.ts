@@ -16,7 +16,10 @@ describe('resolveIntroTheme', () => {
 
   it('keeps the framed look in gold one word away', () => {
     const t = resolveIntroTheme('framed');
-    expect(t).toMatchObject({ look: 'framed', accent: 0xf2c14e, radius: 26, padding: 28, frame: 7, rays: true, idle: true });
+    expect(t).toMatchObject({ look: 'framed', accent: 0xf2c14e, radius: 26, padding: 28, frame: 7, rays: true });
+    // No look moves the insides of a card unless asked.
+    expect((['plate', 'framed', 'glass', 'minimal'] as const).map((look) => resolveIntroTheme(look).idle)).toEqual([false, false, false, false]);
+    expect(resolveIntroTheme({ look: 'framed', idle: true }).idle).toBe(true);
     expect(t.colors.frame).toBe(0xf2c14e);
   });
 
