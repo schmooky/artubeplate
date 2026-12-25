@@ -208,7 +208,7 @@ The recorder keeps 20 000 events and the round in play whole.
 | `spin.never-twice` | One spin a round, nothing sent after a spin with no answer | | 62, 63 |
 | `input.locked-states` | No bet change in a round, no spin under a blocking notice | | 14, 36, 61 |
 | `hud.round-button` | The button waits for the server, the bar is idle at the end | | |
-| `skip.honoured` | After a skip the step it was pressed in ends in time | `skipHonouredMs` 2 000 | |
+| `skip.honoured` | After a skip, no step left of that spin runs longer than the limit. A game with no steps marked: the whole spin | `skipHonouredMs` 2 000 | |
 | `skip.not-in-bonus` | A bonus is skipped only where the game allows it | | |
 | `turbo.feature-edges` | A bonus calls `ctx.turbo.feature(true)` and `feature(false)` | | |
 | `turbo.spin-per-free-spin` | Each free spin calls `ctx.turbo.spin()` | | |

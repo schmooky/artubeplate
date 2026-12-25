@@ -75,6 +75,43 @@ describe('the default rules', () => {
   });
 });
 
+describe('a skip and the steps after it', () => {
+  // A round made by hand: a slam at 100 ms, then whatever `rest` puts between it and the end.
+  const round = (rest: Array<[number, TimelineEventBody]>, end: number): Timeline => {
+    const body: Array<[number, TimelineEventBody]> = [
+      [0, { type: 'round:start', balance: 100, replay: false, autoplay: false, freeRound: false }],
+      [100, { type: 'turbo', what: 'skip' }],
+      ...rest,
+      [end, { type: 'round:end', ms: end, balance: 100, answered: true, failed: false, mode: 'base', stake: 1, totalWin: 0, serverBalance: 100 }],
+    ];
+    return { ...copy(), takenAt: end, events: body.map(([t, e], seq) => ({ ...e, seq, t, round: 1 }) as TimelineEvent) };
+  };
+  const step = (id: number, kind: string, from: number, to: number): Array<[number, TimelineEventBody]> => [
+    [from, { type: 'step', kind, edge: 'start', id }],
+    [to, { type: 'step', kind, edge: 'end', id }],
+  ];
+  const skipRule = (t: Timeline) => auditTimeline(t).results.find((r) => r.id === 'skip.honoured')!;
+
+  it('five short cascades and a short card after one slam pass, however long they are together', () => {
+    const steps = [...step(1, 'reels', 50, 350), ...[0, 1, 2, 3, 4].flatMap((i) => step(2 + i, 'cascade', 350 + i * 300, 650 + i * 300)), ...step(7, 'bigwin', 1850, 2900)];
+    // 2,800 ms from the slam to the end: over the limit as a whole, and no step of it is
+    expect(skipRule(round(steps, 2900)).status).toBe('pass');
+  });
+
+  it('one step that goes on past the limit fails, and is named', () => {
+    const result = skipRule(round([...step(1, 'reels', 50, 350), ...step(2, 'bigwin', 350, 2900)], 2900));
+    expect(result.status).toBe('fail');
+    expect(result.findings[0]!.message).toContain('"bigwin" went on for 2,550 ms');
+  });
+
+  it('a game that marks no steps is measured as a whole', () => {
+    expect(skipRule(round([], 1900)).status).toBe('pass');
+    const result = skipRule(round([], 2900));
+    expect(result.status).toBe('fail');
+    expect(result.findings[0]!.message).toContain('the round went on for 2,800 ms');
+  });
+});
+
 describe('one thing broken at a time', () => {
   it('a balance above the wallet during a round', () => {
     const start = clean.events.find((e) => e.type === 'round:start' && e.round === 2)! as Extract<TimelineEvent, { type: 'round:start' }>;

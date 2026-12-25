@@ -382,7 +382,7 @@ const autoplayNeverWaits: AuditRule = {
 
 const skipHonoured: AuditRule = {
   id: 'skip.honoured',
-  title: 'After a skip the part of the round it was pressed in is over within the limit.',
+  title: 'After a skip, no step left of the part it was pressed in lasts longer than the limit.',
   source: 'TRC Spin: Spin, slam-stop, spacebar ("Use ctx.turbo.delay for every pause")',
   assumes: 'skipHonouredMs (2 000 ms): the TRC names no time for a slam-stop',
   check({ rounds, limits, timeline, minRoundMs }) {
@@ -408,8 +408,27 @@ const skipHonoured: AuditRule = {
         // A market's minimum round time is not the game's to skip.
         const floor = minRoundMs > 0 ? Math.max(0, r.start + minRoundMs - at) : 0;
         const allowed = limits.skipHonouredMs + floor;
-        if (until - at - stalled(timeline, at, until) > allowed) {
-          findings.push({ round: r.n, t: at, message: `a skip at ${ms(at - r.start)} into the round was not honoured: the round went on for ${ms(until - at)}${boundary ? '' : ' and was still going'} (limit ${ms(allowed)}). A pause that does not go through ctx.turbo.delay ignores a skip.` });
+        // The part is cut where a step starts or ends, and each piece has the limit: a hurried spin
+        // of five cascades and a win card is five short steps and a short card, however long they
+        // are together (the math decides how many there are). A pause that ignores the skip is one
+        // long piece. A game that marks no steps has one piece: the whole part.
+        const cuts = [at, ...r.events.filter((e) => e.type === 'step' && e.t > at && e.t < until).map((e) => e.t), until];
+        let worst = { from: at, to: until, took: 0 };
+        for (let i = 1; i < cuts.length; i++) {
+          const took = cuts[i]! - cuts[i - 1]! - stalled(timeline, cuts[i - 1]!, cuts[i]!);
+          if (took > worst.took) worst = { from: cuts[i - 1]!, to: cuts[i]!, took };
+        }
+        if (worst.took > allowed) {
+          // The innermost step open through the piece names it; with none, it is the round.
+          const open: Array<{ id: number; name: string }> = [];
+          for (const e of r.events) {
+            if (e.type !== 'step' || e.t > worst.from) continue;
+            if (e.edge === 'start') open.push({ id: e.id, name: e.label ?? e.kind });
+            else if (open.some((o) => o.id === e.id)) open.splice(open.findIndex((o) => o.id === e.id), 1);
+          }
+          const what = open.length ? `"${open[open.length - 1]!.name}"` : 'the round';
+          const still = !boundary && worst.to === until ? ' and was still going' : '';
+          findings.push({ round: r.n, t: at, message: `a skip at ${ms(at - r.start)} into the round was not honoured: ${what} went on for ${ms(worst.took)}${still} (limit ${ms(allowed)}). A pause that does not go through ctx.turbo.delay ignores a skip.` });
         }
       }
     }
