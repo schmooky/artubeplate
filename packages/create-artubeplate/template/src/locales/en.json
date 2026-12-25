@@ -1,0 +1,15 @@
+{
+  "game.freeSpins": "FREE SPINS",
+  "game.totalWin": "TOTAL WIN",
+  "game.tapContinue": "TAP TO CONTINUE",
+  "game.tapStart": "TAP TO START",
+  "game.landed": "{{count}} {{scatter}} LANDED",
+  "game.trail": "TRAIL",
+  "game.retrigger": "RETRIGGER",
+  "game.moreSpins": "+{{count}} FREE SPINS",
+  "game.topWin": "TOP WIN",
+  "game.xBet": "{{x}} THE BET",
+  "game.roundEnds": "THE ROUND ENDS HERE",
+  "game.inSpins.one": "IN {{count}} FREE SPIN",
+  "game.inSpins.other": "IN {{count}} FREE SPINS"
+}

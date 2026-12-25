@@ -10,6 +10,7 @@ import { FEATURE } from '../timing';
 import { finish, topWin } from './finish';
 import { playSpin } from './spin';
 import { running, unattended, type Ctx } from './types';
+import { t } from '../words';
 
 export async function playFreeSpins(ctx: Ctx, free: FreeRound, from = 1): Promise<void> {
   const scene = ctx.view;
@@ -90,7 +91,7 @@ export async function playFreeSpins(ctx: Ctx, free: FreeRound, from = 1): Promis
   // The total is the platform's credited win for the round.
   const left = ctx.timeline?.step('bonus:exit');
   const totalWon = ctx.round!.totalWin;
-  const totalCard = (): Promise<void> => shows.total(totalWon, `IN ${scene.spins.played} FREE ${scene.spins.played === 1 ? 'SPIN' : 'SPINS'}`, auto);
+  const totalCard = (): Promise<void> => shows.total(totalWon, t(scene.spins.played === 1 ? 'game.inSpins.one' : 'game.inSpins.other', { count: scene.spins.played }), auto);
   await ctx.step('screen', totalCard, { label: 'total win', about: 'total-win', amount: totalWon, waits: auto ? 'timer' : 'player' });
   clearProgress();
   scene.setMode('base');

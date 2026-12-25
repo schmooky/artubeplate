@@ -8,10 +8,11 @@ import type { Pace } from '../pace';
 import { FONT, INK } from '../theme';
 import { HUD } from '../timing';
 import { type } from './type';
+import { t } from '../words';
 
 export class SpinsCounter extends Container {
   private readonly plate = new SilkGraphics();
-  private readonly caption = type('FREE SPINS', 26, INK.ground, { anchor: { x: 0, y: 0.5 }, fontWeight: FONT.weight.bold, letterSpacing: 3 });
+  private readonly caption = type(t('game.freeSpins'), 26, INK.ground, { anchor: { x: 0, y: 0.5 }, fontWeight: FONT.weight.bold, letterSpacing: 3 });
   private readonly number = type('', 46, INK.ground, { anchor: { x: 1, y: 0.5 }, tabularNumbers: true });
   private w = 0;
   private h = 0;

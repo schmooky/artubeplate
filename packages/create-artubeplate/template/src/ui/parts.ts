@@ -10,6 +10,7 @@ import { tweens, type Timeline } from '@artubeplate/core/motion';
 import { FONT, INK, lookOf } from '../theme';
 import { CARD } from '../timing';
 import { type } from '../scene/type';
+import { t } from '../words';
 
 /** A filled rectangle centred on (0, y), with an optional inside stroke. */
 export function panel(w: number, h: number, fill: number, stroke?: { color: number; width: number }, y = 0): SilkGraphics {
@@ -40,7 +41,7 @@ export function block(id: string, size: number): Container {
 
 /** The line under a card that waits for the player. */
 export function prompt(y: number): SilkText {
-  const line = type('TAP TO CONTINUE', 30, INK.dust, { fontWeight: FONT.weight.medium, letterSpacing: 5 });
+  const line = type(t('game.tapContinue'), 30, INK.dust, { fontWeight: FONT.weight.medium, letterSpacing: 5 });
   line.y = y;
   line.visible = false;
   return line;

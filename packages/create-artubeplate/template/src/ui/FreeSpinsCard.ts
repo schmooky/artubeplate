@@ -14,6 +14,7 @@ import { FONT, INK } from '../theme';
 import { CARD } from '../timing';
 import { times, type } from '../scene/type';
 import { band, block, open, panel, prompt, shut, stamp } from './parts';
+import { t, WORDS } from '../words';
 
 export interface FreeSpinsCardOptions {
   /** Free spins awarded. */
@@ -36,8 +37,8 @@ export function freeSpinsCard(o: FreeSpinsCardOptions): Announcement {
   number.addChild(type(String(o.spins), 400, INK.paper, { tabularNumbers: true }));
   number.y = -70;
   const sentence = new SilkRichText({
-    text: `${o.scatters} {scatter} LANDED`,
-    fontFamily: FONT.stack,
+    text: t('game.landed', { count: o.scatters, scatter: '{scatter}' }),
+    fontFamily: WORDS,
     fontWeight: FONT.weight.bold,
     fontSize: 54,
     fill: INK.paper,
@@ -46,11 +47,11 @@ export function freeSpinsCard(o: FreeSpinsCardOptions): Announcement {
     inlines: { scatter: { object: () => block(o.scatterId, 84), height: 84, margin: 14 } },
   });
   sentence.y = 190;
-  const trail = type(`TRAIL  ${o.trail.map(times).join('  ')}`, 42, INK.fuchsia, { letterSpacing: 2, maxWidth: W - 80 });
+  const trail = type(`${t('game.trail')}  ${o.trail.map(times).join('  ')}`, 42, INK.fuchsia, { letterSpacing: 2, maxWidth: W - 80 });
   trail.y = 300;
   const tap = prompt(H / 2 - 44);
-  tap.text = 'TAP TO START';
-  view.addChild(panel(W, H, INK.ground, { color: INK.fuchsia, width: 6 }), band('FREE SPINS', W, 120, INK.fuchsia, INK.ground, -H / 2 + 60), number, sentence, trail, tap);
+  tap.text = t('game.tapStart');
+  view.addChild(panel(W, H, INK.ground, { color: INK.fuchsia, width: 6 }), band(t('game.freeSpins'), W, 120, INK.fuchsia, INK.ground, -H / 2 + 60), number, sentence, trail, tap);
 
   return {
     name: 'free-spins-card',
@@ -94,7 +95,7 @@ export function slab(o: SlabOptions): Announcement {
   if (o.sentence) {
     const sentence = new SilkRichText({
       text: o.sentence,
-      fontFamily: FONT.stack,
+      fontFamily: WORDS,
       fontWeight: FONT.weight.bold,
       fontSize: 44,
       fill: INK.paper,

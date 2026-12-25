@@ -11,6 +11,7 @@ import assets from 'artubeplate:assets';
 import { soundsFromManifest } from '@artubeplate/core/assets';
 import { FONT, INK, css } from './theme';
 import { themedSlot, tileOf } from './ui/tiles';
+import { ENGLISH, LANGUAGES, loadMessages, WORDS } from './words';
 
 /**
  * The game's shape on screen. `portrait`: an upright game, a column centred on a wide window with
@@ -26,6 +27,10 @@ export const ORIENTATION: 'portrait' | 'any' = asked === 'any' || asked === 'por
 export const GAME_CONFIG: GameConfig = {
   title: '{{name}}',
   version: '0.1.0',
+  // The languages (src/words.ts): the kit's own texts come with it, the game's are in src/locales.
+  languages: LANGUAGES,
+  messages: { en: ENGLISH },
+  loadMessages,
   // A fallback for the hub's `game` query parameter. Artube's launch URL carries it as `?gameId=`
   // (your publicGameId; `<publicGameId>-stage` on Stage), which always wins; VITE_GAME_SERVER_ID
   // in `.env` only covers hand-made local URLs without one.
@@ -38,7 +43,7 @@ export const GAME_CONFIG: GameConfig = {
     theme: {
       color: { accent: css(INK.lime), accentText: css(INK.olive), bonus: css(INK.fuchsia), featureBuy: css(INK.fuchsia), featureBuyText: css(INK.ground) },
       radius: { pill: 0, card: 0 },
-      type: { family: FONT.stack },
+      type: { family: WORDS },
     },
   },
   // Everything else is read from the math once the session arrives.
@@ -70,7 +75,7 @@ export const GAME_CONFIG: GameConfig = {
   rules: (session, kit) => {
     const slot = themedSlot(slotFromSession(session.gameSettings.config));
     const title = slot.title && !slot.title.includes('{{') ? slot.title : '{{name}}';
-    return buildSlotRules({ slot, modes: session.gameSettings.gameModes, title, money: kit.money, extras: kit.extras, language: kit.language, ...(slot.maxWin ? { maxWinX: slot.maxWin } : {}) });
+    return buildSlotRules({ slot, modes: session.gameSettings.gameModes, title, money: kit.money, extras: kit.extras, copy: kit.copy, ...(slot.maxWin ? { maxWinX: slot.maxWin } : {}) });
   },
 };
 

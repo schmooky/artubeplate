@@ -29,16 +29,15 @@ import { factsOf, slotFromSession } from './game/slot';
 import { introFor } from './game/intro';
 import { AUDIO, GAME_CONFIG, ORIENTATION } from './config';
 import { FONT, GLYPHS } from './theme';
+import { WORDS } from './words';
 
 // Every rectangle and character of the game is a pixi-silk shape: with batching on, the board is
 // one draw call. It must be on before the first shape is made.
 enableSilkBatching();
 
 /** The faces the canvas and the paytable tiles draw with, loaded before anything measures text. */
-const fonts = ensureFonts(
-  Object.values(FONT.weight).map((weight) => `${weight} 1em "${FONT.family}"`),
-  { text: GLYPHS },
-);
+const faces = Object.values(FONT.weight).map((weight) => `${weight} 1em "${FONT.family}"`);
+const fonts = ensureFonts(faces, { text: GLYPHS });
 
 let scene: Scene | null = null;
 
@@ -49,7 +48,7 @@ const dev = import.meta.env.DEV ? await import('./dev') : null;
 const game = createArtubeGame<SpinModel, Scene, unknown>({
   config: GAME_CONFIG,
   // One family for the bar, the menu and the canvas text.
-  font: FONT.stack,
+  font: WORDS,
   audio: AUDIO,
   // A portrait game by default; `ORIENTATION` in config.ts is the one line that changes it.
   orientation: ORIENTATION,
@@ -69,7 +68,10 @@ const game = createArtubeGame<SpinModel, Scene, unknown>({
   sceneHost: document.getElementById('scene')!,
   mountView: async (host, ctx) => {
     // The core has the bar at 0.7 here and sets 0.9 once mountView returns: the sounds fill the gap.
-    await Promise.all([fonts, loadAssets(assets, { onProgress: (p) => ctx.loader.setProgress?.(0.7 + 0.2 * p) })]);
+    // The face's Latin Extended file, when the session's words need it (Polish, Turkish): loaded
+    // before a caption is drawn, or its first ł comes from another face.
+    const letters = WORDS === FONT.stack ? [...new Set(Object.values(ctx.copy.messages).join(''))].join('') : '';
+    await Promise.all([fonts, letters ? ensureFonts(faces, { text: letters }) : null, loadAssets(assets, { onProgress: (p) => ctx.loader.setProgress?.(0.7 + 0.2 * p) })]);
     const slot = slotFromSession(ctx.gameConfig);
     const ss = ctx.session.sessionSettings;
     const currency = currencyFor(ss.currency, ss.currencyMinimalUnit);

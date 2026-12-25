@@ -18,6 +18,7 @@ import { CARD, FEATURE } from '../timing';
 import { times } from '../scene/type';
 import { freeSpinsCard, slab, type FreeSpinsCardOptions } from './FreeSpinsCard';
 import { bigWin, totalScreen } from './TotalScreen';
+import { t } from '../words';
 
 export interface ShowsOptions {
   /** Where cards are fitted (the play area) and what the veil covers (the canvas). */
@@ -87,13 +88,13 @@ export class Shows {
   /** More spins during the free spins. */
   retrigger(add: number, scatters: number, scatterId: string): Promise<void> {
     this.o.audio?.play('retrigger', { bus: 'wins' });
-    return this.timed(slab({ caption: 'RETRIGGER', title: `+${add} FREE SPINS`, sentence: `${scatters} {scatter} LANDED`, scatterId, color: INK.fuchsia, ink: INK.ground }), FEATURE.retrigger);
+    return this.timed(slab({ caption: t('game.retrigger'), title: t('game.moreSpins', { count: add }), sentence: t('game.landed', { count: scatters, scatter: '{scatter}' }), scatterId, color: INK.fuchsia, ink: INK.ground }), FEATURE.retrigger);
   }
 
   /** The round stopped at the top win. */
   topWin(x: number): Promise<void> {
     this.o.audio?.play('big-win', { bus: 'wins' });
-    return this.timed(slab({ caption: 'TOP WIN', title: `${times(x)} THE BET`, sentence: 'THE ROUND ENDS HERE', color: INK.lime, ink: INK.olive }), FEATURE.retrigger * 1.4);
+    return this.timed(slab({ caption: t('game.topWin'), title: t('game.xBet', { x: times(x) }), sentence: t('game.roundEnds'), color: INK.lime, ink: INK.olive }), FEATURE.retrigger * 1.4);
   }
 
   /** The free spins are over: what the round paid. */

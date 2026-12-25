@@ -8,6 +8,8 @@ import { INK } from '../theme';
 import { CARD } from '../timing';
 import { type } from '../scene/type';
 import { band, open, panel, prompt, shut, stamp } from './parts';
+import { sayDefault, upper } from '@artubeplate/core';
+import { t } from '../words';
 
 const W = 900;
 
@@ -32,7 +34,7 @@ export function totalScreen(o: TotalOptions): Announcement {
   const note = type(o.note, 40, INK.dust, { letterSpacing: 4, maxWidth: W - 80 });
   note.y = 130;
   const tap = prompt(h / 2 - 44);
-  view.addChild(panel(W, h, INK.ground, { color: INK.lime, width: 6 }), band('TOTAL WIN', W, 120, INK.lime, INK.olive, -h / 2 + 60), holder, note, tap);
+  view.addChild(panel(W, h, INK.ground, { color: INK.lime, width: 6 }), band(t('game.totalWin'), W, 120, INK.lime, INK.olive, -h / 2 + 60), holder, note, tap);
   const count = { value: 0 };
   let shown = '';
   const write = (value: number): void => {
@@ -74,7 +76,7 @@ export function bigWin(o: BigWinOptions): Announcement {
   const h = 520;
   const view = new Container({ label: 'big-win' });
   const plan = tierPlan(o.amount, o.x, o.tiers, { tierSeconds: CARD.tier, accelerate: CARD.accelerate });
-  const word = (tier: number): string => (o.tiers[Math.max(0, tier)]?.title ?? 'Big win').toUpperCase();
+  const word = (tier: number): string => upper(sayDefault(o.tiers[Math.max(0, tier)]?.title ?? 'Big win'));
   const title = type(word(0), 64, INK.olive, { letterSpacing: 8, maxWidth: W - 60 });
   const head = new Container({ label: 'tier' });
   head.addChild(panel(W, 130, INK.lime), title);
