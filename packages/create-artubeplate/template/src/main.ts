@@ -64,7 +64,8 @@ const game = createArtubeGame<SpinModel, Scene, unknown>({
     const slot = slotFromSession(ctx.gameConfig);
     const ss = ctx.session.sessionSettings;
     const currency = currencyFor(ss.currency, ss.currencyMinimalUnit);
-    const format = (n: number): string => formatAmount(n, currency);
+    // Money on the canvas reads as the bar reads it: at the currency's minimal unit, rounded down.
+    const format = (n: number): string => formatAmount(n, currency, { round: 'down' });
     // Every character the canvas will draw, baked now: the text atlas reaches its size under the
     // loader, not in the middle of a spin (docs/FONTS.md).
     prebakeGlyphs(GLYPHS + format(1234567890.12), [FONT.weight.medium, FONT.weight.bold].map((fontWeight) => ({ fontFamily: FONT.stack, fontWeight })));
