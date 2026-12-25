@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { boot, continueScreen, hudState, rows, snap, waitIdle, dialogLog, recordDialogs } from './helpers';
+import { GAME, boot, continueScreen, rows, snap, waitIdle, waitingCard, dialogLog, recordDialogs } from './helpers';
 
 // Runs of rounds and whole bonuses: longer than the suite's default per test.
 test.describe.configure({ timeout: 300_000 });
@@ -177,16 +177,16 @@ test.describe('autoplay: how a run ends', () => {
     await page.locator('label[for="StopOnFeatureToggle"]').click();
     await countSpins(page);
     await tapRounds(page, 10);
-    // The bonus's rules screen: the bar steps aside, the run is over, and the screen waits.
-    await expect.poll(() => hudState(page), { timeout: 60_000, intervals: [200] }).toBe('hidden');
+    // The free spins card: the run is over, and the card waits.
+    await expect.poll(() => waitingCard(page), { timeout: 60_000, intervals: [200] }).toBe(GAME.cards.freeSpins);
     expect((await run(page)).active).toBe(false);
     await page.waitForTimeout(2500);
-    expect(await hudState(page)).toBe('hidden');
+    expect(await waitingCard(page)).toBe(GAME.cards.freeSpins);
     await continueScreen(page);
     // The free spins play; the total waits for the player too.
-    await expect.poll(() => hudState(page), { timeout: 150_000, intervals: [300] }).toBe('hidden');
+    await expect.poll(() => waitingCard(page), { timeout: 150_000, intervals: [300] }).toBe(GAME.cards.total);
     await page.waitForTimeout(2000);
-    expect(await hudState(page)).toBe('hidden');
+    expect(await waitingCard(page)).toBe(GAME.cards.total);
     await continueScreen(page);
     await waitIdle(page, 30_000);
     await page.waitForTimeout(1500);
@@ -306,14 +306,15 @@ test.describe('autoplay: interrupting a run', () => {
   });
 });
 
-for (const [name, viewport] of [
-  ['a phone held upright', { width: 390, height: 844 }],
-  ['a phone held sideways', { width: 844, height: 390 }],
+for (const [name, viewport, query] of [
+  ['a phone held upright', { width: 390, height: 844 }, ''],
+  // The showcase is an upright game and asks a phone held sideways to turn: this one plays its wide layout.
+  ['a phone held sideways', { width: 844, height: 390 }, '&orientation=any'],
 ] as const) {
   test(`autoplay on ${name}: the panel's settings, the start on a tap and the stop work by touch`, async ({ browser }) => {
     const ctx = await browser.newContext({ viewport, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
     const page = await ctx.newPage();
-    await boot(page);
+    await boot(page, query);
     await page.locator('#AutoplayBtn').tap();
     await expect(page.locator('#AutoplayNav')).toBeVisible();
     await page.locator('#AutoplayAdvancedToggle').tap();

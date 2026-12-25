@@ -5,6 +5,9 @@ import { defineConfig, devices } from '@playwright/test';
 // `E2E_PORT` moves the dev server, so two checkouts (git worktrees) can run their tests at once:
 // with one port, the second run would reuse the first one's server and test the wrong code.
 const PORT = Number(process.env.E2E_PORT) || 5311;
+// Headless Chromium on macOS draws in software unless it is told to use the GPU: the game then
+// takes 11 to 19 s to boot and the tests time out.
+const GPU = process.platform === 'darwin' ? ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] : [];
 
 export default defineConfig({
   testDir: 'e2e',
@@ -17,6 +20,7 @@ export default defineConfig({
     baseURL: `http://localhost:${PORT}`,
     ...devices['Desktop Chrome'],
     viewport: { width: 1280, height: 800 },
+    launchOptions: { args: GPU },
   },
   projects: [{ name: 'chromium' }],
   webServer: {

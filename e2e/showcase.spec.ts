@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { boot, continueScreen, dialogLog, hudState, recordDialogs, rows, snap, waitIdle } from './helpers';
+import { GAME, boot, continueScreen, dialogLog, hudState, recordDialogs, rows, snap, waitIdle, waitingCard } from './helpers';
 
 // The showcase on the mock RGS. `window.__GAME__` is the ArtubeGame handle (inspect / requestSpin
 // / requestBuy / network = the MockRgs, scriptable: forceRow, failNext, simulateReconnect…).
@@ -11,7 +11,7 @@ test('boots on the mock RGS: Artube loader gone, HUD built from the session', as
   await expect(page.locator('#BalanceValue')).toHaveText('€1,000.00');
   await expect(page.locator('#BetAmountValue')).toHaveText('€1.00');
   await expect(page.locator('#FeatureBuyToggle')).toBeVisible();
-  expect(await page.title()).toBe('Whisker Pharaoh');
+  expect(await page.title()).toBe(GAME.title);
   await page.screenshot({ path: 'test-results/shots/desktop-idle.png' });
 });
 
@@ -40,7 +40,7 @@ test('bet ladder: ▲ raises the stake that the next spin pays', async ({ page }
   expect(s.balance).toBeCloseTo(before - 2, 2);
 });
 
-test('buy feature: 100× charged, the rules screen waits, the bonus plays by itself, the total screen waits, back to idle', async ({ page }) => {
+test('buy feature: the price charged, the free spins card waits, the bonus plays by itself, the total screen waits, back to idle', async ({ page }) => {
   // A whole bonus: on a runner that draws in software it alone takes about two minutes.
   test.setTimeout(300_000);
   await boot(page);
@@ -50,49 +50,23 @@ test('buy feature: 100× charged, the rules screen waits, the bonus plays by its
   await page.locator('[data-feature-buy-id-cta="buyfs"]').click();
   await expect(page.locator('#FeatureBuyConfirmBody')).toBeVisible();
   await page.locator('#FeatureBuyConfirmButton').click();
-  // The announcer, then the bonus's rules: the bar steps aside and the screen waits for the player.
-  await expect.poll(() => hudState(page), { timeout: 30_000, intervals: [200] }).toBe('hidden');
+  // The scatters, then the free spins card: it waits for the player.
+  await expect.poll(() => waitingCard(page), { timeout: 30_000, intervals: [200] }).toBe(GAME.cards.freeSpins);
   await page.waitForTimeout(2500);
-  expect(await hudState(page)).toBe('hidden');
+  expect(await waitingCard(page)).toBe(GAME.cards.freeSpins);
   await page.screenshot({ path: 'test-results/shots/desktop-bonus-rules.png' });
   await continueScreen(page);
   // The bonus plays by itself: a feature bar with no round button.
   await expect.poll(() => hudState(page), { timeout: 20_000 }).toMatch(/feature/);
   await expect(page.locator('#PlaceBetBtn')).toBeHidden();
   await page.screenshot({ path: 'test-results/shots/desktop-free-spins.png' });
-  // The total waits too. A screen inside the bonus (a retrigger's) hides the bar for a moment as
-  // well, and a slow machine can catch it: the total is the screen that is still up 3 s later.
-  await expect
-    .poll(
-      async () => {
-        if ((await hudState(page)) !== 'hidden') return false;
-        await page.waitForTimeout(3000);
-        return (await hudState(page)) === 'hidden';
-      },
-      { timeout: 150_000, intervals: [300] },
-    )
-    .toBe(true);
+  // The total waits too.
+  await expect.poll(() => waitingCard(page), { timeout: 150_000, intervals: [300] }).toBe(GAME.cards.total);
   await page.screenshot({ path: 'test-results/shots/desktop-total-win.png' });
   await continueScreen(page);
   const s = await waitIdle(page, 30_000);
-  expect(s.balance).toBeCloseTo(1000 - 100 + s.lastWin, 2);
+  expect(s.balance).toBeCloseTo(1000 - GAME.buy.price + s.lastWin, 2);
   await expect(page.locator('.OpenSlotUiContainer')).toHaveAttribute('data-state', 'idle');
-});
-
-test('lucky bet: the ante makes every spin cost 1.25× until switched off', async ({ page }) => {
-  await boot(page);
-  await page.locator('#FeatureBuyToggle').click();
-  await page.locator('[data-feature-buy-id-cta="luckybet"]').click();
-  await page.locator('#FeatureBuyConfirmButton').click();
-  await expect(page.locator('#BetAmountValue')).toHaveText('€1.25');
-  await expect(page.locator('#FeatureBuyActiveModifierNotice')).toBeVisible();
-  const [loss] = await rows(page, 'luckybet', 'mult === 0');
-  await page.evaluate((r) => (window as any).__GAME__.network.forceRow('luckybet', r), loss);
-  await page.locator('#PlaceBetBtn').click();
-  const s = await waitIdle(page);
-  expect(s.balance).toBeCloseTo(1000 - 1.25, 2);
-  await page.locator('#FeatureBuyToggle').click(); // reads DISABLE while the ante is on
-  await expect(page.locator('#BetAmountValue')).toHaveText('€1.00');
 });
 
 test('free rounds campaign: offer → the rounds play themselves → betIndex null, no charge → summary → normal play', async ({ page }) => {
@@ -262,9 +236,9 @@ test('intro: the info screen comes first, the HUD stays inert, a click after the
 test("intro: \"Don't show this again\" is remembered", async ({ page }) => {
   await page.goto('/?seed=7&latency=40&intro=1');
   await introReady(page);
-  // The checkbox sits under the prompt: design (960, 1035) in the 1920×1080 frame → screen at 1280×800.
-  const s = Math.min(1280 / 1920, 800 / 1080);
-  await page.mouse.click(640, (800 - 1080 * s) / 2 + 1035 * s);
+  // The checkbox sits under the prompt: design (540, 1745) in the 1080×1920 frame of the upright column → screen at 1280×800.
+  const s = Math.min(1280 / 1080, 800 / 1920);
+  await page.mouse.click(640, (800 - 1920 * s) / 2 + 1745 * s);
   await page.mouse.click(640, 400);
   await expect.poll(async () => (await snap(page)).phase, { timeout: 15_000 }).toBe('idle');
   await page.goto('/?seed=7&latency=40');

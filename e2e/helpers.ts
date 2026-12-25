@@ -4,6 +4,15 @@ import { expect, type Page } from '@playwright/test';
 // (inspect / requestSpin / requestBuy / hud / network = the MockRgs, scriptable: forceRow,
 // failNext, rowsWhere, simulateReconnect…).
 
+/** The showcase game the specs play: what they have to know about it, in one place. */
+export const GAME = {
+  title: 'Press Run',
+  /** The bought feature: its mode and its price in bets. */
+  buy: { mode: 'buyfs', price: 75 },
+  /** The cards that wait for the player, as `__GAME__.inspect().overlay` names them. */
+  cards: { freeSpins: 'free-spins-card', total: 'total' },
+} as const;
+
 export type Snap = { phase: string; balance: number; bet: number; lastWin: number; freeRoundsActive: boolean; currency: string | null };
 
 export const snap = (page: Page): Promise<Snap> => page.evaluate(() => (window as any).__GAME__.inspect());
@@ -24,15 +33,23 @@ export async function waitIdle(page: Page, timeout = 90_000): Promise<Snap> {
 
 export const hudState = (page: Page): Promise<string | null> => page.locator('.OpenSlotUiContainer').getAttribute('data-state');
 
-/** A bonus screen (rules / total) is up: the bar has stepped aside and the screen waits. Click it
- *  away (the first click may only finish its entrance). */
+/** The card that is up and waits for the player (`GAME.cards`), or null. */
+export const waitingCard = (page: Page): Promise<string | null> =>
+  page.evaluate(() => {
+    const s = (window as any).__GAME__.inspect();
+    return s.overlayWaiting ? (s.overlay as string) : null;
+  });
+
+/** A card (the free spins card, the total) is up and waits: click it away (the first click may
+ *  only finish its entrance). */
 export async function continueScreen(page: Page): Promise<void> {
   const { width, height } = page.viewportSize()!;
-  for (let i = 0; i < 5 && (await hudState(page)) === 'hidden'; i++) {
+  const up = (): Promise<boolean> => page.evaluate(() => (window as any).__GAME__.inspect().overlay !== null);
+  for (let i = 0; i < 5 && (await up()); i++) {
     await page.mouse.click(width / 2, height / 2);
     await page.waitForTimeout(700);
   }
-  expect(await hudState(page)).not.toBe('hidden');
+  expect(await up()).toBe(false);
 }
 
 /** Book rows of a mode matching a predicate, straight from the mock's loaded math. */
