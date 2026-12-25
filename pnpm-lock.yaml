@@ -114,8 +114,8 @@ importers:
         specifier: ^2.0.1
         version: 2.0.1
       pixi-reels:
-        specifier: ^7.0.1
-        version: 7.0.1(pixi-marrow@1.1.0(pixi-silk@1.6.0(pixi.js@8.24.0))(pixi.js@8.24.0))(pixi-silk@1.6.0(pixi.js@8.24.0))(pixi.js@8.24.0)
+        specifier: ^7.0.2
+        version: 7.0.2(pixi-marrow@1.1.0(pixi-silk@1.6.0(pixi.js@8.24.0))(pixi.js@8.24.0))(pixi-silk@1.6.0(pixi.js@8.24.0))(pixi.js@8.24.0)
       pixi-silk:
         specifier: ^1.6.0
         version: 1.6.0(pixi.js@8.24.0)
@@ -172,8 +172,8 @@ importers:
         specifier: ^1.1.0
         version: 1.1.0(pixi-silk@1.6.0(pixi.js@8.24.0))(pixi.js@8.24.0)
       pixi-reels:
-        specifier: ^7.0.1
-        version: 7.0.1(pixi-marrow@1.1.0(pixi-silk@1.6.0(pixi.js@8.24.0))(pixi.js@8.24.0))(pixi-silk@1.6.0(pixi.js@8.24.0))(pixi.js@8.24.0)
+        specifier: ^7.0.2
+        version: 7.0.2(pixi-marrow@1.1.0(pixi-silk@1.6.0(pixi.js@8.24.0))(pixi.js@8.24.0))(pixi-silk@1.6.0(pixi.js@8.24.0))(pixi.js@8.24.0)
       pixi-silk:
         specifier: ^1.6.0
         version: 1.6.0(pixi.js@8.24.0)
@@ -3245,10 +3245,10 @@ packages:
       pixi-silk:
         optional: true
 
-  pixi-reels@7.0.1:
-    resolution: {integrity: sha512-J+Ns9msZjfCCpo9kCoTctLd8jBfVqbhi9R+pGFLm3YlC/pbOVIidTemnldl7Bs84KZweTmNpZ6br2WwAgDjx9g==}
+  pixi-reels@7.0.2:
+    resolution: {integrity: sha512-EsizvBnYyAPXsv/i1V7Cjuad59B1qYymniowadP4Pvt3fZOsQ18gvHO6eB3TTo6TDK0cNh56zWEjO6lR1Foiaw==}
     peerDependencies:
-      pixi-marrow: ^0.3.1
+      pixi-marrow: ^1.1.0
       pixi-silk: ^1.0.1
       pixi.js: ^8.23.0
     peerDependenciesMeta:
@@ -7052,7 +7052,7 @@ snapshots:
     optionalDependencies:
       pixi-silk: 1.6.0(pixi.js@8.24.0)
 
-  pixi-reels@7.0.1(pixi-marrow@1.1.0(pixi-silk@1.6.0(pixi.js@8.24.0))(pixi.js@8.24.0))(pixi-silk@1.6.0(pixi.js@8.24.0))(pixi.js@8.24.0):
+  pixi-reels@7.0.2(pixi-marrow@1.1.0(pixi-silk@1.6.0(pixi.js@8.24.0))(pixi.js@8.24.0))(pixi-silk@1.6.0(pixi.js@8.24.0))(pixi.js@8.24.0):
     dependencies:
       pixi.js: 8.24.0
     optionalDependencies:
