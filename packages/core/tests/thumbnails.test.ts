@@ -72,7 +72,7 @@ describe('the thumbnails Artube asks for (TRC row 5)', () => {
 
 describe("the template's thumbnails", () => {
   it('are all three variants, and meet the checklist', () => {
-    expect(readdirSync(TEMPLATE).sort()).toEqual(['thumbnail-301x180.jpg', 'thumbnail-301x180.psd', 'thumbnail-400x535.jpg', 'thumbnail-400x535.psd', 'thumbnail-56x56.png']);
+    expect(readdirSync(TEMPLATE).sort()).toEqual(['thumbnail-301x180.png', 'thumbnail-301x180.psd', 'thumbnail-400x535.png', 'thumbnail-400x535.psd', 'thumbnail-56x56.png']);
     expect(checkThumbnails(TEMPLATE).problems).toEqual([]);
     expect(imageInfo(readFileSync(join(TEMPLATE, 'thumbnail-56x56.png')))).toEqual({ format: 'png', width: 56, height: 56 });
   });
@@ -113,7 +113,7 @@ describe('the check as a command', () => {
 
   it('exits with 1 when a variant or a PSD is missing', () => {
     const dir = mkdtempSync(join(tmpdir(), 'thumbs-test-'));
-    for (const f of ['thumbnail-301x180.jpg', 'thumbnail-400x535.jpg', 'thumbnail-400x535.psd']) copyFileSync(join(TEMPLATE, f), join(dir, f));
+    for (const f of ['thumbnail-301x180.png', 'thumbnail-400x535.png', 'thumbnail-400x535.psd']) copyFileSync(join(TEMPLATE, f), join(dir, f));
     const r = run(dir);
     expect(r.status).toBe(1);
     expect(r.out).toContain('thumbnail-56x56: missing (PNG, 56×56)');

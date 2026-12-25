@@ -79,7 +79,7 @@ plugin serves it to the mock and validates it on start.
 | `src/ui/` | The cards on the kit's announcer stage: `FreeSpinsCard.ts`, `TotalScreen.ts` (total and big win), and `Shows.ts`, the one door that shows and skips them. `tiles.ts` draws the paytable's pictures. |
 | `src/dev.ts` | `window.__GAME__` on the dev server. |
 | `raw-assets/` | The source sounds: the asset pipeline turns them into `public/assets/` on every `npm run dev` / `build`. See [Sound and art](#sound-and-art-the-asset-pipeline). |
-| `thumbnails/` | The three Artube Hub thumbnails, with the title on each: 301×180 and 400×535 as JPEG (within the 50 / 100 KB limits) and layered PSD, and the 56×56 icon as PNG. Replace them with your art. `tools/thumbnails/make-thumbnails.mjs` in the artubeplate repository renders all three from a running build and fails when one has the wrong pixel size or is over its limit; `check-thumbnails.mjs` beside it checks a folder you made by hand. |
+| `thumbnails/` | The three Artube Hub thumbnails, with the title on each: 301×180 and 400×535 as PNG (within the 50 / 100 KB limits) and layered PSD, and the 56×56 icon as PNG. They are drawn in code, like the symbols (`tools/thumbnails/showcase-thumbnails.mjs` in the artubeplate repository). Replace them with your art. `tools/thumbnails/make-thumbnails.mjs` there renders all three from a running build and fails when one has the wrong pixel size or is over its limit; `check-thumbnails.mjs` beside it checks a folder you made by hand. |
 
 The core owns the rest: the RGS connection and its recovery rules, the HUD, free rounds, max win,
 errors, autoplay, turbo and slam-stop, buy features and lucky bets, and the Artube loader.
@@ -210,7 +210,7 @@ client owns, and the testable rows are exercised against every change to artubep
 | Checklist section | Handled by | You |
 |---|---|---|
 | PreChecks: unique name, no brands, clean assets | Not automated | Search the title (it must be unique and trademark-free); keep logos and brands out of the art. |
-| Game thumbnails | `thumbnails/`: 301×180 ≤ 50 KB and 400×535 ≤ 100 KB as JPEG (PNG is allowed too) + PSD, and 56×56 as PNG only; the title on all three | Replace with your art, keep the title exact on every one, the 56×56 icon included. |
+| Game thumbnails | `thumbnails/`: 301×180 ≤ 50 KB and 400×535 ≤ 100 KB as PNG (JPEG is allowed too) + PSD, and 56×56 as PNG only; the title on all three | Replace with your art, keep the title exact on every one, the 56×56 icon included. |
 | Auto play: start, counter on STOP, manual stop, low-balance stop with a message | core + HUD: through a run the autoplay button is the stop, a stop square over the rounds left, named "Stop autoplay, N left" | Nothing. |
 | Bet: display, ± buttons, limits, locked mid-round, currency | core + HUD | Nothing. |
 | Environment: iOS Safari, Android Chrome, desktop, iframe, DEMO indicator | core + HUD (DEMO as the currency in demo sessions) | Test on devices before go-live. |
