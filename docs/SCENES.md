@@ -299,9 +299,9 @@ and the game skips the screen. When it is on, it keeps the classic beat:
 - an optional "Don't show this again" is remembered per game;
 - landscape shows the cards in a row, portrait shows one card at a time with pager dots.
 
-The default look is `framed`: a metal frame in the accent, the picture breaking out over the top
-edge with rays behind it, the caption on a name plate and numbers in the highlight colour.
-`theme: 'glass'` and `theme: 'minimal'` are the other two, and a card class draws anything else.
+The default look is `plate`: dark square rects with a hard stroke, flat type and numbers in the
+highlight colour. `theme: 'framed'`, `'glass'` and `'minimal'` are the other three, and a card
+class draws anything else.
 
 ```ts
 import { IntroScene } from '@artubeplate/core/scenes';
@@ -325,7 +325,7 @@ await director.go('game', { transition: morph() });
 In a game built from the template, the cards come from the math: `settings.config.intro.slides`,
 or cards derived from the wild, the free spins, the max win and the session's buy and boost modes
 (`buildIntroSlides` in `@artubeplate/core/rules`). The look is the `INTRO` const in
-`src/game/intro.ts`: the framed look in gold with a volatility strip for the base mode, or
+`src/game/intro.ts`: the plate look in the game's colours and face, or
 `INTRO = false` for no intro at all.
 - `?intro=0` skips the intro, and so does `intro.show: false` in the math's config.
 - `?intro=1` shows it even after "Don't show again".

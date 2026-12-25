@@ -1,4 +1,4 @@
-// `settings.config` for Press Run: the part of the manifest the platform never reads and hands to
+// `settings.config` for Artube Press: the part of the manifest the platform never reads and hands to
 // the client verbatim as `gameSettings.config` (schema `artubeplate/slot@1`, docs/MATH_CONTRACT.md).
 // The client builds its board, its tiles, the paytable and the whole rules window from it. Every
 // number below comes from the tables the simulator pays with (game.ts), so the rules a player
@@ -58,7 +58,7 @@ const TEXTS = {
 
 export const CLIENT_CONFIG = {
   schema: 'artubeplate/slot@1',
-  title: 'Press Run',
+  title: 'Artube Press',
   board: { reels: REELS, rows: ROWS },
   symbols: SYMBOLS,
   pays: { unit: 'totalBet', ways: MAX_WAYS, table },

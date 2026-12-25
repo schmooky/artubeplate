@@ -41,7 +41,7 @@ const UPRIGHT = {
   gap: 14,
   strip: 72,
   winBar: 132,
-  trail: 96,
+  trail: 64,
   /** The masthead shows when at least `mastMin` is left over, and takes up to `mastMax`. */
   mastMin: 96,
   mastMax: 210,

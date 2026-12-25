@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 //
-// Press Run, the showcase game, headless: the conformance pack exactly as any game runs it, on the
+// Artube Press, the showcase game, headless: the conformance pack exactly as any game runs it, on the
 // game's real phases, its book reader and its own math (template/math). What it finds goes to the
 // showcase's TRC report as its headless rows: e2e/trc.spec.ts reads the file written below.
 //
@@ -14,7 +14,7 @@ import { loadArtifactDir } from '../../src/node';
 import { headlessConformance } from '../../src/testing/conformance';
 import { createScenario, type PlayResult, type Scenario } from '../../src/testing/scenario';
 import type { StepView } from '../../src/testing/timeline';
-import { SCENARIOS, pressRun } from './press-run-headless';
+import { SCENARIOS, artubePress } from './artube-press-headless';
 
 const MATH = join(__dirname, '../../../create-artubeplate/template/math');
 /** Where e2e/trc.spec.ts looks for the headless rows of the showcase. */
@@ -31,12 +31,12 @@ afterEach(() => {
 });
 
 const boot = async (mock?: Parameters<typeof createScenario>[0]['mock']): Promise<Scenario> => {
-  const s = await createScenario({ game: pressRun().game, math, scenarios: SCENARIOS, ...(mock ? { mock } : {}) });
+  const s = await createScenario({ game: artubePress().game, math, scenarios: SCENARIOS, ...(mock ? { mock } : {}) });
   open.push(s);
   return s;
 };
 
-describe('the headless conformance pack on Press Run', () => {
+describe('the headless conformance pack on Artube Press', () => {
   const pack = headlessConformance({ scenario: boot });
   for (const check of pack.checks) it(check.title, check.run, check.timeout);
   afterAll(() => {
@@ -56,7 +56,7 @@ async function played(s: Scenario, name: string): Promise<{ steps: StepView[]; t
 }
 const failed = (audit: PlayResult['audit']): string[] => audit.results.filter((r) => r.status === 'fail').map((r) => r.id);
 
-describe('Press Run names its steps', () => {
+describe('Artube Press names its steps', () => {
   it('free spins: the card says how many, the counter starts there, each spin and the total are on the timeline', async () => {
     const round = await played(await boot(), 'trigger');
     const kinds = round.steps.map((st) => st.kind);

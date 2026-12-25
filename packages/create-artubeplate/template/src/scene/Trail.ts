@@ -1,6 +1,7 @@
-// The multiplier trail: four steps, one per cascade of a spin. The lit step is what the next win
-// is paid at; the steps before it stay marked as used. The values come from the math's config
-// (`cascade.trail`), one set for the base game and one for the free spins.
+// The multiplier trail: one slim strip, a cell per cascade of a spin. The lit cell is what the
+// next win is paid at; the cells before it keep a bar in the accent, the ones to come are quiet.
+// The values come from the math's config (`cascade.trail`), one set for the base game and one
+// for the free spins.
 
 import { Container } from 'pixi.js';
 import { SilkGraphics } from 'pixi-silk';
@@ -14,6 +15,11 @@ import { times, type } from './type';
 
 export type Mode = 'base' | 'free';
 
+/** The strip in a side panel (the wide layout): its height, and the room its caption takes above it. */
+const PANEL = { strip: 84, caption: 44 } as const;
+/** The bar under a step that has been used. */
+const USED = 6;
+
 interface Step {
   holder: Container;
   plate: SilkGraphics;
@@ -21,14 +27,22 @@ interface Step {
 }
 
 export class Trail extends Container {
+  private readonly frame = new SilkGraphics();
+  private readonly caption = type('MULTIPLIER', 22, INK.dust, { fontWeight: FONT.weight.medium, letterSpacing: 4, anchor: { x: 0, y: 0.5 } });
   private readonly steps: Step[] = [];
   private mode: Mode = 'base';
   private lit = 0;
+  /** In a side panel (the wide layout), or the upright strip. */
+  private panel = false;
+  /** The strip's size, where its cells start and how wide one is. */
   private w = 0;
   private h = 0;
+  private x0 = 0;
+  private cell = 0;
 
   constructor(private readonly pace: Pace) {
     super({ label: 'trail' });
+    this.addChild(this.frame, this.caption);
   }
 
   /** The trail's values (×1 ×2 ×3 ×5) and whose they are. The first step lights. */
@@ -36,7 +50,7 @@ export class Trail extends Container {
     while (this.steps.length < values.length) {
       const holder = new Container();
       const plate = new SilkGraphics();
-      const label = type('', 44, INK.dust);
+      const label = type('', 32, INK.dust);
       holder.addChild(plate, label);
       this.addChild(holder);
       this.steps.push({ holder, plate, label });
@@ -47,7 +61,7 @@ export class Trail extends Container {
     });
     this.mode = mode;
     this.lit = 0;
-    this.paint();
+    this.place();
   }
 
   /** The lit step, 1-based (the trail step the next win is paid at). */
@@ -55,18 +69,29 @@ export class Trail extends Container {
     return this.lit + 1;
   }
 
-  /** Put the steps in `box`: a row, or a column in the wide layout. */
-  layout(box: Box, column: boolean): void {
-    this.position.set(box.x, box.y);
+  /**
+   * Put the strip in `box`. Upright it fills the box: the caption at the left, the cells at the
+   * right. In a side panel (`panel`) it sits at the bottom of the box, over the win bar, with
+   * the caption above it and the cells across its whole width.
+   */
+  layout(box: Box, panel: boolean): void {
+    this.w = box.w;
+    this.h = panel ? Math.min(PANEL.strip, box.h - PANEL.caption) : box.h;
+    this.position.set(box.x, panel ? box.y + box.h - this.h : box.y);
+    this.caption.position.set(panel ? 2 : 22, panel ? -PANEL.caption / 2 : this.h / 2);
+    this.panel = panel;
+    this.place();
+  }
+
+  /** Where the cells go, for the steps there are. */
+  private place(): void {
     const n = Math.max(1, this.steps.filter((s) => s.holder.visible).length);
-    const gap = 10;
-    this.w = column ? box.w : (box.w - gap * (n - 1)) / n;
-    this.h = column ? Math.min(150, (box.h - gap * (n - 1)) / n) : box.h;
+    // Upright the cells take the right of the strip and leave the caption its room.
+    this.cell = this.panel ? this.w / n : Math.min(150, (this.w * 0.62) / n);
+    this.x0 = this.w - this.cell * n;
     this.steps.forEach((s, i) => {
-      // In a column the first step is at the bottom: the trail climbs.
-      if (column) s.holder.position.set(this.w / 2, box.h - i * (this.h + gap) - this.h / 2);
-      else s.holder.position.set(i * (this.w + gap) + this.w / 2, this.h / 2);
-      s.label.fontSize = Math.min(this.h * 0.52, this.w * 0.3);
+      s.holder.position.set(this.x0 + i * this.cell + this.cell / 2, this.h / 2);
+      s.label.fontSize = Math.min(this.h * 0.5, this.cell * 0.36);
     });
     this.paint();
   }
@@ -80,7 +105,7 @@ export class Trail extends Container {
     const s = this.steps[index];
     if (!s) return Promise.resolve();
     const tl = tweens.timeline({ paused: true });
-    tl.fromTo(s.holder.scale, { x: 1.16, y: 1.16 }, { x: 1, y: 1, duration: HUD.trailStep, ease: 'power3.out' }, 0);
+    tl.fromTo(s.holder.scale, { x: 1.12, y: 1.12 }, { x: 1, y: 1, duration: HUD.trailStep, ease: 'power3.out' }, 0);
     return this.pace.play(tl);
   }
 
@@ -94,11 +119,15 @@ export class Trail extends Container {
   private paint(): void {
     const accent = this.mode === 'free' ? INK.fuchsia : INK.lime;
     const onAccent = this.mode === 'free' ? INK.ground : INK.olive;
+    const { w, h, cell } = this;
+    const n = this.steps.filter((s) => s.holder.visible).length;
+    // The strip: the bed, a hairline around it, a hairline between two cells.
+    this.frame.clear().rect(0, 0, w, h).fill(INK.bed).rect(0, 0, w, h).stroke({ width: STROKE.hair, color: INK.rule, alignment: 'inside' });
+    for (let i = this.panel ? 1 : 0; i < n; i++) this.frame.rect(this.x0 + i * cell - STROKE.hair / 2, 0, STROKE.hair, h).fill(INK.rule);
     this.steps.forEach((s, i) => {
-      const { w, h } = this;
-      s.plate.clear().rect(-w / 2, -h / 2, w, h);
-      if (i === this.lit) s.plate.fill(accent);
-      else s.plate.fill(INK.bed).rect(-w / 2, -h / 2, w, h).stroke({ width: i < this.lit ? STROKE.panel : STROKE.hair, color: i < this.lit ? accent : INK.rule, alignment: 'inside' });
+      s.plate.clear();
+      if (i === this.lit) s.plate.rect(-cell / 2, -h / 2, cell, h).fill(accent);
+      else if (i < this.lit) s.plate.rect(-cell / 2, h / 2 - USED, cell, USED).fill(accent);
       s.label.fill = i === this.lit ? onAccent : i < this.lit ? accent : INK.dust;
       s.label.fontWeight = i === this.lit ? FONT.weight.bold : FONT.weight.medium;
     });

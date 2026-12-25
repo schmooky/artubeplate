@@ -37,20 +37,18 @@ URL (`?intro=0`). `?intro=1` shows it even after the player ticked "Don't show a
 
 ## The default
 
-With no `theme`, the page uses the `framed` look in gold:
+With no `theme`, the page uses the `plate` look:
 
-- a dark scrim over the game's backdrop, the logo or title on top, the subtitle between two thin
-  rules;
-- cards with a metal frame in the accent and a deep back lit from the top;
-- the picture breaks out over the card's top edge, with soft rays and a glow behind it;
-- the caption sits on a name plate, in a gold gradient;
+- a dark, even scrim over the game, the logo or title on top, the subtitle under it;
+- cards are dark square rects with a hard stroke: no gradient, no glow, no shadow;
+- the picture sits inside the card, then the caption, a short bar in the accent and the text;
+- type is flat: no outline and no drop shadow;
 - numbers in the text (`5,000×`, `×2`, `16`, `25%`) come out in the highlight colour, and so do
   words between `**`;
-- at rest the picture floats, the glow breathes, the rays turn slowly and a shine runs over the
-  card now and then;
+- at rest nothing on a card moves;
 - the prompt pulses and says "Tap to continue" on a touch screen, "Click to continue" with a
   mouse;
-- a phone held upright shows one card at a time, with pager dots under it.
+- a phone held upright shows one card at a time, with square pager marks under it.
 
 The beat stays the classic one. The cards come in at 0.15s, the extras and the logo at 0.85s,
 and the prompt at 1.5s. A click or tap only counts once the prompt is up. With reduced motion
@@ -60,7 +58,8 @@ on, every move is a short fade and nothing idles.
 
 | `theme` | What it is |
 | --- | --- |
-| `'framed'` | The default. A metal frame in the accent, rays and a glow, the picture over the top edge, a name plate. |
+| `'plate'` | The default. A dark square rect with a hard stroke, flat type, nothing that moves. |
+| `'framed'` | A metal frame in the accent, rays and a glow, the picture over the top edge, a name plate. At rest the picture floats and a shine runs over the card. |
 | `'glass'` | Frosted glass with a bright rim and a sheen. The picture sits inside the card. |
 | `'minimal'` | No frame. A faint plate, the picture, the caption, a short bar in the accent, the text. |
 
@@ -73,19 +72,19 @@ new IntroScene({ cards, theme: { look: 'framed', accent: 0x7fd6ff } });
 
 A theme is a look plus the changes you make to it. Everything is optional.
 
-| Field | What it sets | Default (`framed`) |
+| Field | What it sets | Default (`plate`) |
 | --- | --- | --- |
-| `look` | `framed`, `glass` or `minimal` | `framed` |
-| `accent` | the frame, the light, the highlights, the check mark, the lit pager dot | `0xf2c14e` |
-| `colors` | `back` (top and bottom), `frame`, `title`, `text`, `highlight`, `glow`, `pageTitle`, `prompt` | mixed from the accent |
-| `radius`, `padding`, `frame` | the corner radius, the space inside a card, the frame's width (landscape units) | 26, 28, 7 |
+| `look` | `plate`, `framed`, `glass` or `minimal` | `plate` |
+| `accent` | the highlights, the bar under a caption, the check mark, the lit pager mark (and the frame and light of `framed`) | `0xdcfa43` |
+| `colors` | `back` (top and bottom), `frame`, `title`, `text`, `highlight`, `glow`, `pageTitle`, `prompt` | a dark bed, a quiet stroke, off white type |
+| `radius`, `padding`, `frame` | the corner radius, the space inside a card, the stroke's or frame's width (landscape units) | 0, 26, 2 |
 | `fonts` | `family` for every text, and style changes for `title`, `text`, `pageTitle`, `subtitle`, `prompt` | the kit's roles |
 | `prompt` | `tap` and `click` words, `motion`: `pulse`, `fade` or `none` | "Tap to continue", "Click to continue", `pulse` |
 | `highlight` | `'numbers'`, your own `RegExp`, or `false` | `'numbers'` |
-| `bleed` | how far the picture reaches above the card, as a share of its height | 0.07 |
-| `rays`, `idle` | the rays behind the picture; the motion at rest | on, on |
-| `scrim` | how dark the backdrop gets under the page (0 for none) | 0.45 |
-| `dots` | pager dots on a paged layout | on |
+| `bleed` | how far the picture reaches above the card, as a share of its height | 0 (`framed`: 0.07) |
+| `rays`, `idle` | the rays behind the picture; the motion at rest | off, off (`framed`: on, on) |
+| `scrim` | how dark the game gets under the page (0 for none, 1 hides it) | 0.86 |
+| `dots` | pager marks on a paged layout: squares when `radius` is 0, dots otherwise | on |
 
 On a card, portrait type and spacing are 1.4 times the landscape values: set card sizes for
 landscape only.

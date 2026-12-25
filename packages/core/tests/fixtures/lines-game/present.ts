@@ -1,8 +1,8 @@
 // A lines game's Present phases, frozen for the core's tests: the showcase game the kit shipped
-// before Press Run. tests/showcase plays these on a stand-in scene to test the testing kit itself
+// before Artube Press. tests/showcase plays these on a stand-in scene to test the testing kit itself
 // (the recorder, the audit, the bridge, the skip matrix), next to tests/fixtures/lines-math, the
 // math of the same game. Nothing ships from here, and the showcase game is not this one: its own
-// headless run is tests/showcase/press-run.test.ts.
+// headless run is tests/showcase/artube-press.test.ts.
 //
 // Two linked phases: `present` plays the base spin, its respins and the scatter, then settles or
 // hands off to `present-free`, the bonus:

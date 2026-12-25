@@ -13,12 +13,15 @@ npm run math:check   # the checks Artube Hub runs on upload
 npm run build        # dist/: index.html + content-hashed assets, relative paths
 ```
 
-Out of the box it is a complete, playable game: Press Run, a 6x5 ways slot with cascades, a
+Out of the box it is a complete, playable game: Artube Press, a 6x5 ways slot with cascades, a
 multiplier trail, framed symbols that turn Wild, free spins with retriggers and a feature buy.
 Every symbol is a rectangle with one character, drawn and animated in code, so there is no art to
 replace before you start. Colours and fonts are in `src/theme.ts`, timings in `src/timing.ts`, the
 math in `math/`. Every Artube TRC requirement the client owns is handled (see
 [The Artube TRC checklist](#the-artube-trc-checklist)).
+
+The name is the example's own. It is a community example for the Artube platform, not a game made
+or published by Artube. Your game takes its name from your math (`title` in `settings.config`).
 
 ## Portrait first
 

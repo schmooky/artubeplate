@@ -1,6 +1,6 @@
 // The intro screen for this session: up to three feature cards built from the math's
-// `settings.config` (its `intro.slides`), in the game's own look: flat cards, hard corners, the
-// game's face, the symbols as the board draws them.
+// `settings.config` (its `intro.slides`), in the kit's `plate` look: dark square rects with a hard
+// stroke, in the game's colours and face, the symbols as the board draws them.
 //
 // It is the game's to switch off: `INTRO = false` below, `intro.show: false` in the math's config,
 // or `?intro=0` in the URL. No cards: no intro either. `?intro=1` shows it even after the player
@@ -17,14 +17,12 @@ import { themedSlot } from '../ui/tiles';
 /** The page's look, or `false` for no intro screen at all. */
 export const INTRO: Pick<IntroSceneOptions, 'theme' | 'layout' | 'entrance' | 'exit'> | false = {
   theme: {
-    look: 'minimal',
+    look: 'plate',
     accent: INK.lime,
-    radius: 0,
-    rays: false,
-    idle: false,
-    scrim: 0,
+    // The page covers the game: the board's own rules would cross the cards.
+    scrim: 1,
     fonts: { family: FONT.stack },
-    colors: { back: [INK.bed, INK.bed], frame: INK.rule, title: INK.lime, text: INK.paper, highlight: INK.lime, glow: INK.bed },
+    colors: { back: [INK.bed, INK.bed], frame: INK.rule, title: INK.paper, text: INK.paper, highlight: INK.lime },
   },
   entrance: 'rise',
 };

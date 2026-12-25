@@ -1,7 +1,7 @@
 // The card of an intro page. What a card holds never changes: a picture (the slide's art, its
 // badge, or an emblem), a caption and a text. How it looks is the game's, at three depths:
 //
-//   theme     the scene's `theme`: a built-in look (`framed`, `glass`, `minimal`) and its colours,
+//   theme     the scene's `theme`: a built-in look (`plate`, `framed`, `glass`, `minimal`) and its colours,
 //             radius, padding, fonts                                          → intro-theme.ts
 //   design    `card` on the scene and on a slide: the back (the look, a panel, a texture or a
 //             nine-slice, a painter such as a pixi-silk shape, any display object), the size,
@@ -20,7 +20,7 @@ import { tweens, type Playback, type Timeline } from '../motion/clock';
 import { drawPanel, label, PANEL_STYLES, type PanelName, type PanelStyle } from '../ui/components';
 import type { TextRole } from '../ui/typography';
 import type { IntroArea, IntroCardSize, IntroOrientation } from './intro-layout';
-import { HIGHLIGHT_TAG, introHighlight, keepLastWord, PORTRAIT_TYPE, resolveIntroTheme, type IntroResolvedTheme } from './intro-theme';
+import { HIGHLIGHT_TAG, introHighlight, introType, keepLastWord, PORTRAIT_TYPE, resolveIntroTheme, type IntroResolvedTheme } from './intro-theme';
 import { drawIntroBar, drawIntroEmblem, drawIntroGlow, drawIntroLookBack, drawIntroPlate, drawIntroRays, drawIntroShine, introClip, introInnerBox, introLinear } from './intro-looks';
 
 export interface IntroSlide {
@@ -460,6 +460,8 @@ export class IntroCard extends Container {
     const { theme, design } = this.ctx;
     // A back the design brings (a texture, a painter) brings its own light; a class that draws its own back keeps this one.
     if (design.back !== 'look') return null;
+    // The plate look is a flat rect: no light behind the picture.
+    if (theme.look === 'plate') return null;
     const color = design.ownAccent ? design.accent : theme.colors.glow;
     const clip = introClip(this.innerBox(), 'intro-card-light');
     const cx = box.x + box.width / 2;
@@ -526,7 +528,7 @@ export class IntroCard extends Container {
       const framed = theme.look === 'framed';
       const accent = design.ownAccent ? design.accent : theme.accent;
       const fill = framed ? introLinear([[0, 0xffffff], [0.45, theme.colors.highlight], [1, accent]]) : null;
-      const badge = label('badge', slide.badge, { fontSize: Math.round(box.height * 0.4), ...(fill ? { fill } : {}), ...(theme.fonts.family ? { fontFamily: theme.fonts.family } : {}) });
+      const badge = label('badge', slide.badge, { ...introType(theme.look), fontSize: Math.round(box.height * 0.4), ...(fill ? { fill } : {}), ...(theme.fonts.family ? { fontFamily: theme.fonts.family } : {}) });
       badge.label = 'intro-card-badge';
       badge.position.set(cx, cy);
       if (badge.width > box.width * 0.94) badge.scale.set((box.width * 0.94) / badge.width);
@@ -554,7 +556,7 @@ export class IntroCard extends Container {
       this.add(drawIntroPlate(inner.x, slots.titleY, inner.width, title.height + plateGap * 2, accent, k));
       below = slots.titleY + title.height + plateGap * 2;
     } else if (!framed && design.title.y === undefined) {
-      const bar = drawIntroBar(this.anchorX(design.title), below + 12 * k, 56 * k, 5 * k, accent);
+      const bar = drawIntroBar(this.anchorX(design.title), below + 12 * k, 56 * k, 5 * k, accent, theme.radius === 0);
       if (design.title.align === 'left' || design.title.align === 'right') bar.x += ((design.title.align === 'left' ? 1 : -1) * 56 * k) / 2;
       this.add(bar);
       below += 17 * k;
@@ -591,6 +593,7 @@ export class IntroCard extends Container {
     const align = spec.align ?? 'center';
     const wrap = spec.width ?? design.width - design.padding * 2;
     const t = label(spec.role ?? role, content, {
+      ...introType(theme.look),
       ...look,
       ...(theme.fonts.family ? { fontFamily: theme.fonts.family } : {}),
       wordWrap: true,

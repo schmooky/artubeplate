@@ -25,7 +25,7 @@ import { reportThumbnails } from './check-thumbnails.mjs';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const TEMPLATE = join(ROOT, 'packages/create-artubeplate/template');
 const out = resolve(process.argv[2] ?? join(TEMPLATE, 'thumbnails'));
-const TITLE = 'PRESS RUN';
+const TITLE = 'ARTUBE PRESS';
 
 // The game's own face (SIL OFL), from the template's dependency.
 const font = readFileSync(join(TEMPLATE, 'node_modules/@fontsource-variable/stack-sans-notch/files/stack-sans-notch-latin-wght-normal.woff2')).toString('base64');

@@ -536,7 +536,7 @@ describe('IntroScene and art that is not there', () => {
     expect(s.cards).toHaveLength(3);
     for (const card of s.cards) {
       const body = card.children[0] as Container;
-      expect(body.children[0]!.label).toBe('intro-back-framed');
+      expect(body.children[0]!.label).toBe('intro-back-plate');
       expect(body.children.some((c) => c.label === 'intro-emblem' || (c as unknown as { role?: string }).role === 'badge')).toBe(true);
     }
     expect((s.cards[2]!.children[0] as Container).children.some((c) => (c as unknown as { text?: string }).text === '5,000×')).toBe(true);
@@ -734,11 +734,14 @@ describe('IntroScene, opt in', () => {
 });
 
 describe('IntroScene and its theme', () => {
-  it('draws the framed look in gold by default, and any look by name', async () => {
+  it('draws the plate look by default, and any look by name', async () => {
     const scene = await open();
-    expect(scene.theme).toMatchObject({ look: 'framed', accent: 0xf2c14e });
+    expect(scene.theme).toMatchObject({ look: 'plate', accent: 0xdcfa43, radius: 0 });
     const card = inside(scene).cards[0]!;
-    expect((card.children[0] as Container).children[0]!.label).toBe('intro-back-framed');
+    expect((card.children[0] as Container).children[0]!.label).toBe('intro-back-plate');
+    const framed = await open({ theme: 'framed' });
+    expect(framed.theme).toMatchObject({ look: 'framed', accent: 0xf2c14e });
+    expect(((inside(framed).cards[0]!.children[0] as Container).children[0]!).label).toBe('intro-back-framed');
     const glass = await open({ theme: 'glass' });
     expect(((inside(glass).cards[0]!.children[0] as Container).children[0]!).label).toBe('intro-back-glass');
     // The scene's old `accent` still colours the look, under the theme's own.

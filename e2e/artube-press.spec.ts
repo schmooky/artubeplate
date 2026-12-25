@@ -2,7 +2,7 @@ import { test as base, expect, type Page } from '@playwright/test';
 import { GAME } from './helpers';
 import { interpretBook, type Board, type Cell, type SpinModel } from '../packages/create-artubeplate/template/src/game/model';
 
-// Press Run, the showcase game, on the mock RGS: what this game adds to the kit's round. Cascades
+// Artube Press, the showcase game, on the mock RGS: what this game adds to the kit's round. Cascades
 // on a multiplier trail, framed symbols that turn Wild, free spins with a card, retriggers and a
 // total, the bought feature, the top win, the scatter tease, skips at every moment, and the two
 // layouts with a rotation between them.
@@ -17,7 +17,7 @@ import { interpretBook, type Board, type Cell, type SpinModel } from '../package
 // balance moved by the win less the stake. Every test fails on a console error.
 
 /** The numbers of the game the tests hold the screen to (the math's `settings.config`). */
-const PRESS_RUN = {
+const ARTUBE_PRESS = {
   trail: { base: [1, 2, 3, 5], free: [2, 4, 6, 10] },
   /** Scatters to free spins. */
   awards: { 4: 10, 5: 12, 6: 14 } as Record<number, number>,
@@ -232,7 +232,7 @@ test.describe('cascades', () => {
     const book = round.model.base.cascades;
     // The book: four cascades or more, paid at x1, x2, x3, then x5.
     expect(book.length).toBeGreaterThanOrEqual(4);
-    expect(book.map((c) => c.multiplier)).toEqual(book.map((c) => PRESS_RUN.trail.base[Math.min(c.index, 4) - 1]));
+    expect(book.map((c) => c.multiplier)).toEqual(book.map((c) => ARTUBE_PRESS.trail.base[Math.min(c.index, 4) - 1]));
     const before = await view(page);
     expect(before.trailStep).toBe(1);
     await record(page);
@@ -293,7 +293,7 @@ test.describe('free spins', () => {
     const round = await arm(page, 'trigger');
     const free = round.model.free!;
     expect(free.count).toBeGreaterThanOrEqual(4);
-    expect(free.totalSpins).toBe(PRESS_RUN.awards[free.count]);
+    expect(free.totalSpins).toBe(ARTUBE_PRESS.awards[free.count]);
     expect(free.spins.length).toBe(free.totalSpins); // no retrigger in this round
     const before = await view(page);
     await record(page);
@@ -318,7 +318,7 @@ test.describe('free spins', () => {
     expect(new Set(all.filter((f) => f.total > 0).map((f) => f.total))).toEqual(new Set([free.totalSpins]));
     expect(cards(all).map((c) => c.name)).toEqual([GAME.cards.freeSpins, GAME.cards.total]);
     // In the free spins the trail is the second one: it starts again at every spin.
-    expect(free.spins.flatMap((s) => s.cascades).map((c) => c.multiplier)).toEqual(free.spins.flatMap((s) => s.cascades).map((c) => PRESS_RUN.trail.free[c.step - 1]));
+    expect(free.spins.flatMap((s) => s.cascades).map((c) => c.multiplier)).toEqual(free.spins.flatMap((s) => s.cascades).map((c) => ARTUBE_PRESS.trail.free[c.step - 1]));
     const end = await paid(page, round, before);
     expect(end).toMatchObject({ mode: 'base', overlay: null });
     expect(end.freeSpins.total).toBe(0);
@@ -396,8 +396,8 @@ test.describe('free spins', () => {
   test('a round that reaches the top win stops there, with free spins left unplayed', async ({ page }) => {
     await open(page);
     const round = await arm(page, 'cap');
-    expect(round.x).toBe(PRESS_RUN.cap);
-    expect(round.model).toMatchObject({ capped: true, capAmount: PRESS_RUN.cap });
+    expect(round.x).toBe(ARTUBE_PRESS.cap);
+    expect(round.model).toMatchObject({ capped: true, capAmount: ARTUBE_PRESS.cap });
     const free = round.model.free!;
     const last = free.spins[free.spins.length - 1]!;
     expect(last.spinsLeft, 'the book ends with spins still on the counter').toBeGreaterThan(0);
@@ -414,9 +414,9 @@ test.describe('free spins', () => {
     expect(top.played).toBeLessThan(top.total);
     expect(Math.max(...all.map((f) => f.played))).toBe(last.index);
     // No counter ever read more than the round pays.
-    expect(await peak(page)).toBeCloseTo(PRESS_RUN.cap * before.bet, 2);
+    expect(await peak(page)).toBeCloseTo(ARTUBE_PRESS.cap * before.bet, 2);
     const end = await paid(page, round, before);
-    expect(end.lastWin).toBe(PRESS_RUN.cap * before.bet);
+    expect(end.lastWin).toBe(ARTUBE_PRESS.cap * before.bet);
   });
 });
 

@@ -110,7 +110,7 @@ class SilkCard extends IntroCard {
   }
 }
 
-const CARDS = ['framed (the default)', 'glass', 'minimal', 'class: nine-slice texture', 'class: pixi-silk'] as const;
+const CARDS = ['plate', 'framed', 'glass', 'minimal', 'class: nine-slice texture', 'class: pixi-silk'] as const;
 
 export default story({
   id: 'intro/custom-cards',
@@ -120,19 +120,20 @@ export default story({
   summary: 'The three built-in card looks, and two card classes of your own: a nine-slice texture and a pixi-silk drawing.',
   source: 'packages/core/src/scenes/intro-card.ts',
   controls: {
-    card: { type: 'select', value: 'framed (the default)', options: CARDS, label: 'card' },
+    card: { type: 'select', value: 'plate', options: CARDS, label: 'card' },
     accent: { type: 'color', value: '#f2c14e', label: 'theme.accent' },
     replay: { type: 'action', label: 'Replay' },
   },
   docs: `
 ## What it is
 
-Every intro card shows a picture, a caption and a text. **How** comes from one of three
+Every intro card shows a picture, a caption and a text. **How** comes from one of four
 built-in looks, a theme over a look, or your own card class.
 
 | | |
 | --- | --- |
-| \`theme: 'framed'\` | The default. A metal frame in the accent, a deep back lit from the top, the picture breaking over the top edge with rays behind, the caption on a name plate. |
+| \`theme: 'plate'\` | The default. A dark square rect with a hard stroke, flat type. |
+| \`theme: 'framed'\` | A metal frame in the accent, a deep back lit from the top, the picture breaking over the top edge with rays behind, the caption on a name plate. |
 | \`theme: 'glass'\` | Frosted glass with a bright rim. |
 | \`theme: 'minimal'\` | No frame: picture, caption, a short bar, text. |
 | \`cardClass: GildedCard\` | A class with a nine-slice back: one frame texture fits every card. |
@@ -178,7 +179,7 @@ from \`@artubeplate/core/silk\`. More in [the intro guide](https://artubeplate.s
     const play = (): void => {
       const choice = String(ctx.values.card);
       const accent = Number.parseInt(String(ctx.values.accent).replace('#', ''), 16) || 0xf2c14e;
-      const look: IntroLook = choice === 'glass' || choice === 'minimal' ? choice : 'framed';
+      const look: IntroLook = choice === 'plate' || choice === 'glass' || choice === 'minimal' ? choice : 'framed';
       const cardClass: IntroCardClass | undefined = choice.includes('nine-slice') ? GildedCard : choice.includes('silk') ? SilkCard : undefined;
       void demo.play({
         cards: showcaseSlides(3),

@@ -82,14 +82,14 @@ See [Portrait-only games](https://artubeplate.schmooky.dev/docs/#portrait).
       orientation: 'portrait',
       portrait: look(),
       picture: wall,
-      loader: { studio: { title: 'Press Run', background: wall, caption: (p) => `${Math.round(p * 100)}%`, minMs: 1200 } },
+      loader: { studio: { title: 'Artube Press', background: wall, caption: (p) => `${Math.round(p * 100)}%`, minMs: 1200 } },
     });
     const frame = mini.game.portrait as PortraitFrame;
     ctx.expose('portrait', frame);
 
     // The game's title at the top of the play area: laid out for portrait only.
     const top = SmartContainer.canvas({ portrait: [1080, 1500] }, { viewport: mini.view.area, valign: 'top' });
-    const title = label('display', 'PRESS RUN', { fontSize: 110 });
+    const title = label('display', 'ARTUBE PRESS', { fontSize: 110 });
     title.anchor.set(0.5, 0);
     top.pinChildAt(title, { valign: 'top', offsetY: 120 });
     mini.stage.app.stage.addChild(top);

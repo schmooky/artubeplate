@@ -1,7 +1,7 @@
-// Press Run, the showcase game, without its scene: its real phases (template/src/phases), its
+// Artube Press, the showcase game, without its scene: its real phases (template/src/phases), its
 // real book reader and its named rounds, on a stand-in scene that waits where the real one
 // animates. Every wait goes through `ctx.turbo.delay`, so speed, autoplay and a slam act on it as
-// they do on the real thing. What press-run.test.ts plays.
+// they do on the real thing. What artube-press.test.ts plays.
 //
 // The stand-in has the parts the phases call and nothing else: a board that lands reel by reel,
 // cards that wait for a tap or go on by themselves, counters that remember what they were told.
@@ -23,13 +23,13 @@ export interface StandIn {
   cards: string[];
 }
 
-export interface PressRunOptions {
+export interface ArtubePressOptions {
   config?: Partial<GameConfig>;
 }
 
 const REELS = 6;
 
-export function pressRun(options: PressRunOptions = {}): { game: ScenarioOptions<SpinModel, Scene, unknown>['game']; standIn: StandIn } {
+export function artubePress(options: ArtubePressOptions = {}): { game: ScenarioOptions<SpinModel, Scene, unknown>['game']; standIn: StandIn } {
   const standIn: StandIn = { slams: 0, cards: [] };
 
   const mountView = (host: HTMLElement, ctx: ViewContext): Scene => {
@@ -124,7 +124,7 @@ export function pressRun(options: PressRunOptions = {}): { game: ScenarioOptions
     standIn,
     game: {
       // What the template's config sets that the round machine reads: the free spins can be hurried.
-      config: { title: 'Press Run', bonusSkip: true, ...options.config },
+      config: { title: 'Artube Press', bonusSkip: true, ...options.config },
       interpretBook,
       phases: makePhases(),
       mountView,

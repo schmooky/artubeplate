@@ -19,7 +19,7 @@
     ],
     "config": {
       "schema": "artubeplate/slot@1",
-      "title": "Press Run",
+      "title": "Artube Press",
       "board": {
         "reels": 6,
         "rows": 5

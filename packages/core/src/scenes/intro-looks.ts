@@ -98,6 +98,18 @@ export function drawIntroLookBack(look: IntroLook, card: IntroLookCard): Graphic
   const c = theme.colors;
   const accent = card.accent;
 
+  if (look === 'plate') {
+    // A dark rect and a hard stroke inside its edge. The corners are the theme's (square by default).
+    const sw = Math.max(0, theme.frame * k);
+    if (r > 0) g.roundRect(0, 0, w, h, r).fill(c.back[0]);
+    else g.rect(0, 0, w, h).fill(c.back[0]);
+    if (sw > 0) {
+      if (r > 0) g.roundRect(sw / 2, sw / 2, w - sw, h - sw, Math.max(0, r - sw / 2)).stroke({ width: sw, color: c.frame });
+      else g.rect(sw / 2, sw / 2, w - sw, h - sw).stroke({ width: sw, color: c.frame });
+    }
+    return g;
+  }
+
   if (look === 'glass') {
     shadow(g, w, h, r, k, 0.8);
     g.roundRect(0, 0, w, h, r);
@@ -143,8 +155,8 @@ export function drawIntroLookBack(look: IntroLook, card: IntroLookCard): Graphic
 /** The inside of a back (where light and shine may go): the frame's inner edge, or the whole card. */
 export function introInnerBox(look: IntroLook, card: Pick<IntroLookCard, 'width' | 'height' | 'k' | 'theme'>): { x: number; y: number; width: number; height: number; radius: number } {
   const r = Math.min(card.theme.radius * card.k, card.width / 2, card.height / 2);
-  const fw = look === 'framed' ? Math.max(0, card.theme.frame * card.k) : 0;
-  return { x: fw, y: fw, width: card.width - fw * 2, height: card.height - fw * 2, radius: Math.max(2, r - fw) };
+  const fw = look === 'framed' || look === 'plate' ? Math.max(0, card.theme.frame * card.k) : 0;
+  return { x: fw, y: fw, width: card.width - fw * 2, height: card.height - fw * 2, radius: r > 0 ? Math.max(2, r - fw) : 0 };
 }
 
 /** Light rays around (0, 0): `count` wedges fading out to `radius`. Turn the Graphics to turn them. */
@@ -198,9 +210,10 @@ export function drawIntroPlate(x: number, y: number, width: number, height: numb
   return g;
 }
 
-/** A short bar in the accent under a caption (`glass`, `minimal`). Centred on (cx, y). */
-export function drawIntroBar(cx: number, y: number, width: number, height: number, accent: number): Graphics {
-  return new Graphics({ label: 'intro-bar' }).roundRect(cx - width / 2, y, width, height, height / 2).fill(accent);
+/** A short bar in the accent under a caption (`plate`, `glass`, `minimal`). Centred on (cx, y). `square`: no round ends. */
+export function drawIntroBar(cx: number, y: number, width: number, height: number, accent: number, square = false): Graphics {
+  const g = new Graphics({ label: 'intro-bar' });
+  return square ? g.rect(cx - width / 2, y, width, height).fill(accent) : g.roundRect(cx - width / 2, y, width, height, height / 2).fill(accent);
 }
 
 /** An emblem in place of a picture when a card has neither art nor a badge: a star in the accent. */
@@ -231,18 +244,19 @@ export function drawIntroFlourish(gap: number, length: number, color: number, k:
   return g;
 }
 
-/** Darken the screen behind the page: more at the edges than in the middle. */
-export function drawIntroScrim(g: Graphics, width: number, height: number, alpha: number): Graphics {
+/** Darken the screen behind the page: more at the edges than in the middle, or evenly (`flat`). */
+export function drawIntroScrim(g: Graphics, width: number, height: number, alpha: number, flat = false): Graphics {
   g.clear();
   if (alpha <= 0) return g;
+  if (flat) return g.rect(0, 0, width, height).fill({ color: 0x000000, alpha });
   g.rect(0, 0, width, height).fill({ color: 0x000000, alpha: alpha * 0.45 });
   g.rect(0, 0, width, height);
   paint(g, introRadial([[0, 0x000000, 0], [0.55, 0x000000, alpha * 0.25], [1, 0x000000, alpha * 0.9]], { x: 0.5, y: 0.5 }, 0.75), { color: 0x000000, alpha: alpha * 0.25 });
   return g;
 }
 
-/** The pager: a dot per page, the current one a longer pill in the accent. Centred on (0, 0). */
-export function drawIntroPager(g: Graphics, count: number, current: number, accent: number): Graphics {
+/** The pager: a mark per page, the current one longer and in the accent. Dots and a pill, or squares and a bar (`square`). Centred on (0, 0). */
+export function drawIntroPager(g: Graphics, count: number, current: number, accent: number, square = false): Graphics {
   g.clear();
   if (count < 2) return g;
   const dot = 14;
@@ -252,7 +266,9 @@ export function drawIntroPager(g: Graphics, count: number, current: number, acce
   let x = -total / 2;
   for (let i = 0; i < count; i++) {
     const w = i === current ? lit : dot;
-    g.roundRect(x, -dot / 2, w, dot, dot / 2).fill(i === current ? { color: accent } : { color: 0xffffff, alpha: 0.32 });
+    const fill = i === current ? { color: accent } : { color: 0xffffff, alpha: 0.32 };
+    if (square) g.rect(x, -dot / 2, w, dot).fill(fill);
+    else g.roundRect(x, -dot / 2, w, dot, dot / 2).fill(fill);
     x += w + gap;
   }
   return g;

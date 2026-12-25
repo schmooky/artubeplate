@@ -2,7 +2,7 @@
 // picture, a caption and a text each), "tap to continue", an optional "don't show again". What is
 // on the page never changes; how it looks and moves belongs to the game:
 //
-//   theme      the look (`framed`, the default; `glass`; `minimal`) and its accent, colours,
+//   theme      the look (`plate`, the default; `framed`; `glass`; `minimal`) and its accent, colours,
 //              radius, padding, fonts, prompt, scrim, idle motion, pager dots → intro-theme.ts
 //   card       the cards' design: the back (the look, a panel, a texture, a nine-slice, a
 //              painter such as a pixi-silk shape, a display object), the size, where the picture
@@ -40,7 +40,7 @@ import { label, type PanelStyle } from '../ui/components';
 import { buildIntroCard, IntroCard, introCardTextures, loadIntroTexture, resolveIntroCard, type IntroCardClass, type IntroCardStyle, type IntroSlide, type IntroStop } from './intro-card';
 import { introTapAction, resolveIntroLayout, type IntroCardSize, type IntroLayout, type IntroOrientation, type IntroPlacement } from './intro-layout';
 import { introEntranceTimes, playIntroEntrance, playIntroExit, prefersReducedMotion, type IntroEntrance, type IntroEntranceSpec, type IntroExit, type IntroMotionContext, type IntroParts } from './intro-motion';
-import { resolveIntroTheme, type IntroLook, type IntroResolvedTheme, type IntroTheme } from './intro-theme';
+import { introType, resolveIntroTheme, type IntroLook, type IntroResolvedTheme, type IntroTheme } from './intro-theme';
 import { drawIntroFlourish, drawIntroPager, drawIntroScrim, introLinear } from './intro-looks';
 
 export * from './intro-theme';
@@ -68,7 +68,7 @@ export interface IntroSceneOptions {
   /** Feature cards: slides, or your own Containers centred on their origin. The default layout
    *  shows the first three; with a `layout` of your choice every card is shown. No cards: no intro. */
   cards: Array<IntroSlide | Container>;
-  /** The look: `framed` (the default), `glass`, `minimal`, or a theme over one of them (accent,
+  /** The look: `plate` (the default), `framed`, `glass`, `minimal`, or a theme over one of them (accent,
    *  colours, radius, padding, fonts, prompt, scrim, idle motion, dots). */
   theme?: IntroLook | IntroTheme;
   /** Draw every slide with a class of your own (`extends IntroCard`). A slide's `cardClass` goes over it. */
@@ -309,12 +309,16 @@ export class IntroScene extends SceneContainer {
       readyAt,
     );
     // A resize during the entrance leaves its tweens aiming at the old screen: once they have
-    // landed, put the page where the new screen wants it.
-    tl.eventCallback('onComplete', () => {
+    // landed, put the page where the new screen wants it. The call at the end keeps that moment
+    // on the timeline: `idle()` stops the prompt's entrance at `readyAt`, and a timeline whose
+    // last tween was stopped ends there and then, without completing.
+    const land = (): void => {
       if (!this.stale || this.leaving) return;
       this.stale = false;
       this.arrange(this.fit);
-    });
+    };
+    tl.call(land, [], tl.duration());
+    tl.eventCallback('onComplete', land);
   }
 
   /** The exit `morph()` plays: by default fade everything the intro owns (the logo stays). */
@@ -507,7 +511,7 @@ export class IntroScene extends SceneContainer {
       this.addChild(title);
     } else if (title) {
       const fill = theme.look === 'framed' ? introLinear([[0, 0xffffff], [0.55, theme.colors.pageTitle], [1, accent]]) : null;
-      const words = label('display', title, { fontSize: portrait ? 104 : 96, fill: fill ?? theme.colors.pageTitle, ...family, ...theme.fonts.pageTitle });
+      const words = label('display', title, { ...introType(theme.look), fontSize: portrait ? 104 : 96, fill: fill ?? theme.colors.pageTitle, ...family, ...theme.fonts.pageTitle });
       // One line, shrunk to the frame's width: a wrapped name would run into the line under it.
       const room = (portrait ? PORTRAIT : LANDSCAPE).width - 120;
       if (words.width > room) words.scale.set(room / words.width);
@@ -516,10 +520,11 @@ export class IntroScene extends SceneContainer {
       this.addChild(this.title);
     }
     if (this.opts.subtitle) {
-      // The line under the title, between two flourishes in the accent.
-      const words = label('caption', this.opts.subtitle, { fontSize: Math.round(30 * k), letterSpacing: 6 * k, fill: theme.colors.title, ...family, ...theme.fonts.subtitle });
+      // The line under the title, between two flourishes in the accent (the plate look: the words alone).
+      const words = label('caption', this.opts.subtitle, { ...introType(theme.look), fontSize: Math.round(30 * k), letterSpacing: 6 * k, fill: theme.colors.title, ...family, ...theme.fonts.subtitle });
       const sub = new Container({ label: 'intro-subtitle' });
-      sub.addChild(drawIntroFlourish(words.width + 44 * k, 110 * k, accent, k), words);
+      if (theme.look !== 'plate') sub.addChild(drawIntroFlourish(words.width + 44 * k, 110 * k, accent, k));
+      sub.addChild(words);
       this.subtitle = sub;
       this.addChild(sub);
     }
@@ -552,7 +557,7 @@ export class IntroScene extends SceneContainer {
     this.pageIndex = 0;
 
     const words = this.opts.continueLabel ?? (touchFirst() ? theme.prompt.tap : theme.prompt.click);
-    this.prompt = label('prompt', words, { fontSize: portrait ? 56 : 44, fill: theme.colors.prompt, ...family, ...theme.fonts.prompt });
+    this.prompt = label('prompt', words, { ...introType(theme.look), fontSize: portrait ? 56 : 44, fill: theme.colors.prompt, ...family, ...theme.fonts.prompt });
     this.addChild(this.prompt);
     if (this.opts.dontShowAgain) {
       this.check = this.checkbox(this.opts.dontShowAgain.label ?? "Don't show this again", accent, portrait ? 36 : 28);
@@ -576,7 +581,7 @@ export class IntroScene extends SceneContainer {
       obj.position.set(s.x, s.y);
       obj.scale.set(fit.scale * p.scale * k);
     };
-    if (this.scrim) drawIntroScrim(this.scrim, fit.width, fit.height, this.theme.scrim);
+    if (this.scrim) drawIntroScrim(this.scrim, fit.width, fit.height, this.theme.scrim, this.theme.look === 'plate');
     if (this.title) at(this.title, L.title, this.title === this.opts.title ? this.titleFit(orientation) : 1);
     if (this.subtitle) at(this.subtitle, L.subtitle);
     this.extras.forEach((e, i) => at(e, L.extras[i]!));
@@ -646,11 +651,11 @@ export class IntroScene extends SceneContainer {
     const box = new Graphics();
     const b = size * 1.2;
     const draw = (): void => {
-      box.clear().roundRect(0, -b / 2, b, b, 7).fill({ color: 0x08090c, alpha: 0.85 }).stroke({ color: 0xffffff, alpha: 0.85, width: 3 });
-      if (this.dontShow) box.moveTo(b * 0.22, 0).lineTo(b * 0.42, b * 0.22).lineTo(b * 0.78, -b * 0.24).stroke({ color: accent, width: 5, cap: 'round', join: 'round' });
+      box.clear().roundRect(0, -b / 2, b, b, this.theme.radius === 0 ? 0 : 7).fill({ color: 0x08090c, alpha: 0.85 }).stroke({ color: 0xffffff, alpha: 0.85, width: 3 });
+      if (this.dontShow) box.moveTo(b * 0.22, 0).lineTo(b * 0.42, b * 0.22).lineTo(b * 0.78, -b * 0.24).stroke({ color: accent, width: 5, ...(this.theme.radius === 0 ? { cap: 'butt' as const, join: 'miter' as const } : { cap: 'round' as const, join: 'round' as const }) });
     };
     draw();
-    const caption = label('body', text, { fontSize: size, align: 'left' });
+    const caption = label('body', text, { ...introType(this.theme.look), fontSize: size, align: 'left' });
     caption.anchor.set(0, 0.5);
     caption.position.set(b + 14, 0);
     row.addChild(box, caption);
@@ -731,7 +736,7 @@ export class IntroScene extends SceneContainer {
     if (!g) return;
     const n = this.pageCards.length;
     g.visible = n > 1;
-    drawIntroPager(g, n, this.pageIndex, this.theme.accent);
+    drawIntroPager(g, n, this.pageIndex, this.theme.accent, this.theme.radius === 0);
   }
 
   /** Show page `next`: the cards on screen slide away one way, the new ones come in from the other. */

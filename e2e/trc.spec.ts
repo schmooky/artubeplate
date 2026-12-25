@@ -7,7 +7,7 @@ import { SHOWCASE } from './helpers';
 // the report then also has the timeline audits of every other spec.
 //
 // The headless rows come from the showcase played without a browser: run
-// `pnpm --filter @artubeplate/core exec vitest run tests/showcase/press-run.test.ts` first.
+// `pnpm --filter @artubeplate/core exec vitest run tests/showcase/artube-press.test.ts` first.
 //
 // `known` is for rows the game does not meet yet, each with where it is being fixed: a check
 // listed there is expected to fail, and the day it passes this run says so. None today.

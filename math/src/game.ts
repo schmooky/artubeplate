@@ -1,4 +1,4 @@
-// Press Run: the showcase slot's math, as a pure model. 6 reels of 5 rows, pays by ways, cascades
+// Artube Press: the showcase slot's math, as a pure model. 6 reels of 5 rows, pays by ways, cascades
 // with a multiplier trail, framed symbols that turn Wild, free spins and a feature buy.
 //
 // The board is a flat array of symbol indices ([reel * ROWS + row], row 0 on top) so a simulation

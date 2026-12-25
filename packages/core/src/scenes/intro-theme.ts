@@ -1,6 +1,8 @@
-// The look of an intro page: a built-in look and a theme over it. Three looks ship:
+// The look of an intro page: a built-in look and a theme over it. Four looks ship:
 //
-//   framed    the default: a metal frame in the accent, a deep gradient back lit from the top,
+//   plate     the default: a dark square rect with a hard stroke. The picture, a caption, a short
+//             bar in the accent and the text. No gradient, no glow, no shadow, nothing moves
+//   framed    a metal frame in the accent, a deep gradient back lit from the top,
 //             the picture breaking out over the top edge with light rays behind it, the caption
 //             on a name plate, numbers in the text picked out in the accent
 //   glass     a pane of frosted glass with a bright rim, the picture inside, a soft glow
@@ -13,14 +15,14 @@
 import type { TextStyleOptions } from 'pixi.js';
 import type { IntroOrientation } from './intro-layout';
 
-export type IntroLook = 'framed' | 'glass' | 'minimal';
+export type IntroLook = 'plate' | 'framed' | 'glass' | 'minimal';
 
-export const INTRO_LOOKS: readonly IntroLook[] = ['framed', 'glass', 'minimal'];
+export const INTRO_LOOKS: readonly IntroLook[] = ['plate', 'framed', 'glass', 'minimal'];
 
 export interface IntroColors {
   /** The card's back, top and bottom. Default: the accent sunk into near-black. */
   back: [number, number];
-  /** The frame (`framed`). Default: the accent. */
+  /** The frame (`framed`), or the stroke of the rect (`plate`). Default: the accent; a quiet rule for `plate`. */
   frame: number;
   /** The card's caption. */
   title: number;
@@ -62,7 +64,7 @@ export interface IntroFonts {
 }
 
 export interface IntroTheme {
-  /** The built-in look the rest goes over. Default `framed`. */
+  /** The built-in look the rest goes over. Default `plate`. */
   look?: IntroLook;
   /** The one colour the look is built from: the frame, the glow, the highlights, the dots. */
   accent?: number;
@@ -71,7 +73,7 @@ export interface IntroTheme {
   radius?: number;
   /** Space kept clear at a card's edges, landscape design units (×1.3 in portrait). */
   padding?: number;
-  /** Width of the frame (`framed`), landscape design units. */
+  /** Width of the frame (`framed`) or of the rect's stroke (`plate`), landscape design units. */
   frame?: number;
   fonts?: IntroFonts;
   prompt?: IntroPromptTheme;
@@ -120,6 +122,27 @@ export function mixColor(a: number, b: number, t: number): number {
 }
 
 const LOOKS: Record<IntroLook, LookDefaults> = {
+  plate: {
+    accent: 0xdcfa43,
+    radius: 0,
+    padding: 26,
+    frame: 2,
+    bleed: 0,
+    rays: false,
+    idle: false,
+    scrim: 0.86,
+    dots: true,
+    colors: (a) => ({
+      back: [0x13160e, 0x13160e],
+      frame: 0x2b3020,
+      title: 0xf3f6e8,
+      text: 0xc9cdbb,
+      highlight: a,
+      glow: a,
+      pageTitle: 0xf3f6e8,
+      prompt: 0xf3f6e8,
+    }),
+  },
   framed: {
     accent: 0xf2c14e,
     radius: 26,
@@ -188,7 +211,7 @@ const LOOKS: Record<IntroLook, LookDefaults> = {
 /** The theme a scene draws with: the look's defaults, the accent, then the game's changes. */
 export function resolveIntroTheme(theme: IntroLook | IntroTheme | undefined, accent?: number): IntroResolvedTheme {
   const t: IntroTheme = typeof theme === 'string' ? { look: theme } : (theme ?? {});
-  const look: IntroLook = t.look && LOOKS[t.look] ? t.look : 'framed';
+  const look: IntroLook = t.look && LOOKS[t.look] ? t.look : 'plate';
   const base = LOOKS[look];
   const a = t.accent ?? accent ?? base.accent;
   return {
@@ -208,6 +231,9 @@ export function resolveIntroTheme(theme: IntroLook | IntroTheme | undefined, acc
     dots: t.dots ?? base.dots,
   };
 }
+
+/** Type for a look: flat in `plate` (no outline, no drop shadow), the role's own in the others. */
+export const introType = (look: IntroLook): Partial<TextStyleOptions> => (look === 'plate' ? { stroke: { width: 0 }, dropShadow: false } : {});
 
 /** Portrait sets type and spacing this much larger than landscape. */
 export const PORTRAIT_TYPE = 1.4;

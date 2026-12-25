@@ -1,29 +1,39 @@
 import { describe, it, expect } from 'vitest';
 import { Graphics } from 'pixi.js';
-import { INTRO_LOOKS, introHighlight, keepLastWord, mixColor, resolveIntroTheme } from '../src/scenes/intro-theme';
+import { INTRO_LOOKS, introHighlight, introType, keepLastWord, mixColor, resolveIntroTheme } from '../src/scenes/intro-theme';
 import { drawIntroLookBack, drawIntroPager, introGradients, introInnerBox, introLinear } from '../src/scenes/intro-looks';
 
 describe('resolveIntroTheme', () => {
-  it('is the framed look in gold when nothing is asked for', () => {
+  it('is the plate look when nothing is asked for: a dark square rect, nothing that moves', () => {
     const t = resolveIntroTheme(undefined);
-    expect(t).toMatchObject({ look: 'framed', accent: 0xf2c14e, radius: 26, padding: 28, frame: 7, rays: true, idle: true, dots: true, highlight: 'numbers' });
+    expect(t).toMatchObject({ look: 'plate', accent: 0xdcfa43, radius: 0, padding: 26, frame: 2, rays: false, idle: false, dots: true, highlight: 'numbers' });
     expect(t.prompt).toEqual({ tap: 'Tap to continue', click: 'Click to continue', motion: 'pulse' });
+    // The stroke is a quiet rule, not the accent; the accent is for the highlights.
+    expect([t.colors.back[0], t.colors.frame, t.colors.highlight]).toEqual([0x13160e, 0x2b3020, 0xdcfa43]);
+    expect(introType('plate')).toEqual({ stroke: { width: 0 }, dropShadow: false });
+    expect(introType('framed')).toEqual({});
+  });
+
+  it('keeps the framed look in gold one word away', () => {
+    const t = resolveIntroTheme('framed');
+    expect(t).toMatchObject({ look: 'framed', accent: 0xf2c14e, radius: 26, padding: 28, frame: 7, rays: true, idle: true });
     expect(t.colors.frame).toBe(0xf2c14e);
   });
 
   it('takes a look by name, with its own defaults', () => {
-    expect(INTRO_LOOKS).toEqual(['framed', 'glass', 'minimal']);
+    expect(INTRO_LOOKS).toEqual(['plate', 'framed', 'glass', 'minimal']);
     expect(resolveIntroTheme('glass')).toMatchObject({ look: 'glass', radius: 34, frame: 2, bleed: 0, rays: false });
     expect(resolveIntroTheme('minimal')).toMatchObject({ look: 'minimal', frame: 0, rays: false });
     // A look it does not know is the default one.
-    expect(resolveIntroTheme({ look: 'neon' as never }).look).toBe('framed');
+    expect(resolveIntroTheme({ look: 'neon' as never }).look).toBe('plate');
   });
 
   it('colours the look from the accent: the theme`s, else the scene`s, else the look`s', () => {
-    expect(resolveIntroTheme({ accent: 0x33ccff }).colors.frame).toBe(0x33ccff);
+    expect(resolveIntroTheme({ look: 'framed', accent: 0x33ccff }).colors.frame).toBe(0x33ccff);
+    expect(resolveIntroTheme({ accent: 0x33ccff }).colors.highlight).toBe(0x33ccff);
     expect(resolveIntroTheme(undefined, 0xff3355).accent).toBe(0xff3355);
     expect(resolveIntroTheme({ accent: 0x33ccff }, 0xff3355).accent).toBe(0x33ccff);
-    expect(resolveIntroTheme({ accent: 0x33ccff }).colors.title).toBe(mixColor(0x33ccff, 0xffffff, 0.62));
+    expect(resolveIntroTheme({ look: 'framed', accent: 0x33ccff }).colors.title).toBe(mixColor(0x33ccff, 0xffffff, 0.62));
   });
 
   it('lays the game`s changes over the look', () => {

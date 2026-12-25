@@ -166,7 +166,7 @@ the rules with no code change.
 ```json
 {
   "schema": "artubeplate/slot@1",
-  "title": "Press Run",
+  "title": "Artube Press",
   "board": { "reels": 6, "rows": 5 },
   "symbols": [
     { "id": "H1", "name": "Ampersand", "kind": "high",    "label": "&", "color": "#ff5a36" },

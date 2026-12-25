@@ -63,14 +63,17 @@ function texture(width = 320, height = 200): Texture {
 
 const slide: IntroSlide = { title: 'Wild multipliers', text: 'Wilds carry ×2 or ×3 and add up on a line.', badge: '5,000×' };
 const none = (): null => null;
+// The cards below are built in the `framed` look (it has the most parts: light, plate, frame),
+// unless a test asks for another. What the default look draws has its own test.
+const FRAMED = resolveIntroTheme('framed');
 
 function build(
-  over: { slide?: IntroSlide; card?: IntroCardStyle; orientation?: 'landscape' | 'portrait'; lookup?: (t: string | Texture) => Texture | null; scene?: Parameters<typeof resolveIntroCard>[1]; cardClass?: IntroCardClass } = {},
+  over: { slide?: IntroSlide; card?: IntroCardStyle; orientation?: 'landscape' | 'portrait'; lookup?: (t: string | Texture) => Texture | null; scene?: Parameters<typeof resolveIntroCard>[1]; cardClass?: IntroCardClass; theme?: ReturnType<typeof resolveIntroTheme> } = {},
 ) {
   const orientation = over.orientation ?? 'landscape';
   const s = over.slide ?? slide;
   const design = resolveIntroCard(orientation, over.scene, over.card ?? s.card, {});
-  const card = buildIntroCard({ slide: s, design, orientation, index: 1, count: 3, lookup: over.lookup ?? none, ...(over.cardClass ? { cardClass: over.cardClass } : {}) });
+  const card = buildIntroCard({ slide: s, design, orientation, index: 1, count: 3, lookup: over.lookup ?? none, theme: over.theme ?? FRAMED, ...(over.cardClass ? { cardClass: over.cardClass } : {}) });
   const body = card.children[0] as Container;
   return { card, body, design };
 }
@@ -118,6 +121,18 @@ describe('resolveIntroCard', () => {
 });
 
 describe('buildIntroCard', () => {
+  it('builds the plate look when no theme is given: a flat rect, no light, a square bar under the caption', () => {
+    const design = resolveIntroCard('landscape', undefined, undefined, {});
+    const card = buildIntroCard({ slide, design, orientation: 'landscape', index: 0, count: 1, lookup: none });
+    const body = card.children[0] as Container;
+    expect(card.back!.label).toBe('intro-back-plate');
+    expect(card.light).toBeNull();
+    expect(body.children.some((c) => c.label === 'intro-plate')).toBe(false);
+    expect(body.children.some((c) => c.label === 'intro-bar')).toBe(true);
+    expect(card.idle()).toBeUndefined(); // nothing moves
+    card.destroy({ children: true });
+  });
+
   it('builds the default card: the look, its light, the badge, a caption on its plate, the text, centred on its origin', () => {
     const { card, body } = build();
     expect(card).toBeInstanceOf(IntroCard);
@@ -250,8 +265,8 @@ describe('card backs', () => {
     expect(panelOf(classic.body.children[0])).toEqual({ x: 0, y: 0, w: 480, h: 560, style: 'card' });
   });
 
-  it('draws the theme`s look, in each of the three', () => {
-    for (const look of ['framed', 'glass', 'minimal'] as const) {
+  it('draws the theme`s look, in each of the four', () => {
+    for (const look of ['plate', 'framed', 'glass', 'minimal'] as const) {
       const back = paintIntroBack('look', { ...paint(), theme: resolveIntroTheme(look) }, none)!;
       expect(back.label).toBe(`intro-back-${look}`);
       expect(back.getLocalBounds().width).toBeGreaterThanOrEqual(480);
@@ -304,7 +319,7 @@ describe('card backs', () => {
       none,
     )!;
     expect(seen[0]).toMatchObject({ width: 480, height: 560, orientation: 'landscape', index: 0, count: 3, accent: 0x33ccff, slide });
-    expect(seen[0]!.theme.look).toBe('framed');
+    expect(seen[0]!.theme.look).toBe('plate'); // no theme given: the default one
     expect(drawn).toBe(seen[0]!.graphics);
     expect(drawn.getLocalBounds()).toMatchObject({ width: 480, height: 560 });
 
@@ -326,7 +341,7 @@ describe('card backs', () => {
       paint(),
       none,
     );
-    expect(back!.label).toBe('intro-back-framed');
+    expect(back!.label).toBe('intro-back-plate');
     expect(warn).toHaveBeenCalledTimes(1);
   });
 });
