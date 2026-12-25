@@ -154,10 +154,10 @@ the rules with no code change.
   "title": "Press Run",
   "board": { "reels": 6, "rows": 5 },
   "symbols": [
-    { "id": "H1", "name": "Ampersand", "kind": "high",    "label": "&", "color": "#c8321f" },
-    { "id": "L1", "name": "Type R",    "kind": "low",     "label": "R", "color": "#3d4654" },
-    { "id": "W",  "name": "Wild",      "kind": "wild",    "label": "W", "color": "#f2f0e6" },
-    { "id": "S",  "name": "Scatter",   "kind": "scatter", "label": "★", "color": "#14161a" }
+    { "id": "H1", "name": "Ampersand", "kind": "high",    "label": "&", "color": "#ff5a36" },
+    { "id": "L1", "name": "Type R",    "kind": "low",     "label": "R", "color": "#ff9d85" },
+    { "id": "W",  "name": "Wild",      "kind": "wild",    "label": "*", "color": "#dcfa43" },
+    { "id": "S",  "name": "Scatter",   "kind": "scatter", "label": "!", "color": "#ff3ea5" }
   ],
   "pays": { "unit": "totalBet", "ways": 15625, "table": { "H1": { "3": 0.5, "4": 1, "5": 2, "6": 5 } } },
   "wild": { "symbol": "W", "reels": [1, 2, 3, 4, 5] },

@@ -155,7 +155,7 @@ In the browser console, `__GAME__` is the game (`src/dev.ts`). Ask for a round b
 
 ```js
 await __GAME__.play('retrigger');        // dead, oneWin, chain3, trailTop, framedToWild, nearMiss,
-await __GAME__.play('fsBig', 'buyfs');   // trigger, retrigger, fsBig, bigWin, cap
+await __GAME__.play('fsBig', 'buyfs');   // tease, trigger, retrigger, fsBig, bigWin, cap
 __GAME__.inspect();                      // phase, balance, mode, cascade, trailStep, freeSpins, overlay, rest
 __GAME__.network.simulateReconnect();
 ```

@@ -30,77 +30,77 @@
           "name": "Ampersand",
           "kind": "high",
           "label": "&",
-          "color": "#c8321f"
+          "color": "#ff5a36"
         },
         {
           "id": "H2",
           "name": "Section",
           "kind": "high",
           "label": "§",
-          "color": "#1f5fbf"
+          "color": "#ffb224"
         },
         {
           "id": "H3",
           "name": "Pilcrow",
           "kind": "high",
           "label": "¶",
-          "color": "#17795a"
+          "color": "#3ddc84"
         },
         {
           "id": "H4",
-          "name": "Dagger",
+          "name": "Hash",
           "kind": "high",
-          "label": "†",
-          "color": "#a8780a"
+          "label": "#",
+          "color": "#f3f6e8"
         },
         {
           "id": "L1",
           "name": "Type R",
           "kind": "low",
           "label": "R",
-          "color": "#3d4654"
+          "color": "#ff9d85"
         },
         {
           "id": "L2",
           "name": "Type N",
           "kind": "low",
           "label": "N",
-          "color": "#4a4038"
+          "color": "#ffd27a"
         },
         {
           "id": "L3",
           "name": "Type E",
           "kind": "low",
           "label": "E",
-          "color": "#36454f"
+          "color": "#8fe8b6"
         },
         {
           "id": "L4",
           "name": "Type T",
           "kind": "low",
           "label": "T",
-          "color": "#4b3f4f"
+          "color": "#e9ecdf"
         },
         {
           "id": "L5",
           "name": "Type A",
           "kind": "low",
           "label": "A",
-          "color": "#3f4a3c"
+          "color": "#c9b08a"
         },
         {
           "id": "W",
           "name": "Wild",
           "kind": "wild",
-          "label": "W",
-          "color": "#f2f0e6"
+          "label": "*",
+          "color": "#dcfa43"
         },
         {
           "id": "S",
           "name": "Scatter",
           "kind": "scatter",
-          "label": "★",
-          "color": "#14161a"
+          "label": "!",
+          "color": "#ff3ea5"
         }
       ],
       "pays": {
@@ -254,7 +254,7 @@
         "rules": [
           "The multiplier trail is x2, x4, x6, x10.",
           "Framed symbols land more often. A framed symbol that wins turns Wild.",
-          "3 or more Scatters add 5 free spins, and 2 more for each extra Scatter."
+          "3 or more Scatters add free spins."
         ]
       },
       "maxWin": 5000,
@@ -271,7 +271,7 @@
         "about": "{{title}} is a 6x5 slot with 15,625 ways. A symbol wins when it lands on 3 or more adjacent reels, starting from reel 1, in any position. Every combination of its positions on those reels is one way, and each way pays the amount in the paytable. Only the longest run of a symbol pays.",
         "wild": "The Wild stands in for every paying symbol. It lands on reels 2 to 6 and pays nothing by itself. A Wild that takes part in a win leaves the board with it.",
         "scatter": "The Scatter pays nothing by itself. A reel shows at most one, and Scatters stay on the board through the cascades. 4 or more on the board when the cascades stop start the free spins.",
-        "freeSpins": "4 or more Scatters on the board when the cascades stop start the free spins: 4 give 10, 5 give 12, 6 give 14 free spins. In the free spins the multiplier trail is x2, x4, x6, x10, framed symbols land more often, and 3 or more Scatters add spins: 3 add 5, 4 add 7, 5 add 9, 6 add 11. The free spins play at the bet of the round that won them."
+        "freeSpins": "4 or more Scatters on the board when the cascades stop start the free spins. In the free spins the multiplier trail is x2, x4, x6, x10 and framed symbols land more often. The free spins play at the bet of the round that won them."
       },
       "intro": {
         "subtitle": "15,625 ways",

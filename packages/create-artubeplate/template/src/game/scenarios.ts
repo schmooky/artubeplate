@@ -43,6 +43,15 @@ const FRAMED_TO_WILD = `(() => {
   return hit;
 })()`;
 
+/**
+ * The spin lands with exactly three scatters, the third on reel 4 or earlier, so the last reels
+ * slow down for a fourth that does not come.
+ */
+const TEASE = `(() => {
+  const reels = JSON.parse(book).events[0].board.map((col, reel) => (col.includes('S') ? reel : -1)).filter((reel) => reel >= 0);
+  return reels.length === 3 && reels[2] <= 3;
+})()`;
+
 export const SCENARIOS: readonly Scenario[] = [
   // ── the base game ──────────────────────────────────────────────────────────
   { name: 'dead', mode: 'base', about: 'No win', where: `mult === 0 && ${NO_FEATURE} && ${SCATTERS} < 3` },
@@ -51,6 +60,7 @@ export const SCENARIOS: readonly Scenario[] = [
   { name: 'trailTop', mode: 'base', about: 'The trail reaches its last step', where: `${NO_FEATURE} && book.includes('"step":4')` },
   { name: 'framedToWild', mode: 'base', about: 'A framed symbol turns Wild and the Wild wins', where: `${NO_FEATURE} && book.includes('"toWild"') && ${FRAMED_TO_WILD}` },
   { name: 'nearMiss', mode: 'base', about: 'Three scatters, no free spins', where: `mult === 0 && ${NO_FEATURE} && ${SCATTERS} === 3` },
+  { name: 'tease', mode: 'base', about: 'Three scatters by reel 4: the last reels tease, no free spins', where: `${NO_FEATURE} && ${TEASE}` },
   { name: 'trigger', mode: 'base', about: 'Free spins from the base game, paying 20x to 100x', where: `${FEATURE} && !book.includes('"freeSpinTrigger"') && mult >= 2000 && mult <= 10000` },
   { name: 'retrigger', mode: 'base', about: 'Free spins with a retrigger', where: `book.includes('"freeSpinTrigger"') && mult < 500000` },
   { name: 'fsBig', mode: 'base', about: 'Free spins paying over 100x', where: `${FEATURE} && mult > 10000 && mult < 500000` },

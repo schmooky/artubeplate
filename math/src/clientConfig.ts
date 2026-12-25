@@ -8,18 +8,20 @@ import { REELS, ROWS, MAX_WAYS, IDS, PAYING, PAY10, MIN_RUN, TRAIL, WIN_CAP, BUY
 import { TUNE } from './reels';
 
 type Kind = 'high' | 'low' | 'wild' | 'scatter';
+// The character and the colour the game draws each symbol with (the template's src/theme.ts): a
+// high symbol by its block, a low one by its ink on the dark block.
 const SYMBOLS: Array<{ id: Sym; name: string; kind: Kind; label: string; color: string }> = [
-  { id: 'H1', name: 'Ampersand', kind: 'high', label: '&', color: '#c8321f' },
-  { id: 'H2', name: 'Section', kind: 'high', label: '§', color: '#1f5fbf' },
-  { id: 'H3', name: 'Pilcrow', kind: 'high', label: '¶', color: '#17795a' },
-  { id: 'H4', name: 'Dagger', kind: 'high', label: '†', color: '#a8780a' },
-  { id: 'L1', name: 'Type R', kind: 'low', label: 'R', color: '#3d4654' },
-  { id: 'L2', name: 'Type N', kind: 'low', label: 'N', color: '#4a4038' },
-  { id: 'L3', name: 'Type E', kind: 'low', label: 'E', color: '#36454f' },
-  { id: 'L4', name: 'Type T', kind: 'low', label: 'T', color: '#4b3f4f' },
-  { id: 'L5', name: 'Type A', kind: 'low', label: 'A', color: '#3f4a3c' },
-  { id: 'W', name: 'Wild', kind: 'wild', label: 'W', color: '#f2f0e6' },
-  { id: 'S', name: 'Scatter', kind: 'scatter', label: '★', color: '#14161a' },
+  { id: 'H1', name: 'Ampersand', kind: 'high', label: '&', color: '#ff5a36' },
+  { id: 'H2', name: 'Section', kind: 'high', label: '§', color: '#ffb224' },
+  { id: 'H3', name: 'Pilcrow', kind: 'high', label: '¶', color: '#3ddc84' },
+  { id: 'H4', name: 'Hash', kind: 'high', label: '#', color: '#f3f6e8' },
+  { id: 'L1', name: 'Type R', kind: 'low', label: 'R', color: '#ff9d85' },
+  { id: 'L2', name: 'Type N', kind: 'low', label: 'N', color: '#ffd27a' },
+  { id: 'L3', name: 'Type E', kind: 'low', label: 'E', color: '#8fe8b6' },
+  { id: 'L4', name: 'Type T', kind: 'low', label: 'T', color: '#e9ecdf' },
+  { id: 'L5', name: 'Type A', kind: 'low', label: 'A', color: '#c9b08a' },
+  { id: 'W', name: 'Wild', kind: 'wild', label: '*', color: '#dcfa43' },
+  { id: 'S', name: 'Scatter', kind: 'scatter', label: '!', color: '#ff3ea5' },
 ];
 
 // The paytable: the pay of ONE way, x the total bet, by reels in the run.
@@ -31,8 +33,6 @@ const trailText = (trail: readonly number[]): string => `${trail.slice(0, -1).ma
 const ways = MAX_WAYS.toLocaleString('en-US');
 const wildReels = TUNE.base.frame.map((f, reel) => (reel > 0 && (TUNE.base.wild > 0 || TUNE.free.wild > 0 || f > 0) ? reel : -1)).filter((r) => r >= 0);
 const frameReels = TUNE.base.frame.map((f, reel) => (f > 0 ? reel : -1)).filter((r) => r >= 0);
-const awards = Object.entries(AWARDS).map(([count, spins]) => `${count} give ${spins}`).join(', ');
-const retriggers = Object.entries(RETRIGGERS).map(([count, spins]) => `${count} add ${spins}`).join(', ');
 
 const TEXTS = {
   about:
@@ -47,9 +47,11 @@ const TEXTS = {
   frames:
     `A paying symbol on reels ${reelList(frameReels)} can land in a frame. When a framed symbol is part of a win it does not leave: it turns into a Wild where it stands, for the next cascade. ` +
     'The frame is used up by that.',
+  // No spin counts here: the rules window lists them after this text, from `scatter.freeSpins`
+  // and `freeSpins.retriggers` below.
   freeSpins:
-    `${FS_TRIGGER} or more Scatters on the board when the cascades stop start the free spins: ${awards} free spins. ` +
-    `In the free spins the multiplier trail is ${TRAIL.free.map((m) => `x${m}`).join(', ')}, framed symbols land more often, and ${FS_RETRIGGER} or more Scatters add spins: ${retriggers}. ` +
+    `${FS_TRIGGER} or more Scatters on the board when the cascades stop start the free spins. ` +
+    `In the free spins the multiplier trail is ${TRAIL.free.map((m) => `x${m}`).join(', ')} and framed symbols land more often. ` +
     'The free spins play at the bet of the round that won them.',
   buy: `Buy the free spins: the round opens on ${FS_TRIGGER} or more Scatters and the free spins start at once.`,
 };
@@ -78,7 +80,7 @@ export const CLIENT_CONFIG = {
     rules: [
       `The multiplier trail is ${TRAIL.free.map((m) => `x${m}`).join(', ')}.`,
       'Framed symbols land more often. A framed symbol that wins turns Wild.',
-      `${FS_RETRIGGER} or more Scatters add ${RETRIGGERS[FS_RETRIGGER]} free spins, and ${FS_EXTRA} more for each extra Scatter.`,
+      `${FS_RETRIGGER} or more Scatters add free spins.`,
     ],
   },
   maxWin: WIN_CAP,
