@@ -10,8 +10,9 @@
 //   scene/      the parts (symbol, board, lines)    phases/     a round, stage by stage
 //   ui/         the cards                           game/       the math's contract
 
-// The game's font, bundled with the game (no font CDN at runtime). See docs/FONTS.md.
-import '@fontsource-variable/stack-sans-notch';
+// The studio theme, compiled from artubeplate.theme.json by the artubeplate Vite plugin: the bar's
+// colours and corners, and the game's font, bundled with the game (docs/THEME.md, docs/FONTS.md).
+import theme from 'artubeplate:theme';
 // The game's own rules for the HUD's buy sheet (the kit's skin draws it white).
 import './buy-sheet.css';
 import { enableSilkBatching } from 'pixi-silk';
@@ -35,7 +36,7 @@ import { WORDS } from './words';
 enableSilkBatching();
 
 /** The faces the canvas and the paytable tiles draw with, loaded before anything measures text. */
-const faces = Object.values(FONT.weight).map((weight) => `${weight} 1em "${FONT.family}"`);
+const faces = theme.fonts.faces;
 const fonts = ensureFonts(faces, { text: GLYPHS });
 
 let scene: Scene | null = null;
@@ -48,7 +49,9 @@ const dev = import.meta.env.DEV ? await import('./dev') : null;
 
 const game = createArtubeGame<SpinModel, Scene, unknown>({
   config: GAME_CONFIG,
-  // One family for the bar, the menu and the canvas text.
+  // The studio's look, under whatever this file and config.ts set themselves.
+  theme,
+  // One family for the bar, the menu and the canvas text. It wins over the theme's.
   font: WORDS,
   audio: AUDIO,
   orientation: ORIENTATION,

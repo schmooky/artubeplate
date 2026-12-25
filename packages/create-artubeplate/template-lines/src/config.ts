@@ -9,9 +9,9 @@ import { slotFromSession } from './game/slot';
 // The manifest of raw-assets/ (the asset pipeline): the sounds for zvuk.
 import assets from 'artubeplate:assets';
 import { soundsFromManifest } from '@artubeplate/core/assets';
-import { INK, css, setSymbols } from './theme';
+import { setSymbols } from './theme';
 import { themedSlot, tileOf } from './ui/tiles';
-import { ENGLISH, LANGUAGES, loadMessages, WORDS } from './words';
+import { ENGLISH, LANGUAGES, loadMessages } from './words';
 
 /**
  * The game's shape on screen. `any`: the board is fitted to whatever the screen leaves, upright
@@ -41,14 +41,8 @@ export const GAME_CONFIG: GameConfig = {
   autoplay: { lossLimits: [5, 20, 50, 100], winLimits: [10, 50, 100] },
   // The free spins can be hurried like the base game: the spacebar, or a tap on the game.
   bonusSkip: true,
-  // The bar and its menus in the game's face and colours (src/theme.ts).
-  spec: {
-    theme: {
-      color: { accent: css(INK.lime), accentText: css(INK.olive), bonus: css(INK.lime), featureBuy: css(INK.lime), featureBuyText: css(INK.olive) },
-      radius: { pill: 0, card: 0 },
-      type: { family: WORDS },
-    },
-  },
+  // The bar's colours, corners and face are the studio theme's: artubeplate.theme.json, passed to
+  // `createArtubeGame` in main.ts (docs/THEME.md). A token set here in `spec.theme` would win.
   // Everything else is read from the math once the session arrives.
   fromSession: (session) => {
     const slot = slotOf(session.gameSettings.config);

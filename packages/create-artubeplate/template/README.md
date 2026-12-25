@@ -64,8 +64,9 @@ plugin serves it to the mock and validates it on start.
 | File | What it is |
 |---|---|
 | `src/main.ts` | The boot: one `createArtubeGame` call. |
-| `src/config.ts` | Static config: the game's shape (`SHAPE`), autoplay limits, the bar's colours, audio. Title, modes, max win and rules are read from the session. |
-| `src/theme.ts` | Every colour, stroke width and font, and each symbol's character and block. |
+| `src/config.ts` | Static config: the game's shape (`SHAPE`), autoplay limits, audio. Title, modes, max win and rules are read from the session. |
+| `artubeplate.theme.json` | The studio theme: the bar's colours and corners, and the font ([THEME.md](https://github.com/schmooky/artubeplate/blob/main/docs/THEME.md)). |
+| `src/theme.ts` | The game's own look: every ink, stroke width and weight of the board, and each symbol's character and block. |
 | `src/timing.ts` | Every duration, delay and ease. |
 | `src/layout.ts` | Where each part sits, upright and wide: one pure function, `arrange()`. |
 | `src/pace.ts` | The game's speed: turbo, and the skip that ends the step in play. One press skips one step. The steps are listed in `src/phases/round.ts`. |

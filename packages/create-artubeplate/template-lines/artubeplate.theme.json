@@ -1,0 +1,17 @@
+{
+  "$schema": "./node_modules/@artubeplate/core/theme.schema.json",
+  "color": {
+    "accent": "#dcfa43",
+    "onAccent": "#2e3b00",
+    "feature": "#dcfa43",
+    "onFeature": "#2e3b00"
+  },
+  "font": {
+    "family": "Stack Sans Notch Variable",
+    "package": "@fontsource-variable/stack-sans-notch",
+    "weights": { "strong": 700 },
+    "extraWeights": [500],
+    "glyphs": "×"
+  },
+  "shape": { "radius": 0 }
+}

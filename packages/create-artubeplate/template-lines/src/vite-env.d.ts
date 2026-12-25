@@ -1,4 +1,6 @@
 /// <reference types="vite/client" />
+// The module `artubeplate:theme`: the compiled artubeplate.theme.json.
+/// <reference types="@artubeplate/core/client" />
 
 interface ImportMetaEnv {
   /** Fallback for the hub's `game` parameter; Artube launch URLs carry it as `?gameId=`. */
