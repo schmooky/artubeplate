@@ -225,8 +225,8 @@ ${bold('Options')}
                           (index.json + lookUpTable_* + books_*) or a Stake Engine
                           publish_files folder (converted after install)
   --template <name>       the game to start from: ways (Artube Rush, a ways slot with
-                          cascades) or lines (a plain lines game). Default: lines for
-                          a math that pays on lines, else ways
+                          cascades) or lines (a plain lines game). Default: ways with
+                          no --math, or when the math has ways or cascades. Else lines
   --game-server-id <id>   a fallback for the RGS hub's \`game\` → .env (Artube launch
                           URLs carry it as ?gameId=, which always wins)
   --core <spec>           the @artubeplate/core to depend on (default ${CORE_VERSION}); a

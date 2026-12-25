@@ -73,7 +73,7 @@ Fonts are not subset: a package ships its own subsets, your own files ship whole
 
 | Check | Severity |
 |---|---|
-| Text on its surface under a contrast of 4.5, or 3 for the accent and other marks | warning |
+| Text on its surface under a contrast of 4.5, or 3 for the accent and the danger colour | warning |
 | A key nothing reads | warning |
 | A value that is not a colour, a number out of range | error |
 | A font file that does not exist, a package that is not installed | error |

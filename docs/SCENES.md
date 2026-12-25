@@ -157,7 +157,7 @@ object: a texture, a display object, or a function that makes one.
 ```ts
 await director.go('bonus', {
   transition: seam({
-    message: { text: say('freeSpinsWon'), inlines: { scatter: () => new ScatterSymbol(), wild: Texture.from('wild') } },
+    message: { text: '3 {scatter} FREE SPINS', inlines: { scatter: () => new ScatterSymbol(), wild: Texture.from('wild') } },
   }),
 });   // "3 {scatter} FREE SPINS"
 ```

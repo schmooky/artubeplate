@@ -46,7 +46,7 @@ the plugin the boot still runs and warns in the console.
 ## The chain
 
 Every screen has `from`: the boot progress, 0 to 1, at which it takes over. The core reports 0.05
-at the start, 0.35 connected, 0.55 with a session, 0.7 before `mountView` and 0.9 after it. A
+at the start, 0.15 with the sound set up, 0.35 connected, 0.55 with a session, 0.7 before `mountView` and 0.9 after it. A
 screen gets its own progress, 0 to 1 over its stretch.
 
 Without `from` the first studio screen starts at 0.6 next to the Artube loader and at 0 without
@@ -89,7 +89,7 @@ it. It needs `pixi-silk`.
 | --- | --- | --- |
 | `app` | required | `ctx.app`. |
 | `backdrop` | none | A display object the game owns. Blurred while loading, sharp again when the screen leaves. It stays where the game put it. One with no parent is added under the screen and left there. |
-| `blur`, `dim`, `color` | `12`, `0.6`, `#0b0d10` | Blur of the backdrop, and the veil over it. |
+| `blur`, `dim`, `color` | `12`, `0.6`, `#0b0d10` | Blur of the backdrop, and the veil over it. With no backdrop `dim` is `1`. |
 | `accent`, `ink`, `font` | `#dcfa43`, `#f3f6e8`, the kit's typography | Colours and the font family. |
 | `mascot` | none | A display object, or `{ view, animations, onEnter, onProgress, onExit, keep, size }`. |
 | `bar` | `flatBar()` | A bar, a function `(progress) => void`, options for the flat bar, or `false`. |
