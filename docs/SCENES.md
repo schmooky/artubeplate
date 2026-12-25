@@ -132,6 +132,43 @@ Moves animate a picture of each screen. They need no shader.
 | `push({ direction, duration, ease })` | The new screen pushes the old one off. |
 | `zoomThrough({ direction, scale, origin, duration, color })` | `in`: the old screen rushes at the viewer and fades. `out`: it falls away. `origin` is the point both scale around. |
 
+### Flat transitions
+
+Hard rectangles close over the screen, the swap happens behind them, and they open again. No
+snapshot and no shader.
+
+| Transition | What the player sees | Close, open (s) |
+|---|---|---|
+| `panelWipe({ direction })` | One panel crosses the screen and keeps going. | 0.24, 0.24 |
+| `bars({ count, from, stagger })` | Stacked bars shoot in from the sides one after another. | 0.3, 0.3 |
+| `shutter({ count, from, stagger })` | Upright slats widen until they touch, then thin away. | 0.28, 0.28 |
+| `seam({ axis, at })` | Two panels meet on a line and part again. | 0.2, 0.24 |
+| `plate({ origin, frame })` | A framed plate grows from a point, then folds flat. | 0.2, 0.2 |
+| `aperture({ center, openAt })` | Four panels close a square window on a point. | 0.26, 0.26 |
+| `grid({ cells, order, origin })` | Squares fill the screen by `rows`, `columns`, `diagonal` or out from a `point`. | 0.3, 0.3 |
+| `band({ size, at, band, ink, drift })` | The screen shuts on a coloured band with the message running along it. | 0.22, 0.22 |
+
+All of them take `color`, `accent`, `edge`, `in`, `out`, `hold`, `easeIn`, `easeOut`, `tapToSkip`,
+`signal` and `message`.
+
+A `message` is a line of type shown while the screen is covered. `{name}` in it is an inline
+object: a texture, a display object, or a function that makes one.
+
+```ts
+await director.go('bonus', {
+  transition: seam({
+    message: { text: say('freeSpinsWon'), inlines: { scatter: () => new ScatterSymbol(), wild: Texture.from('wild') } },
+  }),
+});   // "3 {scatter} FREE SPINS"
+```
+
+The text is pixi-silk rich text, so Arabic and Hebrew are ordered for you. It wraps and shrinks
+to fit the screen. A name with no object stays as text. Its options are `fontFamily`,
+`fontWeight`, `size` (a share of the screen's shorter side), `fill`, `align`, `direction`,
+`letterSpacing`, `maxWidth`, `maxHeight`, `hold` and `enter`. An inline can be
+`{ object, height, margin, align }`, with sizes in ems. The hold defaults to the reading time of
+the line (`messageHold`), and to 0 without a message.
+
 ### Covers
 
 A display object hides the screen while the scenes change:
@@ -215,9 +252,9 @@ Write the body in GLSL ES 1.00: float literals with a decimal point, constant lo
 
 ### The registry
 
-`TRANSITIONS` lists every transition by name with a `description`, a `kind` (`basic`, `move`,
-`shader`, `cover`) and `create(tuning)`. `transition(name, tuning)` builds one, and
-`transitionNames()` gives the names. The tuning is `{ duration, ease, color, uniforms }`.
+`TRANSITIONS` lists every transition by name with a `description`, a `kind` (`basic`, `flat`,
+`move`, `shader`, `cover`) and `create(tuning)`. `transition(name, tuning)` builds one, and
+`transitionNames()` gives the names. The tuning is `{ duration, ease, color, uniforms, message }`.
 
 ```ts
 import { TRANSITIONS, transitionNames } from '@artubeplate/core/scenes';
@@ -227,7 +264,9 @@ for (const name of transitionNames()) {
 }
 ```
 
-The names: `cut`, `dim`, `fadeToBlack`, `fadeToWhite`, `morph`, `crossfade`, `slideLeft` /
+The names: `cut`, `dim`, `fadeToBlack`, `fadeToWhite`, `morph`, `panelWipe`, `panelDrop`, `bars`,
+`shutter`, `seam`, `seamHorizontal`, `plate`, `aperture`, `gridRows`, `gridDiagonal`, `gridPoint`,
+`band`, `crossfade`, `slideLeft` /
 `Right` / `Up` / `Down`, `pushLeft` / `Right` / `Up` / `Down`, `zoomIn`, `zoomOut`, `swipe`,
 `swipeDown`, `fade`, `dissolve`, `noise`, `burn`, `wipe`, `wipeRight` / `Left` / `Down` / `Up`,
 `wipeDiagonal`, `barn`, `barnVertical`, `blinds`, `blindsVertical`, `clock`, `clockReverse`,
@@ -241,7 +280,8 @@ The names: `cut`, `dim`, `fadeToBlack`, `fadeToWhite`, `morph`, `crossfade`, `sl
 | Speed | The director's `speed` scales it. |
 | Snapshots | Moves and shaders work on pictures of the two screens, so animation underneath pauses. Where the renderer cannot take a picture, they dip through black. |
 | No WebGL, or a fragment that does not compile | A shader transition runs `fallback`: a `crossfade()` of at most half a second unless you give another. The fragment is compiled once per context as a test, with one warning in the console. |
-| Reduced motion | A plain crossfade in place of every move, cover and shader. `setReducedMotion(true | false)` overrides the system setting, `setReducedMotion(null)` follows it again, `reducedMotion()` reads it. |
+| Skipping | A flat transition ends at once on a tap on the covered screen, or when its `signal` aborts. The swap is still made. |
+| Reduced motion | A plain crossfade in place of every move, cover and shader. A flat transition cuts, and with a message it shows a still plate for the hold. `setReducedMotion(true | false)` overrides the system setting, `setReducedMotion(null)` follows it again, `reducedMotion()` reads it. |
 | A failing swap | The overlay is emptied, the snapshots are freed and the scene layer is shown again. |
 
 ## The intro screen
