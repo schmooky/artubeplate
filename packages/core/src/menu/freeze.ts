@@ -30,6 +30,7 @@
 // picture, and the game thaws when the last one lets go.
 
 import { BlurFilter, ColorMatrixFilter, Container, RenderTexture, Sprite, Texture, type Filter, type Renderer, type Ticker } from 'pixi.js';
+import { isCanvasRenderer, rendererKindOf } from '../pixi/renderer';
 
 /** The part of the kit's `GameStage` the freeze needs. */
 export interface FreezeStage {
@@ -150,7 +151,9 @@ class FreezeCore {
     const carry = this.phase === 'out' ? this.progress : 0;
     this.teardown();
     this.options = options;
-    this.dim = options.dim ?? DEFAULTS.dim;
+    // Canvas 2D has no filters: the picture stays sharp, under a darker veil (docs/RENDERERS.md).
+    const flat = isCanvasRenderer(this.stage.app.renderer);
+    this.dim = Math.min(0.9, (options.dim ?? DEFAULTS.dim) + (flat ? 0.25 : 0));
     const reduced = options.reducedMotion ?? prefersReducedMotion();
     this.duration = reduced ? 0 : Math.max(0, options.fadeIn ?? DEFAULTS.fadeIn);
 
@@ -242,7 +245,8 @@ class FreezeCore {
     const made: RenderTexture[] = [];
     try {
       const resolution = Math.max(0.25, Math.min(stage.resolution || 1, o.maxResolution ?? DEFAULTS.maxResolution));
-      const sharpTexture = RenderTexture.create({ width: stage.width, height: stage.height, resolution, antialias: true });
+      // WebGL1 has no antialiased render textures (pixi warns and takes it off anyway).
+      const sharpTexture = RenderTexture.create({ width: stage.width, height: stage.height, resolution, antialias: rendererKindOf(stage.app.renderer) !== 'webgl1' });
       made.push(sharpTexture);
       this.renderLive(sharpTexture);
       const sharp = new Sprite(sharpTexture);
@@ -252,7 +256,7 @@ class FreezeCore {
       let soft: Sprite | null = null;
       const blur = Math.max(0, o.blur ?? DEFAULTS.blur);
       const desaturate = Math.max(0, Math.min(1, o.desaturate ?? DEFAULTS.desaturate));
-      if (blur > 0 || desaturate > 0) {
+      if ((blur > 0 || desaturate > 0) && !isCanvasRenderer(stage.app.renderer)) {
         try {
           soft = this.bake(sharpTexture, blur, desaturate, made);
         } catch (error) {

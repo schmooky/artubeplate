@@ -21,7 +21,7 @@ import { activeTheme, setActiveTheme } from '../theme/active';
 import { applyThemeVars, themeWithFont, themedConfig, themedLoader, themedMenu, themedPaint } from '../theme/apply';
 import type { CompiledTheme } from '../theme/types';
 import type { CurrencySpec } from '@open-slot-ui/core';
-import { readRuntime, isArtubeLaunch, urlParam, type RuntimeConfig } from '../rgs/runtime';
+import { readRuntime, isArtubeLaunch, urlParam, MOCK_ALLOWED, type RuntimeConfig } from '../rgs/runtime';
 import { loadNetwork, type CreateNetworkOptions } from '../rgs/index';
 import type { MockRgs, MockRgsOptions } from '../rgs/MockRgs';
 import type { RgsTransport } from '../rgs/network';
@@ -108,9 +108,14 @@ export interface ViewContext {
   /**
    * The game's Pixi application, made by the core (`pixi` option): draw the scene on it. The HUD
    * and the dev isles have their own layers above whatever the game adds to `app.stage`. Null
-   * with `pixi: false`, or where no renderer could start.
+   * with `pixi: false`.
    */
   app: GameStage['app'] | null;
+  /**
+   * What draws the game: `kind` is `'webgl2'`, `'webgl1'` or `'canvas'`, and `lowEnd` is true on
+   * Canvas, where a game leaves out its heavy effects. Null with `pixi: false`. docs/RENDERERS.md
+   */
+  renderer: GameStage['renderer'] | null;
   /** The application with its HUD and overlay layers and its frame gate (`stage.hold()`). */
   stage: GameStage | null;
   /** The portrait column, with `orientation: 'portrait'` (its backdrop, its turn prompt). Else null. */
@@ -993,12 +998,23 @@ export function createArtubeGame<T = unknown, V = unknown, P = unknown>(options:
     syncBetFromHud();
     loader.setProgress(0.7);
 
-    // The one Pixi application: the game's scene, the HUD and the dev isles draw on it. A
-    // device with no renderer at all still gets its game's own error, not a blank page from here.
+    // The one Pixi application: the game's scene, the HUD and the dev isles draw on it. It starts
+    // on the best renderer the device has (WebGL2, WebGL1, Canvas 2D: ../pixi/renderer). A device
+    // where none starts gets the boot's own notice, never a blank page.
     if (opts.pixi !== false) {
+      const { createStage } = await import('../pixi/stage');
+      // `?renderer=webgl1|canvas` in dev and in a demo build: the lower rungs on a good device.
+      const asked = MOCK_ALLOWED ? urlParam('renderer') : undefined;
+      let made: GameStage;
       try {
-        const { createStage } = await import('../pixi/stage');
-        const made = (stage = await createStage(sceneHost, opts.pixi || {}));
+        made = stage = await createStage(sceneHost, { ...(opts.pixi || {}), ...(asked ? { renderer: asked as NonNullable<PixiOptions['renderer']> } : {}) });
+      } catch (e) {
+        loader.remove();
+        console.error('[artubeplate] the game could not start: no renderer', e);
+        boot.error({ title: say('boot.failed.title'), message: say('boot.noRenderer.message') });
+        return;
+      }
+      try {
         // Destroyed last (see `dispose`): what draws on the stage is taken down before it.
         destroyStage = () => made.destroy();
         // The bar on the canvas. The HTML bar is already mounted: Silk paints what it lays out.
@@ -1010,7 +1026,7 @@ export function createArtubeGame<T = unknown, V = unknown, P = unknown>(options:
           disposers.push(() => painted.destroy());
         }
       } catch (e) {
-        console.warn('[artubeplate] no Pixi stage (the game makes its own renderer, the dev isles are off)', e);
+        console.warn('[artubeplate] the bar could not be painted on the canvas (the HTML bar is shown)', e);
       }
     }
 
@@ -1030,6 +1046,7 @@ export function createArtubeGame<T = unknown, V = unknown, P = unknown>(options:
       session,
       gameConfig: session.gameSettings.config,
       transport: network.kind,
+      renderer: stage?.renderer ?? null,
       ...(kit ? { timeline: kit.roundTimeline } : {}),
     });
     loader.setProgress(0.9);

@@ -25,6 +25,7 @@ import type { SceneDirector } from './director';
 import { drawPanel, label } from '../ui/components';
 import { typography } from '../ui/typography';
 import { say } from '../i18n';
+import { isCanvasRenderer } from '../pixi/renderer';
 
 export interface PromptSceneOptions {
   /** The director: what it shows when this scene arrives becomes the grey backdrop, and its
@@ -45,6 +46,12 @@ function grade(saturation: number, brightness: number): ColorMatrix {
   const k = 1 - saturation;
   const row = (own: number): number[] => [lr * k + (own === 0 ? saturation : 0), lg * k + (own === 1 ? saturation : 0), lb * k + (own === 2 ? saturation : 0)].map((v) => v * brightness);
   return [...row(0), 0, 0, ...row(1), 0, 0, ...row(2), 0, 0, 0, 0, 0, 1, 0] as unknown as ColorMatrix;
+}
+
+/** A grey tint that darkens a sprite to `brightness` (0..1), where no colour filter can run. */
+function dimTint(brightness: number): number {
+  const v = Math.round(255 * Math.max(0, Math.min(1, brightness)));
+  return (v << 16) | (v << 8) | v;
 }
 
 /** Scale `holder` down (never up) so `content` is at most `max` design units wide. */
@@ -198,11 +205,16 @@ export abstract class PromptScene extends SceneContainer {
     const frame = new Rectangle(0, 0, width, height);
     const shot = d.snapshot({ foreground: false });
     const o = this.base.backdrop ?? {};
-    const colour = new ColorMatrixFilter();
-    colour.matrix = grade(o.saturation ?? 0, o.brightness ?? 0.6);
     const raw = new Sprite(shot);
     const blur = o.blur ?? 3;
-    raw.filters = blur > 0 ? [new BlurFilter({ strength: blur, quality: 3 }), colour] : [colour];
+    // Canvas 2D has no filters: the picture is dimmed with a tint instead (docs/RENDERERS.md).
+    const flat = isCanvasRenderer(renderer);
+    if (flat) raw.tint = dimTint(o.brightness ?? 0.6);
+    else {
+      const colour = new ColorMatrixFilter();
+      colour.matrix = grade(o.saturation ?? 0, o.brightness ?? 0.6);
+      raw.filters = blur > 0 ? [new BlurFilter({ strength: blur, quality: 3 }), colour] : [colour];
+    }
     // Bake: a filter would otherwise run every frame for a picture that never changes.
     this.backdropTexture = renderer.generateTexture({ target: raw, frame, resolution: renderer.resolution });
     const filters = raw.filters ?? [];

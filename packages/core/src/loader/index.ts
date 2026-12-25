@@ -25,6 +25,7 @@
 // none of it.
 
 import { BlurFilter, Container, Rectangle, Sprite, Texture, type Filter } from 'pixi.js';
+import { isCanvasRenderer } from '../pixi/renderer';
 import { SilkGraphics } from 'pixi-silk';
 import { SilkRichText, SilkText, type RichInline } from 'pixi-silk/text';
 import { tweens, type Tween } from '../motion/clock';
@@ -219,7 +220,9 @@ export function createCanvasLoader(options: CanvasLoaderOptions): CanvasLoader {
   const ink = options.ink ?? look.ink ?? INK;
   const font = options.font ?? look.font ?? typography().fontFamily;
   const backdrop = options.backdrop ?? null;
-  const dim = Math.max(0, Math.min(1, options.dim ?? (backdrop ? 0.6 : 1)));
+  // Canvas 2D has no blur: the backdrop stays sharp under a darker veil (docs/RENDERERS.md).
+  const flat = isCanvasRenderer(app.renderer);
+  const dim = Math.max(0, Math.min(1, (options.dim ?? (backdrop ? 0.6 : 1)) + (flat && backdrop ? 0.2 : 0)));
   const exit = Math.max(0, options.exitMs ?? 650) / 1000;
   const slideWidth = options.slideWidth ?? 560;
   const calm = (): boolean => options.reducedMotion === true || (options.reducedMotion !== false && prefersReducedMotion());
@@ -373,7 +376,7 @@ export function createCanvasLoader(options: CanvasLoaderOptions): CanvasLoader {
       if (backdrop) {
         if (!backdrop.parent) parent.addChildAt(backdrop, 0);
         const strength = Math.max(0, options.blur ?? 12);
-        if (strength > 0) {
+        if (strength > 0 && !flat) {
           blur = new BlurFilter({ strength, quality: 4 });
           const before = backdrop.filters as Filter | readonly Filter[] | null | undefined;
           filtersBefore = !before ? [] : Array.isArray(before) ? [...(before as readonly Filter[])] : [before as Filter];

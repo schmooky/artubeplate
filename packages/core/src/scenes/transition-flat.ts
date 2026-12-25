@@ -22,7 +22,7 @@
 // or an abort of `signal`, ends what is left at once: the cover closes, the swap is made, and
 // the cover is gone. REDUCED MOTION gets a cut, and with a message a still plate that holds it.
 //
-// The blocks are pixi-silk rectangles (plain pixi ones on the Canvas renderer).
+// The blocks are pixi-silk rectangles (plain pixi ones on the Canvas renderer and on WebGL1).
 
 import { Container, Graphics, Rectangle, RendererType } from 'pixi.js';
 import { SilkGraphics } from 'pixi-silk';
@@ -30,6 +30,7 @@ import { tweens, type Timeline } from '../motion/clock';
 import { buildMessage, messageHold, toMessage, type BuiltMessage, type TransitionMessage } from './transition-message';
 import { reducedMotion, type MoveDirection } from './transition-moves';
 import type { Transition, TransitionContext } from './types';
+import { rendererKindOf } from '../pixi/renderer';
 
 export const FLAT_COLOR = 0x0b0d11;
 export const FLAT_ACCENT = 0xdcfa43;
@@ -106,7 +107,8 @@ const BLEED = 2;
 
 function blockFor(ctx: TransitionContext): (width: number, height: number, color: number, bleed?: number) => Container {
   // pixi-silk draws on the Canvas renderer only where the app turned that on: a plain rectangle always does.
-  if (ctx.app.renderer.type === RendererType.CANVAS) return (w, h, color, b = 0) => new Graphics().rect(-b, -b, w + 2 * b, h + 2 * b).fill({ color });
+  // On WebGL1 every silk shape destroyed is a pixi warning about its data texture: plain there too.
+  if (ctx.app.renderer.type === RendererType.CANVAS || rendererKindOf(ctx.app.renderer) === 'webgl1') return (w, h, color, b = 0) => new Graphics().rect(-b, -b, w + 2 * b, h + 2 * b).fill({ color });
   return (w, h, color, b = 0) => new SilkGraphics().rect(-b, -b, w + 2 * b, h + 2 * b).fill(color);
 }
 

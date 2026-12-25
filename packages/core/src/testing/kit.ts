@@ -118,9 +118,11 @@ export interface BridgeState {
   waiting: 'player' | 'timer' | null;
   /** What the player chose: sound, the speeds, spacebar to spin. Null before the HUD is up. */
   settings: Settings | null;
-  /** The language in use, and the ones the game claims (`GameConfig.languages`, default the kit's 18). */
+  /** The language in use, and the ones the game claims (`GameConfig.languages`, default the kit's 27). */
   locale: string | null;
   locales: string[];
+  /** What draws the game: the rung of the renderer ladder (docs/RENDERERS.md). Null without the core's stage. */
+  renderer: { kind: 'webgpu' | 'webgl2' | 'webgl1' | 'canvas'; lowEnd: boolean; maxFps: number | null } | null;
   /** The keys that read in English though the language in use is not English. Empty when it is all translated. */
   untranslated: string[];
   /** The innermost step the game is in (`reels`, `wins`, `screen`…), when it names its steps. */
@@ -246,7 +248,7 @@ export interface KitGame {
   inspect(): GameSnapshot;
   readonly network: RgsTransport;
   readonly hud: DomHud | null;
-  readonly stage: { app: unknown } | null;
+  readonly stage: { app: unknown; renderer?: { kind: 'webgpu' | 'webgl2' | 'webgl1' | 'canvas'; lowEnd: boolean; maxFps: number | null } } | null;
   readonly silkMenu: { isOpen: { value: boolean } } | null;
 }
 
@@ -486,6 +488,7 @@ export function installTestKit(game: KitGame, options: TestingOptions = {}): Tes
       waiting: waits.size ? ([...waits.values()].includes('player') ? 'player' : 'timer') : null,
       settings: ui ? safe(() => captureSettings(ui)) : null,
       locale: ui ? safe(() => ui.locale.get()) : null,
+      renderer: game.stage?.renderer ? { kind: game.stage.renderer.kind, lowEnd: game.stage.renderer.lowEnd, maxFps: game.stage.renderer.maxFps } : null,
       locales: [...new Set(['en', ...((ctx?.config as { languages?: readonly string[] } | undefined)?.languages ?? KIT_LANGUAGES).map(primaryLanguage)])],
       untranslated: safe(() => untranslatedIn(ctx?.config, session?.gameSettings.config)) ?? [],
       step: openSteps.length ? openSteps[openSteps.length - 1]!.split(':').slice(1).join(':') : null,

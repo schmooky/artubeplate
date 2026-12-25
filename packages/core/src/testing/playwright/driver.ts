@@ -55,6 +55,8 @@ export interface GameLoad {
   longestFrameMs: number | null;
   /** What draws WebGL in this browser (`UNMASKED_RENDERER_WEBGL`), or null with no WebGL. */
   renderer: string | null;
+  /** The rung of the kit's renderer ladder the game took (docs/RENDERERS.md). Null without the core's stage, or when the game did not start. */
+  rendererKind: 'webgpu' | 'webgl2' | 'webgl1' | 'canvas' | null;
   /** That renderer is a software one: every timing of this run is the renderer's, not the game's. */
   software: boolean;
   /** Console and uncaught errors the page logged while it loaded, unless the open allowed them (`strict: false`). */
@@ -328,7 +330,8 @@ export class GameDriver {
     const ready = timeline?.events.find((e) => e.type === 'boot' && e.stage === 'ready') as Extract<TimelineEvent, { type: 'boot' }> | undefined;
     const renderer = await this.renderer();
     const errors = strict ? this.problems.filter((p) => p.duringLoad).map((p) => p.text) : [];
-    const load: GameLoad = { waitedMs, sinceLoadMs: ready?.sinceLoadMs ?? null, longestFrameMs: ready?.longestFrameMs ?? null, renderer, software: isSoftwareRenderer(renderer), ...(errors.length ? { errors } : {}) };
+    const rendererKind = (await this.state().catch(() => null))?.renderer?.kind ?? null;
+    const load: GameLoad = { waitedMs, sinceLoadMs: ready?.sinceLoadMs ?? null, longestFrameMs: ready?.longestFrameMs ?? null, renderer, rendererKind, software: isSoftwareRenderer(renderer), ...(errors.length ? { errors } : {}) };
     this.loads.push(load);
     this.options.onLoad?.(load);
   }

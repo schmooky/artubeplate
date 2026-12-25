@@ -13,7 +13,8 @@
 // load inside it finds the files in the cache.
 
 import { Assets } from 'pixi.js';
-import { MarrowSpine, registerMarrowAssets, type MarrowAssetsOptions, type MarrowNames, type MarrowSpineOptions } from 'pixi-marrow';
+import { MarrowSpine, preloadMarrowCode, registerMarrowAssets, type MarrowAssetsOptions, type MarrowNames, type MarrowSpineOptions } from 'pixi-marrow';
+import { activeRenderer } from '../pixi/renderer';
 
 /**
  * The aliases (or URLs) of a skeleton and its atlas, and the options of the display object. Pass
@@ -31,5 +32,28 @@ export type LoadSpineOptions = MarrowAssetsOptions & MarrowSpineOptions;
 export async function loadSpine<N extends MarrowNames = MarrowNames>(options: LoadSpineOptions): Promise<MarrowSpine<N>> {
   registerMarrowAssets();
   await Assets.load([options.skeleton, options.atlas]);
-  return MarrowSpine.from<N>(options);
+  return MarrowSpine.from<N>(await forRenderer(options));
+}
+
+let warned = false;
+
+/**
+ * What a skeleton needs on the lower rungs of the renderer ladder (docs/RENDERERS.md). On Canvas
+ * 2D pixi-marrow's canvas code is loaded first, or the first frames show no skeleton. On WebGL1
+ * `skinning: 'gpu'` and `instancing` draw nothing, so they are taken off, with one warning.
+ */
+async function forRenderer<T extends LoadSpineOptions>(options: T): Promise<T> {
+  const kind = activeRenderer()?.kind;
+  if (kind === 'canvas') {
+    await preloadMarrowCode(['canvas']).catch((error: unknown) => console.warn('[artubeplate] Spine on Canvas 2D: pixi-marrow could not load its canvas code, skeletons will not draw.', error));
+    return options;
+  }
+  if (kind !== 'webgl1') return options;
+  const { skinning, instancing } = options as { skinning?: string; instancing?: string };
+  if (skinning !== 'gpu' && (instancing === undefined || instancing === 'off')) return options;
+  if (!warned) {
+    warned = true;
+    console.warn("[artubeplate] Spine on WebGL1: `skinning: 'gpu'` and `instancing` draw nothing there, so this device places vertices on the CPU with no instancing.");
+  }
+  return { ...options, skinning: 'cpu', instancing: 'off' };
 }

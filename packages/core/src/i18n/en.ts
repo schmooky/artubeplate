@@ -119,6 +119,7 @@ export const EN = {
   'boot.noConnection.message': 'The game could not connect to the game server. Check your connection and reload.',
   'boot.failed.title': 'Something went wrong',
   'boot.failed.message': 'The game could not start. Please reload.',
+  'boot.noRenderer.message': 'This device cannot draw the game. Update the browser or try another one.',
   'lastRound.title': 'Your last round',
   'lastRound.message': 'Your last round finished while you were away. Watch it now?',
   'lastRound.message.win': 'Your last round finished while you were away. It paid {{amount}}. Watch it now?',

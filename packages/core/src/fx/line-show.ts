@@ -10,6 +10,7 @@
 
 import { AlphaFilter, Container, Graphics, type Filter } from 'pixi.js';
 import { tweens, type Timeline } from '../motion/clock';
+import { drawsOnCanvas } from '../pixi/renderer';
 
 export interface LineCell {
   reel: number;
@@ -46,9 +47,34 @@ interface Run {
 /** A filter that fades whatever it sits on as one flat image (see the note at the top). */
 const flatAlpha = (alpha: number): AlphaFilter => new AlphaFilter({ alpha, resolution: 'inherit', antialias: 'inherit' });
 
+/** What a fade tweens: the filter, or on Canvas 2D (no filters there) the node's own alpha. */
+interface Fade {
+  alpha: number;
+  destroy(): void;
+}
+const plainAlpha = (node: Container, alpha: number): Fade => {
+  node.alpha = alpha;
+  return {
+    get alpha() {
+      return node.destroyed ? 0 : node.alpha;
+    },
+    set alpha(v: number) {
+      if (!node.destroyed) node.alpha = v;
+    },
+    destroy() {},
+  };
+};
+/** Start a fade on `node` at `alpha`. With `attach: false` the filter goes on later (`attach`). */
+const fadeOf = (node: Container, alpha: number, attach = true): Fade => {
+  if (drawsOnCanvas()) return plainAlpha(node, attach ? alpha : node.alpha);
+  const f = flatAlpha(alpha);
+  if (attach) node.filters = [f];
+  return f;
+};
+
 /** Drop a fade's filter once the node is fully back (no cost while the lines just stand). */
-const unfilter = (node: Container, f: AlphaFilter): void => {
-  if (node.destroyed) return;
+const unfilter = (node: Container, f: Fade): void => {
+  if (node.destroyed || !(f instanceof AlphaFilter)) return;
   node.filters = [];
   f.destroy();
 };
@@ -88,8 +114,7 @@ export class LineShow {
       g.stroke({ width: this.style.width, color: this.style.color, cap: 'round', join: 'round' });
     }
     node.addChild(g);
-    const fade = flatAlpha(0);
-    node.filters = [fade];
+    const fade = fadeOf(node, 0);
     this.o.layer.addChild(node);
     const tl = tweens.timeline();
     this.runs.push({ node, tl });
@@ -177,8 +202,8 @@ export class LineShow {
     cells.slice(1).forEach((c, i) => tl.call(() => opts.onCell?.(c, i + 1), undefined, secs(cum[i + 1]!)));
     const arrive = secs(total);
     if (trail) {
-      const fade = flatAlpha(0);
-      tl.call(() => { trail.visible = true; trail.filters = [fade]; }, undefined, arrive);
+      const fade = fadeOf(trail, 0, false);
+      tl.call(() => { trail.visible = true; if (fade instanceof AlphaFilter) trail.filters = [fade]; else fade.alpha = 0; }, undefined, arrive);
       tl.to(fade, { alpha: 1, duration: 0.1 * speed, ease: 'power1.out', onComplete: () => unfilter(trail, fade) }, arrive);
     }
     return new Promise((resolve) => tweens.delayedCall(arrive, () => resolve()));
@@ -201,8 +226,7 @@ export class LineShow {
     const group = new Container({ label: 'lines-out' });
     this.o.layer.addChild(group);
     for (const n of nodes) group.addChild(n);
-    const fade = flatAlpha(1);
-    group.filters = [fade];
+    const fade = fadeOf(group, 1);
     tweens.to(fade, {
       alpha: 0,
       duration: fadeMs / 1000,

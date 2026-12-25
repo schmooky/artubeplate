@@ -10,6 +10,7 @@
 // render texture this class draws itself.
 
 import { CanvasSource, Container, Matrix, RenderTexture, Sprite, Texture, type Renderer, type Ticker } from 'pixi.js';
+import { isCanvasRenderer } from '../pixi/renderer';
 
 export interface TexturePixels {
   pixels: Uint8ClampedArray;
@@ -124,6 +125,8 @@ export class SilhouetteMask {
 
   /** Cover `art` (a sprite with its anchor): a line under it is hidden by its hole-filled silhouette. */
   cover(key: string, art: Sprite): void {
+    // Canvas 2D has no inverse alpha mask: the lines show whole under the symbols (docs/RENDERERS.md).
+    if (isCanvasRenderer(this.o.renderer)) return;
     if (this.dropTimer) {
       clearTimeout(this.dropTimer);
       this.dropTimer = null;
