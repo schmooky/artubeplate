@@ -39,7 +39,7 @@ export const HUD_ICONS: Record<string, IconDef> = {
   close: { paths: [{ d: 'M5.5 5.5l13 13M18.5 5.5l-13 13', width: 3.2 }] },
   'menu-close': { paths: [{ d: 'M5 5l14 14M19 5L5 19', width: 4.2 }] },
   spin: { box: 26, origin: -1, paths: REDO },
-  stop: { paths: [{ d: 'M3.5 1h17a2.5 2.5 0 0 1 2.5 2.5v17a2.5 2.5 0 0 1 -2.5 2.5h-17a2.5 2.5 0 0 1 -2.5 -2.5v-17a2.5 2.5 0 0 1 2.5 -2.5z' }] },
+  stop: { paths: [{ d: 'M1 1h22v22h-22z' }] },
   autoplay2: { paths: [...CYCLE, ...PLAY] },
   play: { paths: PLAY },
   'arrow-up': { paths: [{ d: 'M5 15.5l7-7 7 7', width: 3 }] },

@@ -91,7 +91,7 @@ export function decades(lo: number, hi: number): number[] {
 
 // ── status marks ────────────────────────────────────────────────────────────────────────
 
-const GLYPH: Record<Status, string> = { pass: '✓', warn: '▲', fail: '✕', skip: '○' };
+const GLYPH: Record<Status, string> = { pass: '✓', warn: '▲', fail: '✕', skip: '□' };
 export const STATUS_WORD: Record<Status, string> = { pass: 'pass', warn: 'warn', fail: 'fail', skip: 'skipped' };
 /** The mark of a status: a glyph in its colour, with the word for a screen reader. */
 export const mark = (s: Status): string => `<span class="mk ${s}" role="img" aria-label="${STATUS_WORD[s]}">${GLYPH[s]}</span>`;

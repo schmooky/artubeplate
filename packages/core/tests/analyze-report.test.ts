@@ -148,7 +148,7 @@ describe('the HTML report', () => {
     for (const r of [report, minimalReport()]) {
       const text = visible(renderReportHtml(r));
       expect(text).not.toMatch(/NaN|undefined|Infinity|\[object|>null<|\bnull\b/);
-      expect(text).not.toMatch(/[—–·]/);
+      expect(text).not.toMatch(/[—–\u00b7\u2022]/);
     }
   });
 

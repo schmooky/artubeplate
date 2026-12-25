@@ -240,7 +240,7 @@ async function main() {
     : core.startsWith('file:/')
       ? `  ${yellow('!')} @artubeplate/core is linked from ${core.slice(5)}: fine here, but Artube's pipeline cannot install it.\n    Run ${cyan('npm pack')} there and scaffold with ${cyan('--core <the .tgz>')} to vendor it.`
       : '';
-  const lockNote = pm === 'npm' ? '' : `\n  ${dim('•')} you use ${pm}: run ${cyan('npm install')} once too, so ${cyan('package-lock.json')} exists`;
+  const lockNote = pm === 'npm' ? '' : `\n  ${dim('-')} you use ${pm}: run ${cyan('npm install')} once too, so ${cyan('package-lock.json')} exists`;
   console.log(`
 ${green('✔ Done!')} Your Artube game is ready.
 ${mathNote ? `\n${mathNote}\n` : ''}${coreNote ? `\n${coreNote}\n` : ''}
@@ -251,12 +251,12 @@ ${kind === 'stake' ? `  ${run} math:from-stake -- math-stake --out math   ${dim(
   ${run} build          ${dim("# dist/ (Artube's pipeline runs the same)")}
 
 ${bold('Ship')}
-  ${dim('•')} ${cyan('math/')}  → Artube Hub (Upload Math → Start Math Verification); Artube publishes it
-  ${dim('•')} ${cyan('code')}   → push to ${cyan('<studio>/<publicGameId>/client')} in Artube's GitLab. Its pipeline is
+  ${dim('-')} ${cyan('math/')}  → Artube Hub (Upload Math → Start Math Verification); Artube publishes it
+  ${dim('-')} ${cyan('code')}   → push to ${cyan('<studio>/<publicGameId>/client')} in Artube's GitLab. Its pipeline is
              Artube's (no .gitlab-ci.yml here): npm ci + npm run build on Node 22 → the CDN.
              develop → DEV, prod → Stage, tag vX.Y.Z on prod → Production
-  ${dim('•')} commit ${cyan('package-lock.json')} (the pipeline installs with npm ci)${lockNote}
-  ${dim('•')} test from the game card in Artube Hub: PLAY / DEMO, or Play on Localhost → ${run} dev
+  ${dim('-')} commit ${cyan('package-lock.json')} (the pipeline installs with npm ci)${lockNote}
+  ${dim('-')} test from the game card in Artube Hub: PLAY / DEMO, or Play on Localhost → ${run} dev
 
 ${dim('Docs: https://artubeplate.schmooky.dev/docs/')}
 `);

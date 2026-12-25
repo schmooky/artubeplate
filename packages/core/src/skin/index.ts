@@ -347,6 +347,16 @@ ${ROOT} #FeatureBuyToggle.is-visible {
   transition: filter var(--hs-motion);
 }
 ${ROOT} #FeatureBuyToggle.is-visible:hover:not(:disabled) { filter: brightness(1.06); }
+/* Locked (a round is playing): one flat, darker plate. Opacity would dim the face and its frame
+   by different amounts, because they lie over each other. */
+${ROOT} #FeatureBuyToggle.is-visible:disabled, ${ROOT} #FeatureBuyToggle.is-visible.is-disabled {
+  opacity: 1;
+  --hs-buy-off: color-mix(in srgb, var(--hs-buy) 30%, var(--hs-panel));
+  --hs-buy-off-ink: color-mix(in srgb, var(--hs-buy-ink) 34%, var(--hs-buy-off));
+  color: var(--hs-buy-off-ink);
+  background: var(--hs-buy-off);
+  box-shadow: inset 0 0 0 3px var(--hs-buy-off), inset 0 0 0 5.5px var(--hs-buy-off-ink);
+}
 
 /* the one-line message over the plate */
 ${ROOT} #FeedbackMsg.is-visible {
@@ -857,6 +867,9 @@ ${ROOT}[data-channel="mobile"] #FeatureBuyToggle.is-visible {
   /* the label's floor is open-slot-ui's (≥ 0.16.1): readable, and --ohm-buy-label tunes it */
   font-size: var(--ohm-buy-label, 10px); line-height: 1.1;
   box-shadow: inset 0 0 0 2px var(--hs-buy), inset 0 0 0 3.5px var(--hs-buy-ink);
+}
+${ROOT}[data-channel="mobile"] #FeatureBuyToggle.is-visible:disabled, ${ROOT}[data-channel="mobile"] #FeatureBuyToggle.is-visible.is-disabled {
+  box-shadow: inset 0 0 0 2px var(--hs-buy-off), inset 0 0 0 3.5px var(--hs-buy-off-ink);
 }
 ${ROOT}[data-channel="mobile"] #FeedbackMsg.is-visible { top: -26px; font-size: 14px; }
 ${ROOT}[data-channel="mobile"] #FeatureBuyActiveModifierNotice.is-visible {

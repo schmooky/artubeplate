@@ -579,15 +579,19 @@ class PageBuilder {
     // A list with its own direction puts its markers on its own start side, whatever the menu's.
     const swap = dir !== this.dir;
     const spec = this.spec(t.text.body, dir);
-    const markers = block.items.map((_, i) => block.markers?.[i] ?? (block.ordered ? `${i + 1}.` : '•'));
-    const markerW = Math.min(w * 0.3, Math.ceil(Math.max(14, ...markers.map((m) => this.measure(m, spec).width)) + 8));
+    // An item with no marker of its own gets its number, or a small square drawn in the marker's place.
+    const markers = block.items.map((_, i) => block.markers?.[i] || (block.ordered ? `${i + 1}.` : ''));
+    const square = Math.max(4, Math.round(spec.size * 0.3));
+    const markerW = Math.min(w * 0.3, Math.ceil(Math.max(14, ...markers.map((m) => (m ? this.measure(m, spec).width : square))) + 8));
     const textW = Math.max(0, w - markerW);
     let at = y;
     block.items.forEach((item, i) => {
       if (i > 0) at += 6;
       const markerX = swap ? x + textW : x;
       const textX = swap ? x : x + markerW;
-      this.line(markers[i] ?? '', markerX, at, markerW, spec, t.color.textDim, 1, 'start');
+      const marker = markers[i] ?? '';
+      if (marker) this.line(marker, markerX, at, markerW, spec, t.color.textDim, 1, 'start');
+      else this.rect(swap ? markerX + markerW - square - 1 : markerX + 1, at + Math.round((spec.lineHeight - square) / 2), square, square, t.color.textDim, 1);
       at += this.flow(item, textX, at, textW, spec, t.color.text, t.alpha.body, 'start');
     });
     return at - y;

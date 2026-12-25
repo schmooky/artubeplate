@@ -176,9 +176,9 @@ export interface ParagraphBlock extends BlockBase {
 export interface ListBlock extends BlockBase {
   type: 'list';
   items: readonly MenuText[];
-  /** Numbers in place of bullets. */
+  /** Numbers in place of the small squares. */
   ordered?: boolean;
-  /** A marker per item, in place of bullets or numbers. */
+  /** A marker per item, in place of the square or the number. An empty one keeps the square. */
   markers?: readonly string[];
 }
 

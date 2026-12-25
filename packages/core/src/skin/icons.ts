@@ -39,7 +39,7 @@ export const ICONS: Record<string, string> = {
   'menu-close': svg(`<path d='M5 5l14 14M19 5L5 19'/>`, 4.2),
   spin: svg(REDO, 2.2, '-1 -1 26 26'),
   // A full square: the library sizes the slam-stop glyph itself (the square IS the glyph's size).
-  stop: svg(`<rect x='1' y='1' width='22' height='22' rx='2.5' fill='black' stroke='none'/>`),
+  stop: svg(`<rect x='1' y='1' width='22' height='22' fill='black' stroke='none'/>`),
   autoplay2: svg(`${CYCLE}${PLAY}`, 2.1),
   play: svg(PLAY),
   'arrow-up': svg(`<path d='M5 15.5l7-7 7 7'/>`, 3),

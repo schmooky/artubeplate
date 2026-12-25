@@ -17,7 +17,7 @@ import type { ArtubeManifest } from '../src/math/types';
 import { validateDir } from '../src/node';
 import { artifact, memSource, scriptedReader, TEMPLATE_MATH, type ModeSpec, type ScriptStep } from './helpers';
 
-const DASHES = /[—–·]/;
+const DASHES = /[—–\u00b7\u2022]/;
 const plain = { bold: String, dim: String, red: String, yellow: String, green: String, cyan: String };
 
 /** A scripted book line: its steps, and the payout of its row. A round with a step past the base spin is a feature round. */

@@ -29,7 +29,7 @@ import type { IssueDraft } from '../src/analyze/feel';
 import { runAnalyze } from '../src/cli/analyze';
 import { artifact, onDisk, scriptedGame, scriptedReader, type ScriptRound, type ScriptStep } from './helpers';
 
-const DASHES = /[—–·]/;
+const DASHES = /[—–\u00b7\u2022]/;
 const words = (s: string): number => s.trim().split(/\s+/).length;
 
 describe('feelOf', () => {

@@ -632,7 +632,7 @@ describe('the report', () => {
       for (const part of [n.means, n.healthy, n.feels, n.lever]) {
         expect(part.length, n.id).toBeGreaterThan(40);
         expect(part, n.id).toMatch(/\.$/);
-        expect(part, n.id).not.toMatch(/[—–·]/);
+        expect(part, n.id).not.toMatch(/[—–\u00b7\u2022]/);
       }
       expect(n.range.length, n.id).toBeGreaterThan(3);
     }
@@ -692,7 +692,7 @@ describe('the report', () => {
     const text = renderSummary(report);
     expect(text).toMatch(/^Math analysis: Whisker Pharaoh \(3 modes, 7,966 books, seed 1, 3,000 sessions\)/);
     expect(text).not.toMatch(/NaN|undefined|null|Infinity/);
-    expect(text).not.toMatch(/[—–·]/);
+    expect(text).not.toMatch(/[—–\u00b7\u2022]/);
     const lines = text.split('\n');
     expect(lines.length).toBeLessThanOrEqual(60);
     expect(lines.find((l) => l.includes('Valid, needs work'))).toMatch(/The RTP is 96\.2% in all 3 modes and the sums add up\./);

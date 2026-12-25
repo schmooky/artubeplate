@@ -3,7 +3,7 @@
 //
 //   await stage.announce(neonWin({ amount: win, x: win / bet, format: hud.format }));
 //
-//   ● ● ● ● ● ● ● ● ● ● ●      bulbs chasing around the frame
+//   o o o o o o o o o o o      bulbs chasing around the frame
 //   ╭───────────────────╮      the tube frame, glowing in the tier's colour
 //   │     MEGA WIN      │      (y −70)
 //   │     1,250.00      │      (y +78)

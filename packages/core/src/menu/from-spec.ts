@@ -312,7 +312,7 @@ export function blocksFromSpec(blocks: readonly BlockSpec[] | undefined, ctx: Sp
           type: 'list',
           id: b.id,
           items: b.items.map((it): MenuText => [{ text: t(it.title), bold: true }, ...(it.text ? [{ text: `: ${t(it.text)}` }] : [])]),
-          ...(b.items.some((it) => it.marker) ? { markers: b.items.map((it) => it.marker ?? '•') } : {}),
+          ...(b.items.some((it) => it.marker) ? { markers: b.items.map((it) => it.marker ?? '') } : {}),
         });
         break;
       case 'link':

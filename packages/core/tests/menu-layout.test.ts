@@ -220,7 +220,9 @@ describe('page: text blocks', () => {
     expect(item?.x).toBeGreaterThanOrEqual((marker?.x ?? 0) + (marker?.w ?? 0));
     expect((item?.x ?? 0) + (item?.w ?? 0)).toBeLessThanOrEqual(200);
     const bullets = page([{ type: 'list', items: ['a', 'b'] }]);
-    expect(texts(bullets).filter((op) => op.text === '•')).toHaveLength(2);
+    // No marker of its own: a small square is drawn, never a dot glyph.
+    expect(bullets.ops.filter((op) => op.kind === 'rect' && op.w === op.h && op.w <= 8)).toHaveLength(2);
+    expect(texts(bullets).map((op) => op.text)).toEqual(['a', 'b']);
     const own = page([{ type: 'list', items: ['a'], markers: ['→'] }]);
     expect(texts(own)[0]?.text).toBe('→');
   });
