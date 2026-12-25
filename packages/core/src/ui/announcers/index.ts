@@ -45,7 +45,7 @@ function build() {
     retrigger: { lane: 'toast', description: 'More spins mid-feature: "+5 SPINS" in the upper third, the game goes on.', sample: () => retrigger({ spins: 5 }) },
     multiplierUp: { lane: 'toast', description: 'The multiplier rolls up to its new value and punches.', sample: () => multiplierUp({ from: 2, to: 5 }) },
     lastSpin: { lane: 'toast', description: "The feature's last spin is next.", sample: () => lastSpin() },
-    toast: { lane: 'toast', description: 'One small line in a pill.', sample: () => toast({ text: 'Autoplay stopped' }) },
+    toast: { lane: 'toast', description: 'One small line on a dark strip.', sample: () => toast({ text: 'Autoplay stopped' }) },
   } satisfies Record<string, AnnouncerEntry>;
 }
 

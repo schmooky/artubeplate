@@ -35,14 +35,16 @@ export interface PanelStyle {
 }
 
 export const PANEL_STYLES = {
-  /** An info card: near-black, a crisp light border, a sheen and a shadow. */
-  card: { fill: 0x15181e, fillAlpha: 0.97, border: 0xffffff, borderAlpha: 0.22, borderWidth: 2, radius: 28, sheen: 0.07, shadowAlpha: 0.45, shadowOffset: 10 },
+  // Square, flat and hard edged by default: no corner radius, no sheen, no shadow. A game that
+  // wants them passes its own style (`drawPanel(g, x, y, w, h, { radius: 28, sheen: 0.07 })`).
+  /** An info card: near-black with a crisp light border. */
+  card: { fill: 0x15181e, fillAlpha: 0.97, border: 0xffffff, borderAlpha: 0.22, borderWidth: 2, radius: 0, sheen: 0, shadowAlpha: 0, shadowOffset: 0 },
   /** A win box / dialog: darker and translucent. */
-  box: { fill: 0x08090c, fillAlpha: 0.84, border: 0xffffff, borderAlpha: 0.24, borderWidth: 2, radius: 22, sheen: 0.06, shadowAlpha: 0.35, shadowOffset: 6 },
+  box: { fill: 0x08090c, fillAlpha: 0.84, border: 0xffffff, borderAlpha: 0.24, borderWidth: 2, radius: 0, sheen: 0, shadowAlpha: 0, shadowOffset: 0 },
   /** A recessed area inside a card (behind art). */
-  inset: { fill: 0x0b0d11, fillAlpha: 0.92, border: 0xffffff, borderAlpha: 0.07, borderWidth: 1, radius: 20, sheen: 0, shadowAlpha: 0, shadowOffset: 0 },
-  /** A pill: labels, strips, plaques. */
-  pill: { fill: 0x08090c, fillAlpha: 0.76, border: 0xffffff, borderAlpha: 0.2, borderWidth: 2, radius: 999, sheen: 0.06, shadowAlpha: 0.3, shadowOffset: 4 },
+  inset: { fill: 0x0b0d11, fillAlpha: 0.92, border: 0xffffff, borderAlpha: 0.07, borderWidth: 1, radius: 0, sheen: 0, shadowAlpha: 0, shadowOffset: 0 },
+  /** A strip: labels, plaques. (The name is from when it was round.) */
+  pill: { fill: 0x08090c, fillAlpha: 0.76, border: 0xffffff, borderAlpha: 0.2, borderWidth: 2, radius: 0, sheen: 0, shadowAlpha: 0, shadowOffset: 0 },
 } as const satisfies Record<string, PanelStyle>;
 
 export type PanelName = keyof typeof PANEL_STYLES;
@@ -260,7 +262,7 @@ export class WinBox extends Container {
   }
 }
 
-/** The amount over a winning line: outlined type, centred on its origin (`pill: true` adds a dark pill). */
+/** The amount over a winning line: outlined type, centred on its origin (`pill: true` adds a dark strip behind it). */
 export function lineWinLabel(text: string, opts: { pill?: boolean } = {}): Container {
   const c = new Container({ label: 'line-win' });
   const t = label('lineWin', text);

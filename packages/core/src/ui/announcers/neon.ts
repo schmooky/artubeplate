@@ -37,7 +37,7 @@ export interface NeonWinOptions extends WinPresetOptions {
 
 const W = 920;
 const H = 430;
-const R = 54;
+const R = 0;
 
 /** Tube lettering: a pale core, the colour as a soft glow around it. */
 function tube(theme: ResolvedTheme, size: number, color: number, maxWidth: number, tabular = false): SilkText {

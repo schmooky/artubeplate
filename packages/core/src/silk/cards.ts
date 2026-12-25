@@ -7,8 +7,9 @@
 //
 // A back is painted in three layers, back to front: the drop shadow (the shape, blurred and
 // offset), the glow (the shape, blurred and added to what is under it), then the body (fill or
-// gradient, inner shadows, stroke). The shape is a squircle by default; `shape` swaps in any
-// closed silk shape: a ticket with notched sides (`silkTicket`), a star, an SVG path.
+// gradient, inner shadows, stroke). The shape is a square rectangle with no shadow by default;
+// `radius` rounds it, `shadow: true` lifts it, and `shape` swaps in any closed silk shape: a ticket
+// with notched sides (`silkTicket`), a star, an SVG path.
 //
 // This is the one place in the core that imports pixi-silk: the scenes take painters and never
 // know what drew them. pixi-silk renders on WebGL2 by default; a WebGPU app calls
@@ -57,7 +58,7 @@ export interface SilkCardGlow {
 export type SilkCardShape = (g: SilkGraphics, card: { width: number; height: number }) => unknown;
 
 export interface SilkCardBackOptions {
-  /** Corner radius, or `[topLeft, topRight, bottomRight, bottomLeft]`. Default 28. */
+  /** Corner radius, or `[topLeft, topRight, bottomRight, bottomLeft]`. Default 0: square. */
   radius?: number | number[];
   /** 0 for plain round corners, up to 1 for squircle ones (iOS uses about 0.6). Default 0.6. */
   smoothing?: number;
@@ -71,7 +72,7 @@ export interface SilkCardBackOptions {
   gradient?: Gradient | StopInput[];
   /** The outline: a silk stroke style, or `false` for none. Default a thin light line (width 2, white at 0.22). */
   stroke?: StrokeStyle | false;
-  /** The drop shadow: on, off, or its settings. Default on. */
+  /** The drop shadow: on, off, or its settings. Default off. */
   shadow?: SilkCardShadow | boolean;
   /** A glow in the card's accent: on, off, or its settings. Default off. */
   glow?: SilkCardGlow | boolean;
@@ -89,10 +90,10 @@ export function silkCardBack(options: SilkCardBackOptions | ((card: IntroCardPai
   return (card) => {
     const o = typeof options === 'function' ? options(card) : options;
     const box = { width: card.width, height: card.height };
-    const outline: SilkCardShape = o.shape ?? ((g) => g.roundRect(0, 0, box.width, box.height, o.radius ?? 28, o.smoothing ?? 0.6));
+    const outline: SilkCardShape = o.shape ?? ((g) => g.roundRect(0, 0, box.width, box.height, o.radius ?? 0, o.smoothing ?? 0.6));
     const g = new SilkGraphics({ label: 'silk-card-back' });
 
-    const shadow = settings<SilkCardShadow>(o.shadow, true);
+    const shadow = settings<SilkCardShadow>(o.shadow, false);
     if (shadow) {
       g.save().translateTransform(shadow.x ?? 0, shadow.y ?? 10);
       outline(g, box);
@@ -144,7 +145,7 @@ export function silkPainter(draw: (g: SilkGraphics, size: SilkCardSize, card: In
 }
 
 export interface SilkTicketOptions {
-  /** Corner radius. Default 28. */
+  /** Corner radius. Default 0: square. */
   radius?: number;
   /** Radius of the half-round notch bitten out of each side. Default 22. */
   notch?: number;
@@ -152,14 +153,14 @@ export interface SilkTicketOptions {
   at?: number;
 }
 
-/** A ticket: a rounded rectangle with a half-round notch in each side. Use it as a back's `shape`. */
+/** A ticket: a rectangle with a half-round notch in each side. Use it as a back's `shape`. */
 export function silkTicket(options: SilkTicketOptions = {}): SilkCardShape {
   return (g, { width, height }) => {
     const y = height * (options.at ?? 0.5);
     const notch = options.notch ?? 22;
     return g.boolean(
       'subtract',
-      (s) => s.roundRect(0, 0, width, height, options.radius ?? 28),
+      (s) => s.roundRect(0, 0, width, height, options.radius ?? 0),
       (s) => s.circle(0, y, notch).circle(width, y, notch),
     );
   };

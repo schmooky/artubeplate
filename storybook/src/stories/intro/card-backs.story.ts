@@ -88,7 +88,7 @@ either can differ per orientation (\`card.portrait\`).
 | \`{ fill, border, radius, … }\` | The \`card\` panel with changes. |
 | \`{ texture }\` | A texture stretched to the card. |
 | \`{ texture, slice }\` | A nine-slice: the corners keep their size, the rest stretches. |
-| \`silkCardBack({ … })\` | A pixi-silk shape: squircle corners, a gradient, a soft shadow, a glow. |
+| \`silkCardBack({ … })\` | A pixi-silk shape: square by default, a gradient, and on request a radius, a shadow, a glow. |
 | \`silkPainter((g, size, card) => …)\` | Your own pixi-silk shape, drawn on a \`SilkGraphics\` for each card. |
 | \`(card) => …\` | A painter: draw into \`card.graphics\`, or return any display object. |
 | a \`Container\` | Any display object, for one card (a slide's own \`card.back\`). |

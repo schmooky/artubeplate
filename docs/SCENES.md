@@ -373,8 +373,8 @@ card: { back: silkCardBack({ radius: 30, gradient: [0x262a33, 0x0d0f13], stroke:
 card: { back: silkCardBack((card) => ({ shape: silkTicket({ notch: 26 }), stroke: { width: 3, color: card.accent }, glow: card.index === 1 })) }
 ```
 
-`silkCardBack` draws an anti-aliased squircle with a fill or gradient, a stroke, a soft drop
-shadow, an optional glow and inner shadows; `shape` swaps the outline for your own silk path.
+`silkCardBack` draws an anti-aliased rectangle, square by default, with a fill or gradient and a
+stroke, and on request a radius, a drop shadow, a glow and inner shadows; `shape` swaps the outline for your own silk path.
 Only `@artubeplate/core/silk` imports pixi-silk: `IntroScene` itself takes painters and never
 loads it, so a game with texture or panel backs carries none of it in the intro.
 
@@ -534,7 +534,8 @@ for screens of your own.
 wilds, wild multipliers and retriggers.
 
 While a bonus plays, the HUD shows the feature bar (TOTAL WIN | FREE SPINS, no spin button) and
-the core ignores skips (Space, STOP, a tap) unless the game config sets `bonusSkip: true`. Set the
+the core ignores skips (Space, STOP, a tap) unless the game config sets `bonusSkip: true`. A skip
+ends one step ([STEPS.md](STEPS.md)). Set the
 HUD state to `hidden` while a bonus screen is up: the bar steps out of the way.
 
 ## SmartContainer: one layout per orientation, in design units
@@ -629,7 +630,7 @@ Loading fonts and the other ways to draw text: [FONTS.md](./FONTS.md). The asset
 
 | Helper | What it is |
 |---|---|
-| `drawPanel(g, x, y, w, h, 'card' \| 'box' \| 'inset' \| 'pill' \| style)` | Near-black panels with a light border, a sheen and a drop shadow. |
+| `drawPanel(g, x, y, w, h, 'card' \| 'box' \| 'inset' \| 'pill' \| style)` | Near-black square panels with a light border. Radius, sheen and shadow are off by default and are fields of the style. |
 | `drawBackdrop(g, w, h, 'graphite' \| 'midnight' \| 'violet' \| 'emerald' \| 'crimson' \| style)` | A full-screen background: base colour, radial glow, vignette. |
 
 ## In the showcase

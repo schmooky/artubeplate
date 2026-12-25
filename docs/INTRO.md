@@ -137,7 +137,7 @@ A logo that stays on screen after the intro goes in `logo` instead.
 | `{ texture, slice }` | A nine-slice: the corners keep their size, one frame image fits any card. |
 | `(card) => …` | A painter: draw into `card.graphics`, or return any display object. |
 | `silkPainter((g, size, card) => …)` | A pixi-silk shape you draw on a `SilkGraphics`. |
-| `silkCardBack({ … })` | A ready pixi-silk card: squircle, gradient, stroke, shadow, glow, ticket shape. |
+| `silkCardBack({ … })` | A ready pixi-silk card: square by default, with a gradient, a stroke and, on request, a radius, a shadow, a glow or a ticket shape. |
 | a `Container` | Any display object, for one card only. |
 | `false` | No back. |
 

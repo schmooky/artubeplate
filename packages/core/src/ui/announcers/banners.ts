@@ -338,7 +338,7 @@ export interface ToastOptions {
   text: string;
   /** Its size in design units. Default 44. */
   size?: number;
-  /** The pill behind it: its colour and alpha, or `false` for none. Default near-black at 0.78. */
+  /** The strip behind it: its colour and alpha, or `false` for none. Default near-black at 0.78. */
   pill?: { color?: number; alpha?: number } | false;
   /** Where it comes from. Default `rise` (from below). */
   enter?: 'rise' | 'drop' | 'pop';
@@ -349,19 +349,19 @@ export interface ToastOptions {
   at?: { x: number; y: number };
 }
 
-/** One small line in a pill: "Autoplay stopped", "Bet raised", anything. For `stage.toast()`. */
+/** One small line on a dark strip: "Autoplay stopped", "Bet raised", anything. For `stage.toast()`. */
 export function toast(o: ToastOptions): Announcement {
   const theme = announcerTheme(o.theme, 'mono');
   const size = o.size ?? 44;
   const view = new Container({ label: 'toast' });
   const text = type(o.text, theme, { size, colors: [theme.title[0] ?? 0xffffff], weight: 800, outline: 0.06, maxWidth: 980, letterSpacing: size * 0.03 });
-  // The pill is sized for the widest the line may get; the type shrinks to stay inside it.
+  // The strip is sized for the widest the line may get; the type shrinks to stay inside it.
   const width = Math.min(1040, Math.max(size * 5, o.text.length * size * 0.64 + size * 2));
   if (o.pill !== false) {
-    const pill = new SilkGraphics();
-    pill.pill(-width / 2, -size * 0.95, width, size * 1.9).fill({ color: o.pill?.color ?? 0x0b0d11, alpha: o.pill?.alpha ?? 0.78 });
-    pill.pill(-width / 2, -size * 0.95, width, size * 1.9).stroke({ color: theme.accent, width: 2, alpha: 0.35 });
-    view.addChild(pill);
+    const strip = new SilkGraphics();
+    strip.rect(-width / 2, -size * 0.95, width, size * 1.9).fill({ color: o.pill?.color ?? 0x0b0d11, alpha: o.pill?.alpha ?? 0.78 });
+    strip.rect(-width / 2, -size * 0.95, width, size * 1.9).stroke({ color: theme.accent, width: 2, alpha: 0.35 });
+    view.addChild(strip);
   }
   view.addChild(text);
   const enter = o.enter ?? 'rise';

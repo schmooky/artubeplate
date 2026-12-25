@@ -29,8 +29,8 @@ export default story({
 Two drawing functions that own nothing: pass a \`Graphics\`, they draw into it, you redraw on
 resize.
 
-- **\`drawPanel(g, x, y, w, h, style)\`**: a dark plate with a light border, a soft sheen at the
-  top and a shadow under it. Four named styles, or your own fields over \`card\`.
+- **\`drawPanel(g, x, y, w, h, style)\`**: a dark square plate with a light border. Four named styles, or your
+  own fields over \`card\`: a radius, a sheen at the top, a shadow under it.
 - **\`drawBackdrop(g, width, height, style)\`**: a full-screen background: a base colour, a
   radial glow behind the play area, a vignette. Five named looks, or your own.
 
